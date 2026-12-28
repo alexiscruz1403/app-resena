@@ -52,4 +52,13 @@ test('health, routes and cache headers', async ({ request }) => {
   const main = /src="(main-[^"]+\.js)"/.exec(html)?.[1];
   const script = await request.get(`/${main}`);
   expect(script.headers()['cache-control']).toContain('immutable');
+  // The pages load on their own, and their names also have lowercase letters.
+  const chunks = [...new Set((await script.text()).match(/chunk-[\w-]{8}\.js/g))];
+  expect(chunks.length).toBeGreaterThan(0);
+  for (const chunk of chunks) {
+    const pagina = await request.get(`/${chunk}`);
+    expect(pagina.headers()['cache-control'], chunk).toContain('immutable');
+    // Zod tries to evaluate code, which the Content-Security-Policy blocks.
+    expect(await pagina.text(), chunk).not.toContain('jitless');
+  }
 });

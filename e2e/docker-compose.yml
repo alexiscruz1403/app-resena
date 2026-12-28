@@ -4,6 +4,11 @@ name: vynlist-e2e
 x-env: &env
   DATABASE_URL: postgresql://vynlist:vynlist@postgres:5432/vynlist
   REDIS_URL: redis://redis:6379
+  CATALOG_ENABLED: 'true'
+  SPOTIFY_CLIENT_ID: e2e
+  SPOTIFY_CLIENT_SECRET: e2e
+  SPOTIFY_API_URL: http://spotify:4100/v1
+  SPOTIFY_ACCOUNTS_URL: http://spotify:4100
 
 services:
   postgres:
@@ -19,6 +24,27 @@ services:
   redis:
     image: redis:7.4-alpine
 
+  # Simulated, with invented records: the tests never reach the real one.
+  spotify:
+    build:
+      context: ./fakes
+      dockerfile_inline: |
+        FROM node:24-bookworm-slim
+        COPY spotify.ts /fakes/
+        CMD ["node", "/fakes/spotify.ts"]
+    environment: { PORT: '4100' }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4100/').then(() => {}, () => process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
   migrate:
     build: { context: .., target: migrate }
     environment: *env
@@ -27,7 +53,9 @@ services:
   api:
     build: { context: .., target: api }
     environment: *env
-    depends_on: { migrate: { condition: service_completed_successfully } }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      spotify: { condition: service_healthy }
 
   web:
     build: { context: .., target: web }
