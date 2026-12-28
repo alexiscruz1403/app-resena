@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow/latin-700.css';
+
+/* Values from docs/DESIGN.md. Components never use literal colors. */
+@theme {
+  --color-*: initial;
+  --color-portada: oklch(0.305 0.14 298);
+  --color-marco: oklch(0.225 0.105 298);
+  --color-realce: oklch(0.37 0.13 298);
+  --color-sobre-violeta: oklch(0.97 0.015 298);
+  --color-tenue: oklch(0.83 0.06 298);
+  --color-primario: oklch(0.385 0.175 298);
+  --color-sobre-primario: #ffffff;
+  --color-primario-texto: oklch(0.38 0.17 298);
+  --color-grafico: oklch(0.48 0.19 298);
+  --color-fondo: oklch(0.965 0.013 298);
+  --color-superficie: oklch(0.992 0.004 298);
+  --color-superficie-2: oklch(0.91 0.028 298);
+  --color-tinta: oklch(0.2 0.05 298);
+  --color-tinta-2: oklch(0.44 0.05 298);
+  --color-linea: oklch(0.86 0.03 298);
+  --color-borde: oklch(0.58 0.05 298);
+  --color-apagado: oklch(0.6 0.04 298);
+  --color-error: oklch(0.5 0.19 28);
+  --color-sobre-error: #ffffff;
+  --color-alerta: oklch(0.89 0.11 88);
+  --color-sobre-alerta: oklch(0.29 0.07 75);
+  --color-bien: oklch(0.45 0.11 155);
+
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --radius-chico: 4px;
+  --radius-base: 6px;
+  --radius-hoja: 14px;
+  --breakpoint-md: 700px;
+  --breakpoint-lg: 1000px;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-portada: oklch(0.25 0.115 298);
+      --color-marco: oklch(0.19 0.085 298);
+      --color-realce: oklch(0.34 0.12 298);
+      --color-primario: oklch(0.74 0.14 298);
+      --color-sobre-primario: oklch(0.18 0.075 298);
+      --color-primario-texto: oklch(0.8 0.115 298);
+      --color-grafico: oklch(0.7 0.15 298);
+      --color-fondo: oklch(0.14 0.03 298);
+      --color-superficie: oklch(0.19 0.038 298);
+      --color-superficie-2: oklch(0.265 0.05 298);
+      --color-tinta: oklch(0.95 0.012 298);
+      --color-tinta-2: oklch(0.76 0.04 298);
+      --color-linea: oklch(0.31 0.045 298);
+      --color-borde: oklch(0.58 0.06 298);
+      --color-error: oklch(0.74 0.15 28);
+      --color-sobre-error: oklch(0.2 0.06 28);
+      --color-alerta: oklch(0.36 0.065 85);
+      --color-sobre-alerta: oklch(0.95 0.06 95);
+      --color-bien: oklch(0.78 0.13 155);
+    }
+  }
+
+  body {
+    background: var(--color-fondo);
+    color: var(--color-tinta);
+    font-size: 1.0625rem;
+    line-height: 1.45;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primario);
+    outline-offset: 2px;
+  }
+}
