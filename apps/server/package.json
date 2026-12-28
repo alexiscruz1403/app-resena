@@ -1,0 +1,41 @@
+{
+  "name": "@vynlist/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist",
+    "src/db/migrations"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "node --watch --import tsx --env-file-if-exists=.env src/api.ts",
+    "dev:worker": "node --watch --import tsx --env-file-if-exists=.env src/worker.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --import tsx --env-file-if-exists=.env src/db/migrate.ts"
+  },
+  "dependencies": {
+    "@fastify/swagger": "9.10.0",
+    "@vynlist/shared": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.10",
+    "fastify-plugin": "6.0.1",
+    "fastify-type-provider-zod": "7.0.0",
+    "ioredis": "6.2.0",
+    "openapi-types": "12.1.3",
+    "pg": "8.23.1",
+    "pg-boss": "12.43.0",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+**/dist
+**/.angular
+**/.turbo
+**/coverage
+**/playwright-report
+**/test-results
+apps/server/src/db/migrations
+docs
+disenos
+.claude
+.impeccable

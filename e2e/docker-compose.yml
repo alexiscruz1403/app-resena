@@ -1,0 +1,55 @@
+# The production images with a throwaway database, for the end-to-end tests.
+name: vynlist-e2e
+
+x-env: &env
+  DATABASE_URL: postgresql://vynlist:vynlist@postgres:5432/vynlist
+  REDIS_URL: redis://redis:6379
+
+services:
+  postgres:
+    image: postgres:17.6
+    environment: { POSTGRES_USER: vynlist, POSTGRES_PASSWORD: vynlist, POSTGRES_DB: vynlist }
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U vynlist']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+
+  migrate:
+    build: { context: .., target: migrate }
+    environment: *env
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    build: { context: .., target: api }
+    environment: *env
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  web:
+    build: { context: .., target: web }
+
+  proxy:
+    image: caddy:2-alpine
+    ports: ['127.0.0.1:8083:80']
+    configs: [{ source: proxy, target: /etc/caddy/Caddyfile }]
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+
+configs:
+  # Same routes as deploy/caddy/vynlist.caddy, without TLS.
+  proxy:
+    content: |
+      :80 {
+        @api path /api/*
+        handle @api {
+          reverse_proxy api:4000
+        }
+        handle {
+          reverse_proxy web:80
+        }
+      }

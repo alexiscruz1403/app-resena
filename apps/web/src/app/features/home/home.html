@@ -1,0 +1,26 @@
+<header class="bg-portada px-4 pt-12 pb-10 text-sobre-violeta md:px-6 lg:px-9">
+  <h1 class="text-[2rem] leading-[1.15] font-bold tracking-[-0.01em] md:text-[2.5rem]">Vynlist</h1>
+  <p class="mt-2 max-w-[65ch] text-tenue">Puntuá y reseñá música con tu grupo.</p>
+</header>
+
+<main class="px-4 py-8 md:px-6 lg:px-9">
+  <h2 class="text-[1.375rem] leading-[1.15] font-bold tracking-[-0.01em]">Estamos armándola</h2>
+  <p class="mt-3.5 max-w-[65ch]">
+    Todavía no se puede entrar. Falta sumar el catálogo y las cuentas.
+  </p>
+
+  <div
+    class="mt-8 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 border-t border-linea pt-3.5"
+  >
+    <p role="status" [class.text-error]="salud.error()">{{ mensaje() }}</p>
+    @if (salud.error()) {
+    <button
+      type="button"
+      class="h-11 rounded-base bg-superficie-2 px-4 font-semibold"
+      (click)="salud.reload()"
+    >
+      Reintentar
+    </button>
+    }
+  </div>
+</main>
