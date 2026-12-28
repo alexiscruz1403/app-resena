@@ -2,7 +2,7 @@
 
 Sigue el mismo método que `bodegon-tano`, `mesa-de-ayuda` y `ruta-nacional`: Docker en la VPS compartida, con el usuario `deploy` y sin `sudo`. El sitio estático se sirve como en `portfolio-web`.
 
-**Estado:** ensayado en Docker local: primer despliegue, repetición, vuelta atrás y restauración de un respaldo. Falta el primer despliegue en la VPS.
+**Estado:** en producción desde el 28 de diciembre de 2026. Falta configurar los respaldos en R2 y restaurar uno.
 
 ```text
                     ┌──────────── red Docker "portfolio" ─────────────┐
@@ -19,7 +19,7 @@ Caddy y PostgreSQL son compartidos y pertenecen al repositorio `bodegon-tano` (`
 
 1. Se integra un cambio en `main`.
 2. GitHub Actions revisa formato, tipos y pruebas, y compila.
-3. Si todo pasa, se conecta a la VPS por SSH con una clave propia y comprueba la huella del servidor.
+3. Si todo pasa, se conecta a la VPS por SSH con la clave de GitHub Actions y comprueba la huella del servidor.
 4. La VPS actualiza su copia del repositorio y ejecuta `deploy/deploy.sh`, que construye las imágenes, aplica las migraciones, reinicia y recarga Caddy.
 5. GitHub Actions consulta `/api/salud` hasta que responda la versión nueva. `version` es el commit con el que se construyó la imagen.
 
@@ -69,7 +69,7 @@ curl https://vynlist.alexis-cruz.website/api/salud
 
 En el repositorio, environment `production`:
 
-- **Secret** `VPS_SSH_KEY`: clave privada solo para Actions en este repositorio. La pública va en `~/.ssh/authorized_keys` de `deploy`.
+- **Secret** `VPS_SSH_KEY`: la clave privada de GitHub Actions que ya está autorizada en `~/.ssh/authorized_keys` de `deploy`. Si se cambia, hay que actualizarla en todos los repositorios que la usen.
 - **Variables:** `VPS_HOST`, `VPS_USER=deploy`, `VPS_SSH_FINGERPRINT` (la huella ECDSA del servidor) y `PUBLIC_URL=https://vynlist.alexis-cruz.website`.
 
 `DEPLOY_ENABLED=true` va como variable **del repositorio**, porque la condición del job se evalúa antes de cargar el environment. Se crea recién después del primer despliegue manual.
