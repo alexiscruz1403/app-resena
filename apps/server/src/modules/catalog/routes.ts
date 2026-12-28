@@ -26,8 +26,8 @@ export const catalogRoutes: FastifyPluginAsyncZod<{ catalogo: Catalogo }> = asyn
   app.setErrorHandler((error, _request, reply) => {
     if (!(error instanceof ProveedorCaido)) throw error;
     return reply.code(503).send({
-      error: 'proveedor_caido',
-      mensaje: 'Spotify no responde. Probá de nuevo en un rato.',
+      error: 'provider_down',
+      message: 'Spotify no responde. Probá de nuevo en un rato.',
     } satisfies RespuestaError);
   });
 
@@ -36,13 +36,13 @@ export const catalogRoutes: FastifyPluginAsyncZod<{ catalogo: Catalogo }> = asyn
     reply.header('X-Cache', respuesta.hit ? 'HIT' : 'MISS').header('Cache-Control', 'no-store');
 
   const noExiste = (mensaje: string) =>
-    ({ error: 'no_encontrado', mensaje }) satisfies RespuestaError;
+    ({ error: 'not_found', message: mensaje }) satisfies RespuestaError;
 
   app.get(
-    '/buscar',
+    '/search',
     {
       schema: {
-        summary: 'Búsqueda con filtros',
+        summary: 'Search with filters',
         querystring: consultaSchema,
         response: { 200: busquedaSchema, 503: errorSchema },
       },
@@ -55,10 +55,10 @@ export const catalogRoutes: FastifyPluginAsyncZod<{ catalogo: Catalogo }> = asyn
   );
 
   app.get(
-    '/recursos/disco/:id',
+    '/resources/release/:id',
     {
       schema: {
-        summary: 'Detalle de un disco',
+        summary: 'Release details',
         params: conId,
         response: { 200: discoSchema, ...errores },
       },
@@ -72,10 +72,10 @@ export const catalogRoutes: FastifyPluginAsyncZod<{ catalogo: Catalogo }> = asyn
   );
 
   app.get(
-    '/recursos/artista/:id',
+    '/resources/artist/:id',
     {
       schema: {
-        summary: 'Detalle de un artista',
+        summary: 'Artist details',
         params: conId,
         response: { 200: artistaSchema, ...errores },
       },
@@ -89,21 +89,21 @@ export const catalogRoutes: FastifyPluginAsyncZod<{ catalogo: Catalogo }> = asyn
   );
 
   app.get(
-    '/artistas/:id/discos',
+    '/artists/:id/releases',
     {
       schema: {
-        summary: 'Discografía con tipo y página',
+        summary: 'Discography by kind and page',
         params: conId,
         querystring: z.object({
-          tipo: tipoDiscoSchema.optional(),
-          pagina: z.coerce.number().int().min(1).max(1000).default(1),
+          kind: tipoDiscoSchema.optional(),
+          page: z.coerce.number().int().min(1).max(1000).default(1),
         }),
         response: { 200: discografiaSchema, ...errores },
       },
     },
     async (request, reply) => {
-      const { tipo, pagina } = request.query;
-      const respuesta = await catalogo.discografia(request.params.id, tipo, pagina);
+      const { kind, page } = request.query;
+      const respuesta = await catalogo.discografia(request.params.id, kind, page);
       if (!respuesta) return reply.code(404).send(noExiste('No encontramos este artista.'));
       conCabeceras(reply, respuesta);
       return respuesta.datos;

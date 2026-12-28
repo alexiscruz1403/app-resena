@@ -79,7 +79,7 @@ test('pages and filters a discography, and keeps the place when going back', asy
 });
 
 test('a record opened twice comes from Redis', async ({ request }) => {
-  const ruta = `/api/recursos/disco/${id('mareadeluxe')}`;
+  const ruta = `/api/resources/release/${id('mareadeluxe')}`;
   expect((await request.get(ruta)).status()).toBe(200);
   expect((await request.get(ruta)).headers()['x-cache']).toBe('HIT');
 });

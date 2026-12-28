@@ -124,7 +124,7 @@ jobs:
       - name: The new version answers
         run: |
           for i in $(seq 1 20); do
-            version="$(curl -fsS "${{ vars.PUBLIC_URL }}/api/salud" | jq -r .version || true)"
+            version="$(curl -fsS "${{ vars.PUBLIC_URL }}/api/health" | jq -r .version || true)"
             echo "Running: ${version:-no answer}"
             [[ "$version" == "$GITHUB_SHA" ]] && exit 0
             sleep 3

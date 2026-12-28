@@ -79,18 +79,18 @@ export class CatalogoPropio {
     if (!resumen) return null;
     const pistas: Pista[] = await this.#db
       .select({
-        disco: track.disc,
-        numero: track.position,
+        disc: track.disc,
+        position: track.position,
         // Empty when nothing but Spotify knows the song.
-        titulo: sql<string | null>`nullif(${recording.title}, '')`,
-        duracionMs: recording.durationMs,
+        title: sql<string | null>`nullif(${recording.title}, '')`,
+        durationMs: recording.durationMs,
       })
       .from(externalRef)
       .innerJoin(track, eq(track.releaseGroupId, externalRef.releaseGroupId))
       .innerJoin(recording, eq(recording.id, track.recordingId))
       .where(and(refDe('release_group'), eq(externalRef.externalId, id)))
       .orderBy(asc(track.disc), asc(track.position));
-    return { ...resumen, pistas };
+    return { ...resumen, tracks: pistas };
   }
 
   async artista(id: string): Promise<ResumenArtista | null> {
@@ -99,7 +99,7 @@ export class CatalogoPropio {
       .from(externalRef)
       .innerJoin(artist, eq(artist.id, externalRef.artistId))
       .where(and(refDe('artist'), eq(externalRef.externalId, id), isNotNull(artist.name)));
-    return fila?.nombre ? { id, nombre: fila.nombre, imagen: null } : null;
+    return fila?.nombre ? { id, name: fila.nombre, image: null } : null;
   }
 
   async discosDe(idArtista: string): Promise<DiscoDeArtista[]> {
@@ -118,32 +118,37 @@ export class CatalogoPropio {
     return this.#resumenes(inArray(releaseGroup.id, deArtista), 1000, 0);
   }
 
-  async buscar({ q, tipo, artista, desde }: Consulta): Promise<ResultadoBusqueda> {
+  async buscar({
+    q,
+    kind: tipo,
+    artist: artista,
+    offset: desde,
+  }: Consulta): Promise<ResultadoBusqueda> {
     const condiciones: (SQL | undefined)[] = [
       or(ilike(releaseGroup.title, contiene(q)), this.#creditoA(q)),
     ];
     if (artista) condiciones.push(this.#creditoA(artista));
-    if (tipo === 'sencillos') condiciones.push(eq(releaseGroup.kind, 'single'));
-    if (tipo === 'albumes') condiciones.push(ne(releaseGroup.kind, 'single'));
+    if (tipo === 'singles') condiciones.push(eq(releaseGroup.kind, 'single'));
+    if (tipo === 'albums') condiciones.push(ne(releaseGroup.kind, 'single'));
 
     const [discos, artistas] = await Promise.all([
-      tipo === 'artistas' ? [] : this.#resumenes(and(...condiciones), POR_PAGINA + 1, desde),
-      tipo === 'artistas' || (tipo === 'todo' && desde === 0 && !artista)
+      tipo === 'artists' ? [] : this.#resumenes(and(...condiciones), POR_PAGINA + 1, desde),
+      tipo === 'artists' || (tipo === 'all' && desde === 0 && !artista)
         ? this.#db
-            .select({ id: externalRef.externalId, nombre: sql<string>`${artist.name}` })
+            .select({ id: externalRef.externalId, name: sql<string>`${artist.name}` })
             .from(artist)
             .innerJoin(externalRef, and(refDe('artist'), eq(externalRef.artistId, artist.id)))
             .where(ilike(artist.name, contiene(q)))
             .orderBy(asc(artist.name), asc(externalRef.externalId))
             .limit(POR_PAGINA + 1)
-            .offset(tipo === 'artistas' ? desde : 0)
+            .offset(tipo === 'artists' ? desde : 0)
         : [],
     ]);
-    const paginados = tipo === 'artistas' ? artistas : discos;
+    const paginados = tipo === 'artists' ? artistas : discos;
     return {
-      artistas: artistas.slice(0, POR_PAGINA).map((fila) => ({ ...fila, imagen: null })),
-      discos: discos.slice(0, POR_PAGINA).map(({ fecha: _fecha, ...disco }) => disco),
-      siguiente: paginados.length > POR_PAGINA ? desde + POR_PAGINA : null,
+      artists: artistas.slice(0, POR_PAGINA).map((fila) => ({ ...fila, image: null })),
+      releases: discos.slice(0, POR_PAGINA).map(({ fecha: _fecha, ...disco }) => disco),
+      nextOffset: paginados.length > POR_PAGINA ? desde + POR_PAGINA : null,
     };
   }
 
@@ -171,10 +176,10 @@ export class CatalogoPropio {
       .select({
         interno: releaseGroup.id,
         id: externalRef.externalId,
-        titulo: sql<string>`${releaseGroup.title}`,
-        tipo: releaseGroup.kind,
-        anio: releaseGroup.year,
-        canciones: releaseGroup.trackCount,
+        title: sql<string>`${releaseGroup.title}`,
+        kind: releaseGroup.kind,
+        year: releaseGroup.year,
+        trackCount: releaseGroup.trackCount,
       })
       .from(releaseGroup)
       .innerJoin(
@@ -208,10 +213,10 @@ export class CatalogoPropio {
       .orderBy(asc(artistCredit.position));
     return filas.map(({ interno, ...disco }) => ({
       ...disco,
-      artistas: creditos
+      artists: creditos
         .filter((credito) => credito.interno === interno)
-        .map(({ id, nombre }) => ({ id, nombre })),
-      portada: null,
+        .map(({ id, nombre }) => ({ id, name: nombre })),
+      cover: null,
       fecha: '',
     }));
   }

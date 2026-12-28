@@ -1,6 +1,6 @@
 @if (artista.hasValue()) { @let a = artista.value(); @let l = lista().datos;
 <article>
-  @if (a.spotify === 'caido') {
+  @if (a.spotify === 'down') {
   <div class="px-4 py-5 md:px-6 lg:px-9">
     <app-aviso-spotify
       detalle="Mostramos lo que ya tenemos. Faltan las imágenes y parte de la discografía."
@@ -13,15 +13,15 @@
     <div class="flex items-center gap-4">
       <app-tapa
         class="w-26 md:w-36"
-        [class]="a.imagen ? '' : 'bg-realce text-tenue'"
+        [class]="a.image ? '' : 'bg-realce text-tenue'"
         tipo="artista"
-        [url]="a.imagen"
-        [alt]="'Imagen de ' + a.nombre"
+        [url]="a.image"
+        [alt]="'Imagen de ' + a.name"
       />
       <div class="min-w-0 flex-1">
-        <h1 class="titulo-1 md:text-[2.5rem]" tabindex="-1">{{ a.nombre }}</h1>
-        <p class="mt-1 text-tenue">{{ ['Artista'].concat(a.generos).join(', ') }}</p>
-        <app-reproductor class="mt-1" [datos]="a.reproductor" [titulo]="a.nombre" />
+        <h1 class="titulo-1 md:text-[2.5rem]" tabindex="-1">{{ a.name }}</h1>
+        <p class="mt-1 text-tenue">{{ ['Artista'].concat(a.genres).join(', ') }}</p>
+        <app-reproductor class="mt-1" [datos]="a.player" [titulo]="a.name" />
       </div>
     </div>
     @if (a.spotify === 'ok') {
@@ -29,7 +29,7 @@
       class="text-tenue"
       texto="Imagen y discografía:"
       [enPortada]="true"
-      [musicbrainz]="a.generos.length > 0"
+      [musicbrainz]="a.genres.length > 0"
     />
     }
   </header>
@@ -38,7 +38,7 @@
     <h2 #discografia id="discografia" class="titulo-2 scroll-mt-4 outline-none" tabindex="-1">
       Discografía
     </h2>
-    @if (l) { @if (l.parcial && a.spotify === 'ok') {
+    @if (l) { @if (l.partial && a.spotify === 'ok') {
     <app-aviso-spotify
       class="mt-3.5 block"
       titulo="Falta una parte de la discografía."
@@ -68,15 +68,15 @@
     />
     } @else {
     <ul class="mt-3.5 border-t border-linea" [attr.aria-busy]="discos.isLoading()">
-      @for (disco of l.discos; track disco.id) {
+      @for (disco of l.releases; track disco.id) {
       <li class="border-b border-linea">
         <a
           class="fila-enlace flex items-center gap-3.5 rounded-base px-1 py-2.5"
           [routerLink]="['/disco', disco.id]"
         >
-          <app-tapa class="w-13" [url]="disco.portada" />
+          <app-tapa class="w-13" [url]="disco.cover" />
           <span class="min-w-0 flex-1">
-            <b class="block font-semibold wrap-anywhere">{{ disco.titulo }}</b>
+            <b class="block font-semibold wrap-anywhere">{{ disco.title }}</b>
             <span class="block text-[0.875rem] text-tinta-2">{{ ficha(disco) }}</span>
           </span>
         </a>
@@ -85,7 +85,7 @@
       <li class="border-b border-linea py-4">No hay discos de este tipo.</li>
       }
     </ul>
-    @if (l.paginas > 1) {
+    @if (l.pages > 1) {
     <nav
       class="mt-4 flex items-center justify-between gap-3 tabular-nums"
       aria-label="Páginas de la discografía"
@@ -93,8 +93,8 @@
       <button
         type="button"
         class="btn"
-        [disabled]="l.pagina === 1"
-        (click)="ir(elegido(), l.pagina - 1)"
+        [disabled]="l.page === 1"
+        (click)="ir(elegido(), l.page - 1)"
       >
         <app-icono nombre="atras" [medida]="18" />Anterior
       </button>
@@ -102,8 +102,8 @@
       <button
         type="button"
         class="btn"
-        [disabled]="l.pagina === l.paginas"
-        (click)="ir(elegido(), l.pagina + 1)"
+        [disabled]="l.page === l.pages"
+        (click)="ir(elegido(), l.page + 1)"
       >
         Siguiente<app-icono nombre="sigue" [medida]="18" />
       </button>

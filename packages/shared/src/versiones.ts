@@ -35,11 +35,11 @@ export interface GrupoVersiones {
 export function agruparVersiones(discos: readonly ResumenDisco[]): GrupoVersiones[] {
   const grupos = new Map<string, Map<string, ResumenDisco>>();
   for (const disco of discos) {
-    const artista = disco.artistas[0];
+    const artista = disco.artists[0];
     const clave = [
-      artista?.id ?? normalizar(artista?.nombre ?? ''),
-      disco.tipo === 'album' ? 'album' : 'corto',
-      tituloBase(disco.titulo),
+      artista?.id ?? normalizar(artista?.name ?? ''),
+      disco.kind === 'album' ? 'album' : 'corto',
+      tituloBase(disco.title),
     ].join('|');
     const grupo = grupos.get(clave) ?? new Map<string, ResumenDisco>();
     // Two pages of results can repeat a record.

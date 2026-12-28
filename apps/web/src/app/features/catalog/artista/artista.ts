@@ -55,16 +55,16 @@ export class Artista {
   readonly pagina = input<string>();
 
   protected readonly artista = httpResource<DatosArtista>(
-    () => `/api/recursos/artista/${encodeURIComponent(this.id())}`,
+    () => `/api/resources/artist/${encodeURIComponent(this.id())}`,
   );
   protected readonly elegido = computed(
     () => FILTROS.find((filtro) => filtro.tipo === this.tipo())?.tipo,
   );
   protected readonly discos = httpResource<Discografia>(() => ({
-    url: `/api/artistas/${encodeURIComponent(this.id())}/discos`,
+    url: `/api/artists/${encodeURIComponent(this.id())}/releases`,
     params: {
-      ...(this.elegido() && { tipo: this.elegido()! }),
-      pagina: Math.max(1, Math.trunc(Number(this.pagina())) || 1),
+      ...(this.elegido() && { kind: this.elegido()! }),
+      page: Math.max(1, Math.trunc(Number(this.pagina())) || 1),
     },
   }));
 
@@ -83,18 +83,18 @@ export class Artista {
 
   protected readonly noExiste = computed(() => [400, 404].includes(this.artista.statusCode() ?? 0));
   protected readonly filtros = computed(() => {
-    const cantidades = this.lista().datos?.cantidades;
+    const cantidades = this.lista().datos?.counts;
     return FILTROS.map(({ tipo, nombre }) => ({
       tipo,
       nombre,
-      cantidad: cantidades?.[tipo ?? 'todos'] ?? 0,
+      cantidad: cantidades?.[tipo ?? 'all'] ?? 0,
     })).filter(({ tipo, cantidad }) => tipo !== 'other' || cantidad > 0);
   });
   protected readonly tramo = computed(() => {
     const datos = this.lista().datos;
     if (!datos) return '';
-    const inicio = (datos.pagina - 1) * DISCOS_POR_PAGINA;
-    return `${inicio + 1} a ${inicio + datos.discos.length} de ${datos.total}`;
+    const inicio = (datos.page - 1) * DISCOS_POR_PAGINA;
+    return `${inicio + 1} a ${inicio + datos.releases.length} de ${datos.total}`;
   });
   protected readonly ficha = ficha;
 
@@ -104,7 +104,7 @@ export class Artista {
   constructor() {
     const title = inject(Title);
     effect(() => {
-      if (this.artista.hasValue()) title.setTitle(`${this.artista.value().nombre} · Vynlist`);
+      if (this.artista.hasValue()) title.setTitle(`${this.artista.value().name} · Vynlist`);
     });
   }
 

@@ -11,36 +11,36 @@ const start = async (overrides?: Record<string, string>) => {
 };
 afterEach(() => app.close());
 
-describe('GET /api/salud', () => {
+describe('GET /api/health', () => {
   it('says ok and which version is running', async () => {
     await start();
     await vi.waitFor(() => expect(app.redis.status).toBe('ready'), 5_000);
-    const response = await app.inject('/api/salud');
+    const response = await app.inject('/api/health');
     expect(response.statusCode).toBe(200);
     expect(response.headers['cache-control']).toBe('no-store');
     expect(saludSchema.parse(response.json())).toEqual({
-      estado: 'ok',
+      status: 'ok',
       version: 'test-version',
-      catalogo: false,
-      servicios: { base: 'ok', cache: 'ok' },
+      catalog: false,
+      services: { database: 'ok', cache: 'ok' },
     });
   });
 
   it('keeps working without Redis', async () => {
     await start({ REDIS_URL: downRedisUrl });
-    const response = await app.inject('/api/salud');
+    const response = await app.inject('/api/health');
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({
-      estado: 'degradado',
-      servicios: { base: 'ok', cache: 'caido' },
+      status: 'degraded',
+      services: { database: 'ok', cache: 'down' },
     });
   });
 
   it('answers 503 without the database', async () => {
     await start({ DATABASE_URL: downDatabaseUrl });
-    const response = await app.inject('/api/salud');
+    const response = await app.inject('/api/health');
     expect(response.statusCode).toBe(503);
-    expect(response.json()).toMatchObject({ estado: 'caido', servicios: { base: 'caido' } });
+    expect(response.json()).toMatchObject({ status: 'down', services: { database: 'down' } });
   });
 });
 
@@ -49,7 +49,7 @@ describe('errors', () => {
     await start();
     const response = await app.inject('/api/nada');
     expect(response.statusCode).toBe(404);
-    expect(response.json()).toMatchObject({ error: 'no_encontrado' });
+    expect(response.json()).toMatchObject({ error: 'not_found' });
   });
 
   it('says which field is wrong', async () => {
@@ -66,8 +66,8 @@ describe('errors', () => {
     });
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({
-      error: 'datos_invalidos',
-      detalles: [{ campo: 'puntaje' }],
+      error: 'invalid_data',
+      details: [{ field: 'puntaje' }],
     });
   });
 
@@ -85,5 +85,5 @@ describe('errors', () => {
 it('publishes the OpenAPI document', async () => {
   await start();
   const document = (await app.inject('/api/openapi.json')).json();
-  expect(Object.keys(document.paths)).toEqual(['/api/salud']);
+  expect(Object.keys(document.paths)).toEqual(['/api/health']);
 });

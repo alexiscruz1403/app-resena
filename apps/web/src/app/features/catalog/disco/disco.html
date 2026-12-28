@@ -1,6 +1,6 @@
 @if (disco.hasValue()) { @let d = disco.value();
 <article>
-  @if (d.spotify === 'caido') {
+  @if (d.spotify === 'down') {
   <div class="px-4 py-5 md:px-6 lg:px-9">
     <app-aviso-spotify
       detalle="Mostramos lo que ya tenemos. Faltan la portada y el audio."
@@ -13,33 +13,29 @@
     <div class="flex items-center gap-4">
       <app-tapa
         class="w-26 md:w-36"
-        [class]="d.portada ? '' : 'bg-realce text-tenue'"
-        [url]="d.portada"
-        [alt]="'Portada de ' + d.titulo"
+        [class]="d.cover ? '' : 'bg-realce text-tenue'"
+        [url]="d.cover"
+        [alt]="'Portada de ' + d.title"
       />
       <div class="min-w-0 flex-1">
-        <h1 class="titulo-1 text-[1.75rem] md:text-[2.5rem]" tabindex="-1">{{ d.titulo }}</h1>
+        <h1 class="titulo-1 text-[1.75rem] md:text-[2.5rem]" tabindex="-1">{{ d.title }}</h1>
         <p class="mt-1">
-          @for (artista of d.artistas; track $index) { @if (artista.id) {<a
+          @for (artista of d.artists; track $index) { @if (artista.id) {<a
             class="enlace"
             [routerLink]="['/artista', artista.id]"
-            >{{ artista.nombre }}</a
-          >} @else {<span>{{ artista.nombre }}</span>}{{ $last ? '' : ', ' }} }
+            >{{ artista.name }}</a
+          >} @else {<span>{{ artista.name }}</span>}{{ $last ? '' : ', ' }} }
         </p>
         <p class="mt-1 text-tenue">{{ datos() }}</p>
       </div>
     </div>
-    <app-reproductor
-      [datos]="d.reproductor"
-      [titulo]="d.titulo"
-      [disponible]="d.spotify === 'ok'"
-    />
+    <app-reproductor [datos]="d.player" [titulo]="d.title" [disponible]="d.spotify === 'ok'" />
     @if (d.spotify === 'ok') {
     <app-credito-spotify
       class="text-tenue"
       texto="Portada, canciones y audio:"
       [enPortada]="true"
-      [musicbrainz]="d.generos.length > 0"
+      [musicbrainz]="d.genres.length > 0"
     />
     }
   </header>
@@ -50,14 +46,14 @@
     <h3 class="mt-5 text-[1.125rem] font-bold">Disco {{ parte.numero }}</h3>
     }
     <ol class="mt-3.5 border-t border-linea tabular-nums">
-      @for (pista of parte.pistas; track pista.numero) {
+      @for (pista of parte.pistas; track pista.position) {
       <li
         class="grid min-h-13 grid-cols-[2rem_minmax(0,1fr)_3.25rem] items-center border-b border-linea px-2 py-1"
       >
-        <span class="text-tinta-2">{{ pista.numero }}</span>
-        <span class="wrap-anywhere">{{ pista.titulo ?? 'Canción ' + pista.numero }}</span>
-        @if (pista.duracionMs) {
-        <span class="text-right text-tinta-2">{{ duracion(pista.duracionMs) }}</span>
+        <span class="text-tinta-2">{{ pista.position }}</span>
+        <span class="wrap-anywhere">{{ pista.title ?? 'Canción ' + pista.position }}</span>
+        @if (pista.durationMs) {
+        <span class="text-right text-tinta-2">{{ duracion(pista.durationMs) }}</span>
         }
       </li>
       }

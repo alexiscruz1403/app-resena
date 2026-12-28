@@ -9,7 +9,7 @@ API_ENV="$PORTFOLIO_DIR/vynlist/api.env"
 SITE="$PORTFOLIO_DIR/infra/sites/vynlist.caddy"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# Travels inside the image: /api/salud says which commit is running.
+# Travels inside the image: /api/health says which commit is running.
 export APP_VERSION="$(git rev-parse HEAD)"
 
 app() { bash deploy/app.sh "$@"; }

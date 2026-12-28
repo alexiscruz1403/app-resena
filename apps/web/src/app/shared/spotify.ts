@@ -43,7 +43,7 @@ export class CreditoSpotify {
   selector: 'app-reproductor',
   imports: [Icono],
   host: { class: 'grid justify-items-start gap-1.5' },
-  template: `@if (datos().incrustado) {
+  template: `@if (datos().embedUrl) {
       @if (abierto()) {
         <iframe
           class="w-full rounded-[12px]"
@@ -66,7 +66,7 @@ export class CreditoSpotify {
         }
       }
     }
-    <a class="enlace" [href]="datos().enlace" target="_blank" rel="noopener">
+    <a class="enlace" [href]="datos().url" target="_blank" rel="noopener">
       Abrir en Spotify<app-icono nombre="fuera" [medida]="14" />
     </a>`,
 })
@@ -76,13 +76,13 @@ export class Reproductor {
   readonly disponible = input(true);
   /** Another record closes it. */
   protected readonly abierto = linkedSignal({
-    source: () => this.datos().enlace,
+    source: () => this.datos().url,
     computation: () => false,
   });
 
   readonly #sanitizer = inject(DomSanitizer);
   protected readonly direccion = computed(() => {
-    const url = this.datos().incrustado;
+    const url = this.datos().embedUrl;
     return url?.startsWith('https://open.spotify.com/embed/')
       ? this.#sanitizer.bypassSecurityTrustResourceUrl(url)
       : null;

@@ -20,10 +20,10 @@ import { Tapa } from '../../../shared/tapa';
 import { ficha, nombres } from '../../../shared/texto';
 
 const TIPOS: { tipo: TipoBusqueda; nombre: string }[] = [
-  { tipo: 'todo', nombre: 'Todo' },
-  { tipo: 'albumes', nombre: 'Álbumes' },
-  { tipo: 'sencillos', nombre: 'Sencillos' },
-  { tipo: 'artistas', nombre: 'Artistas' },
+  { tipo: 'all', nombre: 'Todo' },
+  { tipo: 'albums', nombre: 'Álbumes' },
+  { tipo: 'singles', nombre: 'Sencillos' },
+  { tipo: 'artists', nombre: 'Artistas' },
 ];
 const ESPERA_MS = 350;
 const LARGO_MAXIMO = 100;
@@ -49,7 +49,7 @@ export class Buscar {
   protected readonly consulta = computed(
     () => ({
       q: (this.q() ?? '').trim().slice(0, LARGO_MAXIMO),
-      tipo: TIPOS.find(({ tipo }) => tipo === this.tipo())?.tipo ?? 'todo',
+      tipo: TIPOS.find(({ tipo }) => tipo === this.tipo())?.tipo ?? 'all',
       artista: (this.artista() ?? '').trim().slice(0, LARGO_MAXIMO),
     }),
     { equal: (a, b) => a.q === b.q && a.tipo === b.tipo && a.artista === b.artista },
@@ -59,12 +59,12 @@ export class Buscar {
   protected readonly cargando = signal(false);
   protected readonly fallo = signal(false);
   protected readonly ultima = computed(() => this.paginas().at(-1));
-  protected readonly caido = computed(() => this.paginas().some((p) => p.spotify === 'caido'));
+  protected readonly caido = computed(() => this.paginas().some((p) => p.spotify === 'down'));
   protected readonly artistas = computed(() => [
-    ...new Map(this.paginas().flatMap((p) => p.artistas.map((a) => [a.id, a]))).values(),
+    ...new Map(this.paginas().flatMap((p) => p.artists.map((a) => [a.id, a]))).values(),
   ]);
   protected readonly grupos = computed(() =>
-    agruparVersiones(this.paginas().flatMap((p) => p.discos)),
+    agruparVersiones(this.paginas().flatMap((p) => p.releases)),
   );
   protected readonly cantidad = computed(() => this.artistas().length + this.grupos().length);
   protected readonly anuncio = computed(() => {
@@ -112,7 +112,7 @@ export class Buscar {
     void this.#router.navigate([], {
       queryParams: {
         q: nueva.q || null,
-        tipo: tipo === 'todo' ? null : tipo,
+        tipo: tipo === 'all' ? null : tipo,
         artista: nueva.artista || null,
       },
       // A letter more is not a new page in the history.
@@ -123,7 +123,7 @@ export class Buscar {
   protected limpiar(): void {
     this.texto.set('');
     this.textoArtista.set('');
-    this.enviar('todo');
+    this.enviar('all');
   }
 
   /** From the start, or the next page when there is something already. */
@@ -139,8 +139,13 @@ export class Buscar {
     }
     this.cargando.set(true);
     this.#pedido = this.#http
-      .get<Busqueda>('/api/buscar', {
-        params: { q, tipo, desde, ...(artista && tipo !== 'artistas' && { artista }) },
+      .get<Busqueda>('/api/search', {
+        params: {
+          q,
+          kind: tipo,
+          offset: desde,
+          ...(artista && tipo !== 'artists' && { artist: artista }),
+        },
       })
       .subscribe({
         next: (pagina) => {

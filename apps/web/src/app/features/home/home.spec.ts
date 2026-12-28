@@ -15,19 +15,19 @@ describe('Home', () => {
     return { fixture, element, http: TestBed.inject(HttpTestingController) };
   };
   const salud = (estado: string, catalogo = false) => ({
-    estado,
+    status: estado,
     version: 'x',
-    catalogo,
-    servicios: {},
+    catalog: catalogo,
+    services: {},
   });
 
   it.each([
     ['ok', 'El servicio funciona.'],
-    ['degradado', 'El servicio funciona, más lento que lo habitual.'],
+    ['degraded', 'El servicio funciona, más lento que lo habitual.'],
   ])('explains the state %s', async (estado, texto) => {
     const { fixture, element, http } = setup();
     expect(element.textContent).toContain('Comprobando');
-    http.expectOne('/api/salud').flush(salud(estado));
+    http.expectOne('/api/health').flush(salud(estado));
     await fixture.whenStable();
     expect(element.querySelector('[role=status]')?.textContent).toBe(texto);
     expect(element.querySelector('button')).toBeNull();
@@ -36,14 +36,14 @@ describe('Home', () => {
   it('lets the person retry when the service is down', async () => {
     const { fixture, element, http } = setup();
     http
-      .expectOne('/api/salud')
-      .flush(salud('caido'), { status: 503, statusText: 'Service Unavailable' });
+      .expectOne('/api/health')
+      .flush(salud('down'), { status: 503, statusText: 'Service Unavailable' });
     await fixture.whenStable();
     expect(element.textContent).toContain('El servicio no responde');
 
     element.querySelector('button')?.click();
     fixture.detectChanges();
-    http.expectOne('/api/salud').flush(salud('ok'));
+    http.expectOne('/api/health').flush(salud('ok'));
     await fixture.whenStable();
     expect(element.textContent).toContain('El servicio funciona.');
   });
@@ -53,7 +53,7 @@ describe('Home', () => {
     [false, 0],
   ])('offers the search only with the catalog open: %s', async (abierto, enlaces) => {
     const { fixture, element, http } = setup();
-    http.expectOne('/api/salud').flush(salud('ok', abierto));
+    http.expectOne('/api/health').flush(salud('ok', abierto));
     await fixture.whenStable();
     expect(element.querySelectorAll('a[href="/buscar"]')).toHaveLength(enlaces);
   });

@@ -79,20 +79,20 @@ function aResumen(album: AlbumApi): ResumenDisco {
   const anio = Number(album.release_date?.slice(0, 4));
   return {
     id: album.id,
-    titulo: album.name,
-    artistas: album.artists.map(({ id, name }) => ({ id, nombre: name })),
-    tipo: album.album_type === 'single' ? 'single' : 'album',
+    title: album.name,
+    artists: album.artists.map(({ id, name }) => ({ id, name })),
+    kind: album.album_type === 'single' ? 'single' : 'album',
     // Spotify sends 0000 when it does not know the date.
-    anio: anio > 0 ? anio : null,
-    canciones: album.total_tracks,
-    portada: elegirImagen(album.images),
+    year: anio > 0 ? anio : null,
+    trackCount: album.total_tracks,
+    cover: elegirImagen(album.images),
   };
 }
 
 const aArtista = (artista: ArtistaApi): ResumenArtista => ({
   id: artista.id,
-  nombre: artista.name,
-  imagen: elegirImagen(artista.images),
+  name: artista.name,
+  image: elegirImagen(artista.images),
 });
 
 /** Client Credentials flow: the key and the token never leave the server. */
@@ -107,7 +107,12 @@ export class Spotify implements ProveedorCatalogo {
     this.#opciones = opciones;
   }
 
-  async buscar({ q, tipo, artista, desde }: Consulta): Promise<ResultadoBusqueda> {
+  async buscar({
+    q,
+    kind: tipo,
+    artist: artista,
+    offset: desde,
+  }: Consulta): Promise<ResultadoBusqueda> {
     // A quote would close the filter.
     const filtro = artista ? ` artist:"${artista.replaceAll('"', ' ').trim()}"` : '';
     const pagina = (type: string, offset: number) =>
@@ -118,17 +123,17 @@ export class Spotify implements ProveedorCatalogo {
         limit: POR_PAGINA,
       });
 
-    if (tipo === 'artistas') {
+    if (tipo === 'artists') {
       const respuesta = await pagina('artist', desde);
       return {
-        artistas: (respuesta?.artists?.items ?? []).filter(presente).map(aArtista),
-        discos: [],
-        siguiente: this.#siguiente(respuesta?.artists, desde),
+        artists: (respuesta?.artists?.items ?? []).filter(presente).map(aArtista),
+        releases: [],
+        nextOffset: this.#siguiente(respuesta?.artists, desde),
       };
     }
 
     // With an artist filter, a list of other artists only gets in the way.
-    const conArtistas = tipo === 'todo' && desde === 0 && !artista;
+    const conArtistas = tipo === 'all' && desde === 0 && !artista;
     const discos: ResumenDisco[] = [];
     let artistas: ResumenArtista[] = [];
     let siguiente: number | null = desde;
@@ -145,13 +150,13 @@ export class Spotify implements ProveedorCatalogo {
           .map(aArtista);
       }
       for (const disco of (respuesta?.albums?.items ?? []).filter(presente).map(aResumen)) {
-        const sirve = tipo === 'todo' || (disco.tipo === 'single') === (tipo === 'sencillos');
+        const sirve = tipo === 'all' || (disco.kind === 'single') === (tipo === 'singles');
         if (sirve) discos.push(disco);
       }
       siguiente = this.#siguiente(respuesta?.albums, inicio);
-      if (tipo === 'todo' || discos.length >= RESULTADOS_SUFICIENTES) break;
+      if (tipo === 'all' || discos.length >= RESULTADOS_SUFICIENTES) break;
     }
-    return { artistas, discos, siguiente };
+    return { artists: artistas, releases: discos, nextOffset: siguiente };
   }
 
   async disco(id: string): Promise<DiscoExterno | null> {
@@ -172,12 +177,12 @@ export class Spotify implements ProveedorCatalogo {
     return {
       ...aResumen(album),
       upc: album.external_ids?.upc ?? null,
-      pistas: pistas.map((pista) => ({
+      tracks: pistas.map((pista) => ({
         id: pista.id,
-        disco: pista.disc_number,
-        numero: pista.track_number,
-        titulo: pista.name,
-        duracionMs: pista.duration_ms,
+        disc: pista.disc_number,
+        position: pista.track_number,
+        title: pista.name,
+        durationMs: pista.duration_ms,
         isrc: isrc.get(pista.id) ?? null,
       })),
     };
@@ -224,10 +229,10 @@ export class Spotify implements ProveedorCatalogo {
   reproductor(tipo: 'disco' | 'artista', id: string) {
     return tipo === 'disco'
       ? {
-          incrustado: `https://open.spotify.com/embed/album/${id}`,
-          enlace: `https://open.spotify.com/album/${id}`,
+          embedUrl: `https://open.spotify.com/embed/album/${id}`,
+          url: `https://open.spotify.com/album/${id}`,
         }
-      : { incrustado: null, enlace: `https://open.spotify.com/artist/${id}` };
+      : { embedUrl: null, url: `https://open.spotify.com/artist/${id}` };
   }
 
   #siguiente(pagina: Pagina<unknown> | undefined, desde: number): number | null {

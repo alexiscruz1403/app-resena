@@ -15,7 +15,7 @@ const crear = (extra: { clientId?: string | undefined; timeoutMs?: number } = {}
     log,
     ...extra,
   });
-const consulta = { q: 'marea', tipo: 'todo', desde: 0 } as const;
+const consulta = { q: 'marea', kind: 'all', offset: 0 } as const;
 
 beforeEach(async () => {
   simulado = await crearSpotifySimulado();
@@ -29,50 +29,52 @@ const pedidos = (parte: string) => simulado.estado.pedidos.filter((p) => p.inclu
 describe('search', () => {
   it('brings records and artists, with the cover in a small size', async () => {
     const resultado = await spotify.buscar({ ...consulta, q: 'costa' });
-    expect(resultado.artistas.map((a) => a.nombre)).toEqual(['Costa Fantasma']);
-    expect(resultado.discos).toHaveLength(10);
-    expect(resultado.discos[0]).toMatchObject({ titulo: 'Marea Baja', anio: 2022, tipo: 'album' });
-    expect(resultado.discos[0]?.portada).toContain('-300');
-    expect(resultado.siguiente).toBe(10);
+    expect(resultado.artists.map((a) => a.name)).toEqual(['Costa Fantasma']);
+    expect(resultado.releases).toHaveLength(10);
+    expect(resultado.releases[0]).toMatchObject({ title: 'Marea Baja', year: 2022, kind: 'album' });
+    expect(resultado.releases[0]?.cover).toContain('-300');
+    expect(resultado.nextOffset).toBe(10);
   });
 
   it('reads more pages when the kind leaves few results', async () => {
-    const albumes = await spotify.buscar({ ...consulta, q: 'costa', tipo: 'albumes' });
-    expect(albumes.discos.map((d) => d.titulo)).toEqual([
+    const albumes = await spotify.buscar({ ...consulta, q: 'costa', kind: 'albums' });
+    expect(albumes.releases.map((d) => d.title)).toEqual([
       'Marea Baja',
       'Marea Baja (Deluxe)',
       'Demos del Garage',
     ]);
     expect(pedidos('/search')).toHaveLength(3);
-    const sencillos = await spotify.buscar({ ...consulta, q: 'costa', tipo: 'sencillos' });
-    expect(sencillos.discos.every((d) => d.tipo === 'single')).toBe(true);
+    const sencillos = await spotify.buscar({ ...consulta, q: 'costa', kind: 'singles' });
+    expect(sencillos.releases.every((d) => d.kind === 'single')).toBe(true);
   });
 
   it('filters by artist, and a quote cannot break the filter', async () => {
-    const { discos, artistas } = await spotify.buscar({ ...consulta, q: 'm', artista: 'vera"' });
-    expect(discos.map((d) => d.titulo)).toEqual(['Madera']);
-    expect(artistas).toEqual([]);
+    const { releases, artists } = await spotify.buscar({ ...consulta, q: 'm', artist: 'vera"' });
+    expect(releases.map((d) => d.title)).toEqual(['Madera']);
+    expect(artists).toEqual([]);
   });
 
   it('pages the artists', async () => {
-    const resultado = await spotify.buscar({ ...consulta, q: 'a', tipo: 'artistas' });
-    expect(resultado).toMatchObject({ discos: [], siguiente: null });
-    expect(resultado.artistas).toHaveLength(2);
+    const resultado = await spotify.buscar({ ...consulta, q: 'a', kind: 'artists' });
+    expect(resultado).toMatchObject({ releases: [], nextOffset: null });
+    expect(resultado.artists).toHaveLength(2);
   });
 });
 
 describe('record', () => {
   it('brings every song with its ISRC, also over 50', async () => {
     const disco = await spotify.disco(id('mareadeluxe'));
-    expect(disco?.pistas.map((p) => p.numero)).toEqual(Array.from({ length: 60 }, (_, i) => i + 1));
-    expect(disco?.pistas.every((p) => p.isrc)).toBe(true);
+    expect(disco?.tracks.map((p) => p.position)).toEqual(
+      Array.from({ length: 60 }, (_, i) => i + 1),
+    );
+    expect(disco?.tracks.every((p) => p.isrc)).toBe(true);
   });
 
   it('works without the ISRC when the batch fails', async () => {
     simulado.estado.falla = (ruta) => (ruta === '/v1/tracks' ? { status: 403 } : undefined);
     const disco = await spotify.disco(id('marea'));
-    expect(disco?.pistas).toHaveLength(12);
-    expect(disco?.pistas[0]?.isrc).toBeNull();
+    expect(disco?.tracks).toHaveLength(12);
+    expect(disco?.tracks[0]?.isrc).toBeNull();
   });
 
   it('never shows a record with songs missing', async () => {

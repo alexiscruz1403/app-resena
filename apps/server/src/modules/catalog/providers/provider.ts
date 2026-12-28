@@ -7,7 +7,7 @@ export interface PistaExterna extends Pista {
 
 export interface DiscoExterno extends ResumenDisco {
   upc: string | null;
-  pistas: PistaExterna[];
+  tracks: PistaExterna[];
 }
 
 export interface DiscoDeArtista extends ResumenDisco {
@@ -16,9 +16,9 @@ export interface DiscoDeArtista extends ResumenDisco {
 }
 
 export interface ResultadoBusqueda {
-  artistas: ResumenArtista[];
-  discos: ResumenDisco[];
-  siguiente: number | null;
+  artists: ResumenArtista[];
+  releases: ResumenDisco[];
+  nextOffset: number | null;
 }
 
 /** No module calls an external API on its own: they all use this (SPEC 6.3). */

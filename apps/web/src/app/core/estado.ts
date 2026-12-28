@@ -7,10 +7,10 @@ import { filter, map, take } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class Estado {
-  readonly salud = httpResource<Salud>(() => '/api/salud');
+  readonly salud = httpResource<Salud>(() => '/api/health');
 
   /** The catalog is closed in production until there are accounts. */
-  readonly catalogo = computed(() => this.salud.hasValue() && this.salud.value().catalogo);
+  readonly catalogo = computed(() => this.salud.hasValue() && this.salud.value().catalog);
 }
 
 /** With the API down the page opens anyway: it explains the problem and lets the person retry. */

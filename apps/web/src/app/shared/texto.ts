@@ -9,15 +9,15 @@ export const NOMBRE_TIPO: Record<TipoDisco, string> = {
 
 export const contar = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-export const nombres = (disco: Pick<ResumenDisco, 'artistas'>) =>
-  disco.artistas.map((artista) => artista.nombre).join(', ');
+export const nombres = (disco: Pick<ResumenDisco, 'artists'>) =>
+  disco.artists.map((artista) => artista.name).join(', ');
 
 /** Kind, year and songs. What is not known does not appear. */
 export const ficha = (disco: ResumenDisco) =>
   [
-    NOMBRE_TIPO[disco.tipo],
-    disco.anio,
-    disco.canciones && contar(disco.canciones, 'canción', 'canciones'),
+    NOMBRE_TIPO[disco.kind],
+    disco.year,
+    disco.trackCount && contar(disco.trackCount, 'canción', 'canciones'),
   ]
     .filter(Boolean)
     .join(', ');

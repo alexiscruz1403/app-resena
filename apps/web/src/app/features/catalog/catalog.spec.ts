@@ -8,31 +8,31 @@ import { routes } from '../../app.routes';
 
 const resumen = (id: string, titulo: string): ResumenDisco => ({
   id,
-  titulo,
-  artistas: [{ id: 'costa', nombre: 'Costa' }],
-  tipo: 'album',
-  anio: 2020,
-  canciones: 1,
-  portada: null,
+  title: titulo,
+  artists: [{ id: 'costa', name: 'Costa' }],
+  kind: 'album',
+  year: 2020,
+  trackCount: 1,
+  cover: null,
 });
 const disco: Disco = {
   ...resumen('marea', 'Marea'),
   spotify: 'ok',
-  generos: ['rock'],
-  pistas: [{ disco: 1, numero: 1, titulo: 'Orilla', duracionMs: 61_000 }],
-  reproductor: {
-    incrustado: 'https://open.spotify.com/embed/album/marea',
-    enlace: 'https://open.spotify.com/album/marea',
+  genres: ['rock'],
+  tracks: [{ disc: 1, position: 1, title: 'Orilla', durationMs: 61_000 }],
+  player: {
+    embedUrl: 'https://open.spotify.com/embed/album/marea',
+    url: 'https://open.spotify.com/album/marea',
   },
 };
 const lista = (pagina: number): Discografia => ({
   spotify: 'ok',
-  parcial: false,
-  cantidades: { todos: 11, album: 11, ep: 0, single: 0, other: 0 },
-  pagina,
-  paginas: 2,
+  partial: false,
+  counts: { all: 11, album: 11, ep: 0, single: 0, other: 0 },
+  page: pagina,
+  pages: 2,
   total: 11,
-  discos: [resumen(`d${pagina}`, `Disco ${pagina}`)],
+  releases: [resumen(`d${pagina}`, `Disco ${pagina}`)],
 });
 
 async function abrir(ruta: string, catalogo = true) {
@@ -48,9 +48,12 @@ async function abrir(ruta: string, catalogo = true) {
   const navegacion = harness.navigateByUrl(ruta);
   await vi.waitFor(() => {
     TestBed.tick();
-    http
-      .expectOne('/api/salud')
-      .flush({ estado: 'ok', version: 'x', catalogo, servicios: { base: 'ok', cache: 'ok' } });
+    http.expectOne('/api/health').flush({
+      status: 'ok',
+      version: 'x',
+      catalog: catalogo,
+      services: { database: 'ok', cache: 'ok' },
+    });
   });
   await navegacion;
   const element = harness.fixture.nativeElement as HTMLElement;
@@ -78,7 +81,7 @@ describe('record page', () => {
   it('loads nothing from Spotify before the button is pressed', async () => {
     const { element, responder, tocar } = await abrir('/disco/marea');
     expect(element.textContent).toContain('Cargando el disco');
-    await responder('/api/recursos/disco/marea', disco);
+    await responder('/api/resources/release/marea', disco);
 
     expect(element.querySelector('h1')?.textContent).toBe('Marea');
     expect(element.textContent).toContain('Álbum, 2020, rock');
@@ -86,16 +89,16 @@ describe('record page', () => {
     expect(element.querySelector('app-tapa svg')).not.toBeNull();
     expect(element.querySelector('iframe')).toBeNull();
     expect(element.querySelector<HTMLAnchorElement>('app-reproductor a')?.href).toBe(
-      disco.reproductor.enlace,
+      disco.player.url,
     );
 
     await tocar('Escuchar 30 segundos');
-    expect(element.querySelector('iframe')?.src).toBe(disco.reproductor.incrustado);
+    expect(element.querySelector('iframe')?.src).toBe(disco.player.embedUrl);
   });
 
   it('says that Spotify is down, and keeps the rest', async () => {
     const { element, responder } = await abrir('/disco/marea');
-    await responder('/api/recursos/disco/marea', { ...disco, spotify: 'caido' });
+    await responder('/api/resources/release/marea', { ...disco, spotify: 'down' });
     expect(element.textContent).toContain('Spotify no responde.');
     expect(element.textContent).toContain('Orilla');
     expect(element.querySelector('app-credito-spotify')).toBeNull();
@@ -103,16 +106,16 @@ describe('record page', () => {
 
   it('retries after an error', async () => {
     const { element, responder, tocar } = await abrir('/disco/marea');
-    await responder('/api/recursos/disco/marea', {}, 503);
+    await responder('/api/resources/release/marea', {}, 503);
     expect(element.textContent).toContain('No pudimos cargar el disco');
     await tocar('Reintentar');
-    await responder('/api/recursos/disco/marea', disco);
+    await responder('/api/resources/release/marea', disco);
     expect(element.querySelector('h1')?.textContent).toBe('Marea');
   });
 
   it('says when it does not exist', async () => {
     const { element, responder } = await abrir('/disco/nada');
-    await responder('/api/recursos/disco/nada', {}, 404);
+    await responder('/api/resources/release/nada', {}, 404);
     expect(element.textContent).toContain('No encontramos este disco');
   });
 });
@@ -120,12 +123,12 @@ describe('record page', () => {
 describe('search page', () => {
   const busqueda = (extra: Partial<Busqueda> = {}): Busqueda => ({
     spotify: 'ok',
-    artistas: [],
-    discos: [resumen('marea', 'Marea'), resumen('deluxe', 'Marea (Deluxe)')],
-    siguiente: null,
+    artists: [],
+    releases: [resumen('marea', 'Marea'), resumen('deluxe', 'Marea (Deluxe)')],
+    nextOffset: null,
     ...extra,
   });
-  const url = '/api/buscar?q=marea&tipo=todo&desde=0';
+  const url = '/api/search?q=marea&kind=all&offset=0';
 
   it('puts the versions under one result', async () => {
     const { element, responder } = await abrir('/buscar?q=marea');
@@ -140,17 +143,17 @@ describe('search page', () => {
     expect(element.textContent).toContain('No pudimos buscar');
     expect(element.querySelector<HTMLInputElement>('#q')?.value).toBe('marea');
     await tocar('Reintentar');
-    await responder(url, busqueda({ discos: [] }));
+    await responder(url, busqueda({ releases: [] }));
     expect(element.textContent).toContain('Sin resultados');
   });
 
   it('adds the next page to the list', async () => {
     const { element, responder, tocar } = await abrir('/buscar?q=marea');
-    await responder(url, busqueda({ siguiente: 10 }));
+    await responder(url, busqueda({ nextOffset: 10 }));
     await tocar('Ver más');
     await responder(
-      '/api/buscar?q=marea&tipo=todo&desde=10',
-      busqueda({ discos: [resumen('arena', 'Arena')] }),
+      '/api/search?q=marea&kind=all&offset=10',
+      busqueda({ releases: [resumen('arena', 'Arena')] }),
     );
     // The result, its two versions and the new one.
     expect(element.querySelectorAll('a[href^="/disco/"]')).toHaveLength(4);
@@ -159,19 +162,19 @@ describe('search page', () => {
 
 it('pages the discography of an artist', async () => {
   const { element, responder, tocar } = await abrir('/artista/costa');
-  await responder('/api/recursos/artista/costa', {
+  await responder('/api/resources/artist/costa', {
     spotify: 'ok',
     id: 'costa',
-    nombre: 'Costa',
-    imagen: null,
-    generos: [],
-    reproductor: { incrustado: null, enlace: 'https://open.spotify.com/artist/costa' },
+    name: 'Costa',
+    image: null,
+    genres: [],
+    player: { embedUrl: null, url: 'https://open.spotify.com/artist/costa' },
   });
-  await responder('/api/artistas/costa/discos?pagina=1', lista(1));
+  await responder('/api/artists/costa/releases?page=1', lista(1));
   expect(element.textContent).toContain('Álbumes (11)');
   expect(element.textContent).toContain('1 a 1 de 11');
   await tocar('Siguiente');
-  await responder('/api/artistas/costa/discos?pagina=2', lista(2));
+  await responder('/api/artists/costa/releases?page=2', lista(2));
   expect(element.querySelector('a[href="/disco/d2"]')).not.toBeNull();
 });
 
