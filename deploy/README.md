@@ -21,7 +21,7 @@ Caddy y PostgreSQL son compartidos y pertenecen al repositorio `bodegon-tano` (`
 2. GitHub Actions revisa formato, tipos y pruebas, y compila.
 3. Si todo pasa, se conecta a la VPS por SSH con la clave de GitHub Actions y comprueba la huella del servidor.
 4. La VPS actualiza su copia del repositorio y ejecuta `deploy/deploy.sh`, que construye las imágenes, aplica las migraciones, reinicia y recarga Caddy.
-5. GitHub Actions consulta `/api/salud` hasta que responda la versión nueva. `version` es el commit con el que se construyó la imagen.
+5. GitHub Actions consulta `/api/health` hasta que responda la versión nueva. `version` es el commit con el que se construyó la imagen.
 
 | Archivo                   | Qué hace                                                                   |
 | ------------------------- | -------------------------------------------------------------------------- |
@@ -57,7 +57,7 @@ La vuelta atrás recupera las imágenes, no la base: las migraciones ya aplicada
 
 La búsqueda y las páginas de discos y artistas están **cerradas en producción** hasta que existan las cuentas (etapa 2). Si falta `CATALOG_ENABLED` en `api.env`, cuenta como cerrado: no hay que tocar nada para desplegar.
 
-Para abrirlo, completar `SPOTIFY_CLIENT_ID` y `SPOTIFY_CLIENT_SECRET`, poner `CATALOG_ENABLED=true` y repetir `bash deploy/deploy.sh`. `/api/salud` lo muestra en `catalogo`.
+Para abrirlo, completar `SPOTIFY_CLIENT_ID` y `SPOTIFY_CLIENT_SECRET`, poner `CATALOG_ENABLED=true` y repetir `bash deploy/deploy.sh`. `/api/health` lo muestra en `catalog`.
 
 ## Primer despliegue
 
@@ -68,7 +68,7 @@ git clone https://github.com/alexiscruz1403/app-resena.git ~/apps/vynlist
 cd ~/apps/vynlist
 bash deploy/setup-vps.sh     # después, completar api.env y backup.env
 bash deploy/deploy.sh
-curl https://vynlist.alexis-cruz.website/api/salud
+curl https://vynlist.alexis-cruz.website/api/health
 ```
 
 ## GitHub Actions
