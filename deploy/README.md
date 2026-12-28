@@ -2,7 +2,7 @@
 
 Sigue el mismo método que `bodegon-tano`, `mesa-de-ayuda` y `ruta-nacional`: Docker en la VPS compartida, con el usuario `deploy` y sin `sudo`. El sitio estático se sirve como en `portfolio-web`.
 
-**Estado:** en producción desde el 28 de diciembre de 2026. Falta configurar los respaldos en R2 y restaurar uno.
+**Estado:** en producción desde el 28 de diciembre de 2026. El respaldo diario a R2 funciona, y ese mismo día se restauró uno en una base temporal.
 
 ```text
                     ┌──────────── red Docker "portfolio" ─────────────┐
