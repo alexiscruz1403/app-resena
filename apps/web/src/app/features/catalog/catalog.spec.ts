@@ -79,7 +79,7 @@ async function abrir(ruta: string, catalogo = true) {
 
 describe('record page', () => {
   it('loads nothing from Spotify before the button is pressed', async () => {
-    const { element, responder, tocar } = await abrir('/disco/marea');
+    const { element, responder, tocar } = await abrir('/release/marea');
     expect(element.textContent).toContain('Cargando el disco');
     await responder('/api/resources/release/marea', disco);
 
@@ -97,7 +97,7 @@ describe('record page', () => {
   });
 
   it('says that Spotify is down, and keeps the rest', async () => {
-    const { element, responder } = await abrir('/disco/marea');
+    const { element, responder } = await abrir('/release/marea');
     await responder('/api/resources/release/marea', { ...disco, spotify: 'down' });
     expect(element.textContent).toContain('Spotify no responde.');
     expect(element.textContent).toContain('Orilla');
@@ -105,7 +105,7 @@ describe('record page', () => {
   });
 
   it('retries after an error', async () => {
-    const { element, responder, tocar } = await abrir('/disco/marea');
+    const { element, responder, tocar } = await abrir('/release/marea');
     await responder('/api/resources/release/marea', {}, 503);
     expect(element.textContent).toContain('No pudimos cargar el disco');
     await tocar('Reintentar');
@@ -114,7 +114,7 @@ describe('record page', () => {
   });
 
   it('says when it does not exist', async () => {
-    const { element, responder } = await abrir('/disco/nada');
+    const { element, responder } = await abrir('/release/nada');
     await responder('/api/resources/release/nada', {}, 404);
     expect(element.textContent).toContain('No encontramos este disco');
   });
@@ -131,14 +131,14 @@ describe('search page', () => {
   const url = '/api/search?q=marea&kind=all&offset=0';
 
   it('puts the versions under one result', async () => {
-    const { element, responder } = await abrir('/buscar?q=marea');
+    const { element, responder } = await abrir('/search?q=marea');
     await responder(url, busqueda());
     expect(element.querySelector('[role=status]')?.textContent).toBe('1 resultado');
-    expect(element.querySelector('a[href="/disco/deluxe"]')?.textContent).toContain('Deluxe');
+    expect(element.querySelector('a[href="/release/deluxe"]')?.textContent).toContain('Deluxe');
   });
 
   it('keeps the text after an error, and retries', async () => {
-    const { element, responder, tocar } = await abrir('/buscar?q=marea');
+    const { element, responder, tocar } = await abrir('/search?q=marea');
     await responder(url, {}, 503);
     expect(element.textContent).toContain('No pudimos buscar');
     expect(element.querySelector<HTMLInputElement>('#q')?.value).toBe('marea');
@@ -148,7 +148,7 @@ describe('search page', () => {
   });
 
   it('adds the next page to the list', async () => {
-    const { element, responder, tocar } = await abrir('/buscar?q=marea');
+    const { element, responder, tocar } = await abrir('/search?q=marea');
     await responder(url, busqueda({ nextOffset: 10 }));
     await tocar('Ver más');
     await responder(
@@ -156,12 +156,12 @@ describe('search page', () => {
       busqueda({ releases: [resumen('arena', 'Arena')] }),
     );
     // The result, its two versions and the new one.
-    expect(element.querySelectorAll('a[href^="/disco/"]')).toHaveLength(4);
+    expect(element.querySelectorAll('a[href^="/release/"]')).toHaveLength(4);
   });
 });
 
 it('pages the discography of an artist', async () => {
-  const { element, responder, tocar } = await abrir('/artista/costa');
+  const { element, responder, tocar } = await abrir('/artist/costa');
   await responder('/api/resources/artist/costa', {
     spotify: 'ok',
     id: 'costa',
@@ -175,10 +175,10 @@ it('pages the discography of an artist', async () => {
   expect(element.textContent).toContain('1 a 1 de 11');
   await tocar('Siguiente');
   await responder('/api/artists/costa/releases?page=2', lista(2));
-  expect(element.querySelector('a[href="/disco/d2"]')).not.toBeNull();
+  expect(element.querySelector('a[href="/release/d2"]')).not.toBeNull();
 });
 
 it('goes home while the catalog is closed', async () => {
-  const { element } = await abrir('/disco/marea', false);
+  const { element } = await abrir('/release/marea', false);
   expect(element.querySelector('app-home')).not.toBeNull();
 });

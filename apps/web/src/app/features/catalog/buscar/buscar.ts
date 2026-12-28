@@ -36,8 +36,8 @@ const LARGO_MAXIMO = 100;
 export class Buscar {
   /** The search is in the address, so going back from a record keeps it. */
   readonly q = input<string>();
-  readonly tipo = input<string>();
-  readonly artista = input<string>();
+  readonly kind = input<string>();
+  readonly artist = input<string>();
 
   protected readonly tipos = TIPOS;
   protected readonly largoMaximo = LARGO_MAXIMO;
@@ -49,8 +49,8 @@ export class Buscar {
   protected readonly consulta = computed(
     () => ({
       q: (this.q() ?? '').trim().slice(0, LARGO_MAXIMO),
-      tipo: TIPOS.find(({ tipo }) => tipo === this.tipo())?.tipo ?? 'all',
-      artista: (this.artista() ?? '').trim().slice(0, LARGO_MAXIMO),
+      tipo: TIPOS.find(({ tipo }) => tipo === this.kind())?.tipo ?? 'all',
+      artista: (this.artist() ?? '').trim().slice(0, LARGO_MAXIMO),
     }),
     { equal: (a, b) => a.q === b.q && a.tipo === b.tipo && a.artista === b.artista },
   );
@@ -112,8 +112,8 @@ export class Buscar {
     void this.#router.navigate([], {
       queryParams: {
         q: nueva.q || null,
-        tipo: tipo === 'all' ? null : tipo,
-        artista: nueva.artista || null,
+        kind: tipo === 'all' ? null : tipo,
+        artist: nueva.artista || null,
       },
       // A letter more is not a new page in the history.
       replaceUrl: true,

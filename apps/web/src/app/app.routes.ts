@@ -9,19 +9,19 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home/home').then((m) => m.Home),
   },
   {
-    path: 'buscar',
+    path: 'search',
     title: 'Buscar · Vynlist',
     canActivate: [conCatalogo],
     loadComponent: () => import('./features/catalog/buscar/buscar').then((m) => m.Buscar),
   },
   {
-    path: 'disco/:id',
+    path: 'release/:id',
     title: 'Disco · Vynlist',
     canActivate: [conCatalogo],
     loadComponent: () => import('./features/catalog/disco/disco').then((m) => m.Disco),
   },
   {
-    path: 'artista/:id',
+    path: 'artist/:id',
     title: 'Artista · Vynlist',
     canActivate: [conCatalogo],
     loadComponent: () => import('./features/catalog/artista/artista').then((m) => m.Artista),

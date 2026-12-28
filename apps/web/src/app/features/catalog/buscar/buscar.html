@@ -63,7 +63,7 @@
       <li class="border-b border-linea py-3.5">
         <a
           class="fila-enlace flex items-center gap-4 rounded-base"
-          [routerLink]="['/artista', artista.id]"
+          [routerLink]="['/artist', artista.id]"
         >
           <app-tapa class="w-20" tipo="artista" [url]="artista.image" />
           <span class="min-w-0 flex-1">
@@ -78,7 +78,7 @@
       <li class="border-b border-linea py-3.5">
         <a
           class="fila-enlace flex items-center gap-4 rounded-base"
-          [routerLink]="['/disco', disco.id]"
+          [routerLink]="['/release', disco.id]"
         >
           <app-tapa class="w-20" [url]="disco.cover" />
           <span class="min-w-0 flex-1">
@@ -101,7 +101,7 @@
             <li>
               <a
                 class="grid min-h-12 content-center rounded-base bg-superficie-2 px-3 py-1.5"
-                [routerLink]="['/disco', version.id]"
+                [routerLink]="['/release', version.id]"
               >
                 <b class="font-semibold wrap-anywhere">{{ version.title }}</b>
                 <span class="text-[0.8125rem]">{{ ficha(version) }}</span>

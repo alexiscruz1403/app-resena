@@ -37,7 +37,7 @@ test('search, open a record, listen and go back', async ({ page }) => {
   await expect(page).toHaveURL(/q=marea/);
 
   await page
-    .locator(`a[href="/disco/${id('marea')}"]`)
+    .locator(`a[href="/release/${id('marea')}"]`)
     .first()
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Marea Baja' })).toBeVisible();
@@ -51,22 +51,22 @@ test('search, open a record, listen and go back', async ({ page }) => {
 
   await page.goBack();
   await expect(page.getByLabel('Disco o artista')).toHaveValue('marea');
-  await expect(page.locator(`a[href="/disco/${id('marea')}"]`).first()).toBeVisible();
+  await expect(page.locator(`a[href="/release/${id('marea')}"]`).first()).toBeVisible();
   // Includes anything the Content-Security-Policy blocks.
   expect(problemas).toEqual([]);
 });
 
 test('pages and filters a discography, and keeps the place when going back', async ({ page }) => {
   await preparar(page);
-  await page.goto(`/artista/${id('costa')}`);
+  await page.goto(`/artist/${id('costa')}`);
   await expect(page.getByText('1 a 10 de 25')).toBeVisible();
   await page.getByRole('button', { name: 'Siguiente' }).click();
   await expect(page.getByText('11 a 20 de 25')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Discografía' })).toBeFocused();
 
-  const discos = page.locator('section a[href^="/disco/"]');
+  const discos = page.locator('section a[href^="/release/"]');
   await discos.first().click();
-  await expect(page).toHaveURL(/\/disco\//);
+  await expect(page).toHaveURL(/\/release\//);
   await page.goBack();
   await expect(page.getByText('11 a 20 de 25')).toBeVisible();
 
@@ -75,7 +75,7 @@ test('pages and filters a discography, and keeps the place when going back', asy
     'aria-pressed',
     'true',
   );
-  await expect(page).toHaveURL(/tipo=album/);
+  await expect(page).toHaveURL(/kind=album/);
 });
 
 test('a record opened twice comes from Redis', async ({ request }) => {
@@ -88,10 +88,10 @@ test('fits in 320 px without sideways scroll', async ({ page }) => {
   await preparar(page);
   await page.setViewportSize({ width: 320, height: 640 });
   for (const ruta of [
-    '/buscar?q=marea',
-    `/disco/${id('mareadeluxe')}`,
-    `/disco/${id('sintapa')}`,
-    `/artista/${id('costa')}`,
+    '/search?q=marea',
+    `/release/${id('mareadeluxe')}`,
+    `/release/${id('sintapa')}`,
+    `/artist/${id('costa')}`,
   ]) {
     await page.goto(ruta);
     await expect(page.locator('main li').first()).toBeVisible();
@@ -101,6 +101,6 @@ test('fits in 320 px without sideways scroll', async ({ page }) => {
 
 test('a record that does not exist says so', async ({ page }) => {
   await preparar(page);
-  await page.goto(`/disco/${id('nada')}`);
+  await page.goto(`/release/${id('nada')}`);
   await expect(page.getByRole('heading', { name: 'No encontramos este disco' })).toBeVisible();
 });

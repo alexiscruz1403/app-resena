@@ -22,7 +22,7 @@
         <p class="mt-1">
           @for (artista of d.artists; track $index) { @if (artista.id) {<a
             class="enlace"
-            [routerLink]="['/artista', artista.id]"
+            [routerLink]="['/artist', artista.id]"
             >{{ artista.name }}</a
           >} @else {<span>{{ artista.name }}</span>}{{ $last ? '' : ', ' }} }
         </p>

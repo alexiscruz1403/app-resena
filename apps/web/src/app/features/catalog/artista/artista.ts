@@ -51,20 +51,20 @@ const FILTROS: { tipo: TipoDisco | undefined; nombre: string }[] = [
 export class Artista {
   readonly id = input.required<string>();
   /** The filter and the page are in the address, so going back keeps them. */
-  readonly tipo = input<string>();
-  readonly pagina = input<string>();
+  readonly kind = input<string>();
+  readonly page = input<string>();
 
   protected readonly artista = httpResource<DatosArtista>(
     () => `/api/resources/artist/${encodeURIComponent(this.id())}`,
   );
   protected readonly elegido = computed(
-    () => FILTROS.find((filtro) => filtro.tipo === this.tipo())?.tipo,
+    () => FILTROS.find((filtro) => filtro.tipo === this.kind())?.tipo,
   );
   protected readonly discos = httpResource<Discografia>(() => ({
     url: `/api/artists/${encodeURIComponent(this.id())}/releases`,
     params: {
       ...(this.elegido() && { kind: this.elegido()! }),
-      page: Math.max(1, Math.trunc(Number(this.pagina())) || 1),
+      page: Math.max(1, Math.trunc(Number(this.page())) || 1),
     },
   }));
 
@@ -111,7 +111,7 @@ export class Artista {
   protected async ir(tipo: TipoDisco | undefined, pagina: number): Promise<void> {
     const cambiaPagina = tipo === this.elegido();
     await this.#router.navigate([], {
-      queryParams: { tipo, pagina: pagina > 1 ? pagina : null },
+      queryParams: { kind: tipo, page: pagina > 1 ? pagina : null },
     });
     // The new page starts at its title, not where the button was.
     if (cambiaPagina) this.titulo()?.nativeElement.focus();

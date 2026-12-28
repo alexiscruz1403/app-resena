@@ -55,6 +55,6 @@ describe('Home', () => {
     const { fixture, element, http } = setup();
     http.expectOne('/api/health').flush(salud('ok', abierto));
     await fixture.whenStable();
-    expect(element.querySelectorAll('a[href="/buscar"]')).toHaveLength(enlaces);
+    expect(element.querySelectorAll('a[href="/search"]')).toHaveLength(enlaces);
   });
 });
