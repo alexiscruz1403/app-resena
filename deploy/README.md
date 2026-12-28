@@ -1,0 +1,116 @@
+# Despliegue en la VPS
+
+Sigue el mismo método que `bodegon-tano`, `mesa-de-ayuda` y `ruta-nacional`: Docker en la VPS compartida, con el usuario `deploy` y sin `sudo`. El sitio estático se sirve como en `portfolio-web`.
+
+**Estado:** ensayado en Docker local: primer despliegue, repetición, vuelta atrás y restauración de un respaldo. Falta el primer despliegue en la VPS.
+
+```text
+                    ┌──────────── red Docker "portfolio" ─────────────┐
+internet ─ 80/443 ─ │ portfolio-caddy ─┬─ vynlist-web:80               │
+                    │                  └─ vynlist-api:4000 ─┐          │
+                    │ portfolio-postgres:5432 ◄── API y worker        │
+                    └──────────────────────────────────────┼──────────┘
+                      red interna "vynlist_cache": vynlist-redis ◄─ API y worker
+```
+
+Caddy y PostgreSQL son compartidos y pertenecen al repositorio `bodegon-tano` (`deploy/infra/`). Este proyecto comprueba que estén corriendo y no los modifica.
+
+## Cómo llega un cambio a producción
+
+1. Se integra un cambio en `main`.
+2. GitHub Actions revisa formato, tipos y pruebas, y compila.
+3. Si todo pasa, se conecta a la VPS por SSH con una clave propia y comprueba la huella del servidor.
+4. La VPS actualiza su copia del repositorio y ejecuta `deploy/deploy.sh`, que construye las imágenes, aplica las migraciones, reinicia y recarga Caddy.
+5. GitHub Actions consulta `/api/salud` hasta que responda la versión nueva. `version` es el commit con el que se construyó la imagen.
+
+| Archivo                   | Qué hace                                                                   |
+| ------------------------- | -------------------------------------------------------------------------- |
+| `setup-vps.sh`            | Primera vez: crea los archivos de configuración vacíos                     |
+| `deploy.sh`               | Despliegue completo. Se puede repetir                                      |
+| `bootstrap-project-db.sh` | Crea la base `vynlist_db` y su usuario, y guarda la conexión sin mostrarla |
+| `docker-compose.yml`      | API, worker, web y Redis                                                   |
+| `caddy/vynlist.caddy`     | Dominio y rutas                                                            |
+| `app.sh`                  | Atajo de `docker compose` para este proyecto                               |
+| `backup.sh`               | Respaldo diario cifrado                                                    |
+
+## Diferencias con los otros proyectos
+
+| Tema                           | Los otros                  | Este                                              | Motivo                                       |
+| ------------------------------ | -------------------------- | ------------------------------------------------- | -------------------------------------------- |
+| Si la versión nueva no arranca | Queda caída                | Vuelve la anterior                                | Lo pide la spec                              |
+| Respaldo                       | Sin cifrar, 7 días         | Cifrado, con las fotos de perfil, 30 días         | Son datos de personas reales, no de una demo |
+| Credencial de R2               | Compartida                 | Propia, para un solo bucket con jurisdicción `eu` | Igual que arriba                             |
+| Usuario de la base             | Sin límites                | 20 conexiones y 15 segundos por consulta          | Que no afecte a los demás proyectos          |
+| Contenedores                   | API con sus tareas adentro | API y worker separados                            | Arquitectura de la spec                      |
+
+La vuelta atrás recupera las imágenes, no la base: las migraciones ya aplicadas quedan. Por eso cada migración tiene que funcionar también con la versión anterior.
+
+## Archivos en la VPS (fuera de git, `chmod 600`)
+
+| Archivo                          | Contenido                                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `~/portfolio/vynlist/api.env`    | Claves de Spotify, Last.fm y Resend. `DATABASE_URL` y `BETTER_AUTH_SECRET` los agrega el primer despliegue |
+| `~/portfolio/vynlist/backup.env` | Bucket y credencial de R2                                                                                  |
+| `~/portfolio/vynlist/backup.crt` | Certificado para cifrar los respaldos. No sirve para abrirlos                                              |
+
+## Primer despliegue
+
+La VPS ya tiene 2 GB de swap. Antes, comprobar que exista el registro DNS A de `vynlist.alexis-cruz.website` hacia la VPS, sin el proxy de Cloudflare, para que Caddy obtenga el certificado.
+
+```bash
+git clone https://github.com/alexiscruz1403/app-resena.git ~/apps/vynlist
+cd ~/apps/vynlist
+bash deploy/setup-vps.sh     # después, completar api.env y backup.env
+bash deploy/deploy.sh
+curl https://vynlist.alexis-cruz.website/api/salud
+```
+
+## GitHub Actions
+
+En el repositorio, environment `production`:
+
+- **Secret** `VPS_SSH_KEY`: clave privada solo para Actions en este repositorio. La pública va en `~/.ssh/authorized_keys` de `deploy`.
+- **Variables:** `VPS_HOST`, `VPS_USER=deploy`, `VPS_SSH_FINGERPRINT` (la huella ECDSA del servidor) y `PUBLIC_URL=https://vynlist.alexis-cruz.website`.
+
+`DEPLOY_ENABLED=true` va como variable **del repositorio**, porque la condición del job se evalúa antes de cargar el environment. Se crea recién después del primer despliegue manual.
+
+Las imágenes se construyen en la VPS: no conviene integrar cambios en dos proyectos a la vez.
+
+## Respaldos
+
+El certificado se crea una vez, **en tu computadora y no en la VPS**. `backup.key` abre los respaldos: si se pierde, no se pueden recuperar. Se guarda en un gestor de contraseñas y no se sube a ningún repositorio.
+
+```bash
+openssl req -x509 -newkey rsa:3072 -nodes -keyout backup.key -out backup.crt -days 3650 -subj "/CN=vynlist-backup"
+```
+
+Se copia solo `backup.crt` a `~/portfolio/vynlist/`. El horario no se pisa con el de los otros proyectos:
+
+```text
+0 5 * * * bash $HOME/apps/vynlist/deploy/backup.sh >> $HOME/logs/backup-vynlist.log 2>&1
+```
+
+Para restaurar, se descifra en tu computadora y se copia el resultado a la VPS:
+
+```bash
+openssl cms -decrypt -binary -inform DER -inkey backup.key -in vynlist_db-FECHA.dump.cms -out vynlist_db.dump
+docker exec -i portfolio-postgres pg_restore -U postgres -d vynlist_db --clean --if-exists < vynlist_db.dump
+```
+
+Después hay que volver a borrar las cuentas eliminadas desde esa fecha.
+
+Para comprobar un respaldo sin tocar la base real, se restaura en una temporal:
+
+```bash
+docker exec portfolio-postgres createdb -U postgres vynlist_restore_test
+docker exec -i portfolio-postgres pg_restore -U postgres -d vynlist_restore_test --no-owner --exit-on-error < vynlist_db.dump
+docker exec portfolio-postgres dropdb -U postgres vynlist_restore_test
+```
+
+## Operación
+
+```bash
+bash deploy/app.sh logs -f api worker
+bash deploy/app.sh ps
+bash deploy/app.sh exec redis redis-cli FLUSHALL
+```
