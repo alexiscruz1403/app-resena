@@ -16,11 +16,11 @@ test('the home page loads and reaches the API', async ({ page }) => {
 });
 
 test('says so when the API is down, and recovers', async ({ page }) => {
-  await page.route('**/api/salud', (route) => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/health', (route) => route.fulfill({ status: 503, json: {} }));
   await page.goto('/');
   await expect(page.getByRole('status')).toContainText('El servicio no responde');
 
-  await page.unroute('**/api/salud');
+  await page.unroute('**/api/health');
   await page.getByRole('button', { name: 'Reintentar' }).press('Enter');
   await expect(page.getByRole('status')).toHaveText('El servicio funciona.');
 });
@@ -36,9 +36,9 @@ test('fits in 320 px without sideways scroll', async ({ page }) => {
 });
 
 test('health, routes and cache headers', async ({ request }) => {
-  const health = await request.get('/api/salud');
+  const health = await request.get('/api/health');
   expect(health.status()).toBe(200);
-  expect(saludSchema.parse(await health.json()).servicios).toEqual({ base: 'ok', cache: 'ok' });
+  expect(saludSchema.parse(await health.json()).services).toEqual({ database: 'ok', cache: 'ok' });
 
   // A route of the app answers the page; a missing file does not.
   const route = await request.get('/perfil/pepito');

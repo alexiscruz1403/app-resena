@@ -21,10 +21,10 @@ const DIA = 24 * HORA;
 
 /** Everything from Spotify is under `spotify:`, so it can be emptied at once (ADM-10). */
 const claves = {
-  busqueda: ({ q, tipo, artista, desde }: Consulta) =>
-    `spotify:1:buscar:${JSON.stringify([normalizar(q) || q, tipo, artista?.toLowerCase() ?? '', desde])}`,
-  recurso: (tipo: 'disco' | 'artista', id: string) => `spotify:1:${tipo}:${id}`,
-  discografia: (id: string) => `spotify:1:discos:${id}`,
+  busqueda: ({ q, kind, artist, offset }: Consulta) =>
+    `spotify:2:buscar:${JSON.stringify([normalizar(q) || q, kind, artist?.toLowerCase() ?? '', offset])}`,
+  recurso: (tipo: 'disco' | 'artista', id: string) => `spotify:2:${tipo}:${id}`,
+  discografia: (id: string) => `spotify:2:discos:${id}`,
 };
 
 export const clavesMusicBrainz = {
@@ -70,10 +70,13 @@ export class Catalogo {
       ),
     );
     if (!externo) {
-      return { datos: { spotify: 'caido', ...(await this.#propio.buscar(consulta)) }, hit: false };
+      return { datos: { spotify: 'down', ...(await this.#propio.buscar(consulta)) }, hit: false };
     }
     const { valor, hit } = externo;
-    return { datos: { spotify: 'ok', ...valor, discos: await this.#conDatos(valor.discos) }, hit };
+    return {
+      datos: { spotify: 'ok', ...valor, releases: await this.#conDatos(valor.releases) },
+      hit,
+    };
   }
 
   /** Null when it does not exist. Throws ProveedorCaido when there is nothing to show. */
@@ -92,7 +95,10 @@ export class Catalogo {
         this.#propio.generosDeDisco(id),
       ]);
       if (!propio) throw new ProveedorCaido('nothing of our own to show');
-      return { datos: { ...propio, spotify: 'caido', generos, reproductor }, hit: false };
+      return {
+        datos: { ...propio, spotify: 'down', genres: generos, player: reproductor },
+        hit: false,
+      };
     }
     const { valor: disco, hit } = externo;
     if (!disco) return null;
@@ -106,17 +112,17 @@ export class Catalogo {
         tipo: 'disco',
         id,
         upc: disco.upc,
-        artistas: disco.artistas.flatMap((artista) => artista.id ?? []),
-        pistas: disco.pistas.map((p) => ({
+        artistas: disco.artists.flatMap((artista) => artista.id ?? []),
+        pistas: disco.tracks.map((p) => ({
           id: p.id,
-          disco: p.disco,
-          numero: p.numero,
+          disco: p.disc,
+          numero: p.position,
           isrc: p.isrc,
         })),
       });
     }
     return {
-      datos: { ...conDatos(disco, conocido), spotify: 'ok', generos, reproductor },
+      datos: { ...conDatos(disco, conocido), spotify: 'ok', genres: generos, player: reproductor },
       hit,
     };
   }
@@ -134,14 +140,17 @@ export class Catalogo {
     if (!externo) {
       const propio = await this.#propio.artista(id);
       if (!propio) throw new ProveedorCaido('nothing of our own to show');
-      return { datos: { ...propio, spotify: 'caido', generos, reproductor }, hit: false };
+      return {
+        datos: { ...propio, spotify: 'down', genres: generos, player: reproductor },
+        hit: false,
+      };
     }
     const { valor: artista, hit } = externo;
     if (!artista) return null;
     if ((await this.#cache.leer(clavesMusicBrainz.discos(id))) === undefined) {
       await this.#completar({ tipo: 'artista', id });
     }
-    return { datos: { ...artista, spotify: 'ok', generos, reproductor }, hit };
+    return { datos: { ...artista, spotify: 'ok', genres: generos, player: reproductor }, hit };
   }
 
   async discografia(
@@ -160,7 +169,7 @@ export class Catalogo {
       const discos = await this.#propio.discosDe(id);
       if (discos.length === 0) throw new ProveedorCaido('nothing of our own to show');
       return {
-        datos: { spotify: 'caido', parcial: true, ...paginar(discos, tipo, pagina) },
+        datos: { spotify: 'down', partial: true, ...paginar(discos, tipo, pagina) },
         hit: false,
       };
     }
@@ -170,7 +179,7 @@ export class Catalogo {
     // What is already registered was matched by its identifiers, so it goes over the title.
     const discos = await this.#conDatos(corregir(lista.discos, conocidos ?? []));
     return {
-      datos: { spotify: 'ok', parcial: lista.parcial, ...paginar(discos, tipo, pagina) },
+      datos: { spotify: 'ok', partial: lista.parcial, ...paginar(discos, tipo, pagina) },
       hit,
     };
   }
@@ -202,5 +211,5 @@ function conDatos<T extends ResumenDisco>(
   disco: T,
   conocido: { tipo: TipoDisco; anio: number | null } | undefined,
 ): T {
-  return conocido ? { ...disco, tipo: conocido.tipo, anio: conocido.anio ?? disco.anio } : disco;
+  return conocido ? { ...disco, kind: conocido.tipo, year: conocido.anio ?? disco.year } : disco;
 }

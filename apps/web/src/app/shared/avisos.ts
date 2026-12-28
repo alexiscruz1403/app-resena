@@ -53,7 +53,7 @@ export class ErrorCarga {
   template: `<div class="grid justify-items-start gap-4">
     <h1 class="titulo-1">{{ titulo() }}</h1>
     <p>Puede que el enlace esté mal o que ya no exista.</p>
-    <a class="btn btn-primario" routerLink="/buscar">Ir a buscar</a>
+    <a class="btn btn-primario" routerLink="/search">Ir a buscar</a>
   </div>`,
 })
 export class NoExiste {

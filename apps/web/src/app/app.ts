@@ -14,7 +14,7 @@ export class App {
   protected readonly estado = inject(Estado);
   protected readonly secciones: { ruta: string; nombre: string; icono: NombreIcono }[] = [
     { ruta: '/', nombre: 'Inicio', icono: 'inicio' },
-    { ruta: '/buscar', nombre: 'Buscar', icono: 'buscar' },
+    { ruta: '/search', nombre: 'Buscar', icono: 'buscar' },
   ];
   private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
 

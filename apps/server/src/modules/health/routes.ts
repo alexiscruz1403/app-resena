@@ -13,7 +13,7 @@ async function check(probe: () => Promise<unknown>): Promise<EstadoServicio> {
     await Promise.race([probe(), timeout]);
     return 'ok';
   } catch {
-    return 'caido';
+    return 'down';
   } finally {
     clearTimeout(timer);
   }
@@ -25,12 +25,12 @@ export const healthRoutes: FastifyPluginAsyncZod<{
   catalogo: boolean;
 }> = async (app, { pool, version, catalogo }) => {
   app.get(
-    '/salud',
+    '/health',
     {
       // Docker asks every few seconds: only failures are worth a log line.
       logLevel: 'warn',
       schema: {
-        summary: 'Estado de los servicios',
+        summary: 'Status of the services',
         response: { 200: saludSchema, 503: saludSchema },
       },
     },
@@ -39,11 +39,11 @@ export const healthRoutes: FastifyPluginAsyncZod<{
         check(() => pool.query('SELECT 1')),
         check(() => app.redis.ping()),
       ]);
-      const estado = base === 'caido' ? 'caido' : cache === 'caido' ? 'degradado' : 'ok';
+      const estado = base === 'down' ? 'down' : cache === 'down' ? 'degraded' : 'ok';
       return reply
         .header('Cache-Control', 'no-store')
         .code(base === 'ok' ? 200 : 503)
-        .send({ estado, version, catalogo, servicios: { base, cache } });
+        .send({ status: estado, version, catalog: catalogo, services: { database: base, cache } });
     },
   );
 };

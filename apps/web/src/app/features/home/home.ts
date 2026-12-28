@@ -15,7 +15,7 @@ export class Home {
     if (this.salud.isLoading()) return 'Comprobando el servicio…';
     // A 503 or a lost connection. value() throws in that state, so this goes first.
     if (this.salud.error()) return 'El servicio no responde. Probá de nuevo en un rato.';
-    return this.salud.hasValue() && this.salud.value().estado === 'degradado'
+    return this.salud.hasValue() && this.salud.value().status === 'degraded'
       ? 'El servicio funciona, más lento que lo habitual.'
       : 'El servicio funciona.';
   });

@@ -26,23 +26,23 @@ import { duracion, NOMBRE_TIPO } from '../../../shared/texto';
 export class Disco {
   readonly id = input.required<string>();
   protected readonly disco = httpResource<DatosDisco>(
-    () => `/api/recursos/disco/${encodeURIComponent(this.id())}`,
+    () => `/api/resources/release/${encodeURIComponent(this.id())}`,
   );
   protected readonly noExiste = computed(() => [400, 404].includes(this.disco.statusCode() ?? 0));
   protected readonly duracion = duracion;
 
   protected readonly datos = computed(() => {
     if (!this.disco.hasValue()) return '';
-    const { tipo, anio, generos } = this.disco.value();
-    return [NOMBRE_TIPO[tipo], anio, ...generos].filter(Boolean).join(', ');
+    const { kind, year, genres } = this.disco.value();
+    return [NOMBRE_TIPO[kind], year, ...genres].filter(Boolean).join(', ');
   });
 
   /** Songs by disc: the numbers start again in each one. */
   protected readonly partes = computed(() => {
     const partes = new Map<number, Pista[]>();
     if (this.disco.hasValue()) {
-      for (const pista of this.disco.value().pistas) {
-        partes.set(pista.disco, [...(partes.get(pista.disco) ?? []), pista]);
+      for (const pista of this.disco.value().tracks) {
+        partes.set(pista.disc, [...(partes.get(pista.disc) ?? []), pista]);
       }
     }
     return [...partes].map(([numero, pistas]) => ({ numero, pistas }));
@@ -51,7 +51,7 @@ export class Disco {
   constructor() {
     const title = inject(Title);
     effect(() => {
-      if (this.disco.hasValue()) title.setTitle(`${this.disco.value().titulo} · Vynlist`);
+      if (this.disco.hasValue()) title.setTitle(`${this.disco.value().title} · Vynlist`);
     });
   }
 }

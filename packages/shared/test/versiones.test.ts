@@ -3,12 +3,12 @@ import { agruparVersiones, type ResumenDisco, tituloBase } from '../src/index.js
 
 const disco = (id: string, titulo: string, extra: Partial<ResumenDisco> = {}): ResumenDisco => ({
   id,
-  titulo,
-  artistas: [{ id: 'costa', nombre: 'Costa Fantasma' }],
-  tipo: 'album',
-  anio: 2020,
-  canciones: 10,
-  portada: null,
+  title: titulo,
+  artists: [{ id: 'costa', name: 'Costa Fantasma' }],
+  kind: 'album',
+  year: 2020,
+  trackCount: 10,
+  cover: null,
   ...extra,
 });
 
@@ -45,8 +45,8 @@ describe('agruparVersiones', () => {
   it('keeps apart another artist, and a single with the name of the album', () => {
     const grupos = agruparVersiones([
       disco('a', 'Marea'),
-      disco('b', 'Marea', { tipo: 'single' }),
-      disco('c', 'Marea', { artistas: [{ id: 'vera', nombre: 'Vera' }] }),
+      disco('b', 'Marea', { kind: 'single' }),
+      disco('c', 'Marea', { artists: [{ id: 'vera', name: 'Vera' }] }),
     ]);
     expect(grupos).toHaveLength(3);
   });

@@ -30,48 +30,48 @@ export function corregir(
   }
   return discos.map((disco) => {
     const candidatos = (
-      porTitulo.get(normalizar(disco.titulo)) ??
-      porTitulo.get(tituloBase(disco.titulo)) ??
+      porTitulo.get(normalizar(disco.title)) ??
+      porTitulo.get(tituloBase(disco.title)) ??
       []
-    ).filter((conocido) => compatibles(disco.tipo, conocido.tipo));
+    ).filter((conocido) => compatibles(disco.kind, conocido.tipo));
     // Two records with the same name: the closest in time.
     const [elegido] = candidatos.sort((a, b) => distancia(a, disco) - distancia(b, disco));
-    return elegido ? { ...disco, tipo: elegido.tipo, anio: elegido.anio ?? disco.anio } : disco;
+    return elegido ? { ...disco, kind: elegido.tipo, year: elegido.anio ?? disco.year } : disco;
   });
 }
 
 const distancia = (conocido: DiscoConocido, disco: DiscoDeArtista) =>
-  conocido.anio === null || disco.anio === null
+  conocido.anio === null || disco.year === null
     ? Number.MAX_SAFE_INTEGER
-    : Math.abs(conocido.anio - disco.anio);
+    : Math.abs(conocido.anio - disco.year);
 
 /** Filters and pages over the whole list, so the counts are right from the first page. */
 export function paginar(
   discos: readonly DiscoDeArtista[],
   tipo: TipoDisco | undefined,
   pagina: number,
-): Pick<Discografia, 'cantidades' | 'pagina' | 'paginas' | 'total' | 'discos'> {
-  const cantidades = { todos: discos.length, album: 0, ep: 0, single: 0, other: 0 };
-  for (const disco of discos) cantidades[disco.tipo]++;
+): Pick<Discografia, 'counts' | 'page' | 'pages' | 'total' | 'releases'> {
+  const cantidades = { all: discos.length, album: 0, ep: 0, single: 0, other: 0 };
+  for (const disco of discos) cantidades[disco.kind]++;
 
   const filtrados = discos
-    .filter((disco) => !tipo || disco.tipo === tipo)
+    .filter((disco) => !tipo || disco.kind === tipo)
     .sort(
       (a, b) =>
-        (b.anio ?? 0) - (a.anio ?? 0) ||
+        (b.year ?? 0) - (a.year ?? 0) ||
         b.fecha.localeCompare(a.fecha) ||
-        a.titulo.localeCompare(b.titulo, 'es') ||
+        a.title.localeCompare(b.title, 'es') ||
         a.id.localeCompare(b.id),
     );
   const paginas = Math.max(1, Math.ceil(filtrados.length / DISCOS_POR_PAGINA));
   const actual = Math.min(pagina, paginas);
   const inicio = (actual - 1) * DISCOS_POR_PAGINA;
   return {
-    cantidades,
-    pagina: actual,
-    paginas,
+    counts: cantidades,
+    page: actual,
+    pages: paginas,
     total: filtrados.length,
-    discos: filtrados
+    releases: filtrados
       .slice(inicio, inicio + DISCOS_POR_PAGINA)
       .map(({ fecha: _fecha, ...disco }) => disco),
   };

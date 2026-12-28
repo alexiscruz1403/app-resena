@@ -27,7 +27,7 @@
       </button>
       }
     </div>
-    @if (consulta().tipo !== 'artistas') {
+    @if (consulta().tipo !== 'artists') {
     <div class="grid max-w-[24rem] gap-1.5">
       <label class="font-semibold" for="artista">Solo de este artista</label>
       <input
@@ -63,12 +63,12 @@
       <li class="border-b border-linea py-3.5">
         <a
           class="fila-enlace flex items-center gap-4 rounded-base"
-          [routerLink]="['/artista', artista.id]"
+          [routerLink]="['/artist', artista.id]"
         >
-          <app-tapa class="w-20" tipo="artista" [url]="artista.imagen" />
+          <app-tapa class="w-20" tipo="artista" [url]="artista.image" />
           <span class="min-w-0 flex-1">
             <b class="block text-[1.125rem] leading-tight font-semibold wrap-anywhere"
-              >{{ artista.nombre }}</b
+              >{{ artista.name }}</b
             >
             <span class="block text-[0.875rem] text-tinta-2">Artista</span>
           </span>
@@ -78,12 +78,12 @@
       <li class="border-b border-linea py-3.5">
         <a
           class="fila-enlace flex items-center gap-4 rounded-base"
-          [routerLink]="['/disco', disco.id]"
+          [routerLink]="['/release', disco.id]"
         >
-          <app-tapa class="w-20" [url]="disco.portada" />
+          <app-tapa class="w-20" [url]="disco.cover" />
           <span class="min-w-0 flex-1">
             <b class="block text-[1.125rem] leading-tight font-semibold wrap-anywhere"
-              >{{ disco.titulo }}</b
+              >{{ disco.title }}</b
             >
             <span class="block text-[0.875rem] text-tinta-2 wrap-anywhere"
               >{{ nombres(disco) }}</span
@@ -101,9 +101,9 @@
             <li>
               <a
                 class="grid min-h-12 content-center rounded-base bg-superficie-2 px-3 py-1.5"
-                [routerLink]="['/disco', version.id]"
+                [routerLink]="['/release', version.id]"
               >
-                <b class="font-semibold wrap-anywhere">{{ version.titulo }}</b>
+                <b class="font-semibold wrap-anywhere">{{ version.title }}</b>
                 <span class="text-[0.8125rem]">{{ ficha(version) }}</span>
               </a>
             </li>
@@ -121,10 +121,10 @@
   <app-error-carga
     titulo="No pudimos buscar"
     detalle="Lo que escribiste sigue en el campo."
-    (reintentar)="buscar(ultima()?.siguiente ?? 0)"
+    (reintentar)="buscar(ultima()?.nextOffset ?? 0)"
   />
-  } @else if (ultima(); as pagina) { @if (pagina.siguiente !== null) {
-  <button type="button" class="btn justify-self-start" (click)="buscar(pagina.siguiente)">
+  } @else if (ultima(); as pagina) { @if (pagina.nextOffset !== null) {
+  <button type="button" class="btn justify-self-start" (click)="buscar(pagina.nextOffset)">
     Ver más
   </button>
   } @else if (cantidad() === 0) {

@@ -4,12 +4,12 @@ import type { DiscoDeArtista } from '../src/modules/catalog/providers/provider.j
 
 const disco = (id: string, extra: Partial<DiscoDeArtista> = {}): DiscoDeArtista => ({
   id,
-  titulo: id,
-  artistas: [],
-  tipo: 'album',
-  anio: 2020,
-  canciones: 1,
-  portada: null,
+  title: id,
+  artists: [],
+  kind: 'album',
+  year: 2020,
+  trackCount: 1,
+  cover: null,
   fecha: '2020-01-01',
   ...extra,
 });
@@ -18,8 +18,8 @@ describe('corregir', () => {
   it('takes the kind and the original year from MusicBrainz', () => {
     const [ep, reedicion, otro] = corregir(
       [
-        disco('Arena Fina', { tipo: 'single' }),
-        disco('Marea Baja (Remastered)', { anio: 2021 }),
+        disco('Arena Fina', { kind: 'single' }),
+        disco('Marea Baja (Remastered)', { year: 2021 }),
         disco('Otro'),
       ],
       [
@@ -27,8 +27,8 @@ describe('corregir', () => {
         { titulo: 'Marea Baja', tipo: 'album', anio: 2001 },
       ],
     );
-    expect(ep).toMatchObject({ tipo: 'ep', anio: 2019 });
-    expect(reedicion).toMatchObject({ tipo: 'album', anio: 2001 });
+    expect(ep).toMatchObject({ kind: 'ep', year: 2019 });
+    expect(reedicion).toMatchObject({ kind: 'album', year: 2001 });
     expect(otro).toEqual(disco('Otro'));
   });
 
@@ -38,48 +38,48 @@ describe('corregir', () => {
       { titulo: 'Marea', tipo: 'single', anio: 2002 },
     ] as const;
     const [single, album] = corregir(
-      [disco('Marea', { tipo: 'single' }), disco('Marea')],
+      [disco('Marea', { kind: 'single' }), disco('Marea')],
       conocidos,
     );
-    expect(single).toMatchObject({ tipo: 'single', anio: 2002 });
-    expect(album).toMatchObject({ tipo: 'album', anio: 2001 });
+    expect(single).toMatchObject({ kind: 'single', year: 2002 });
+    expect(album).toMatchObject({ kind: 'album', year: 2001 });
   });
 
   it('chooses the closest year between two with the same name', () => {
     const [elegido] = corregir(
-      [disco('Costa', { anio: 2019 })],
+      [disco('Costa', { year: 2019 })],
       [
         { titulo: 'Costa', tipo: 'album', anio: 1994 },
         { titulo: 'Costa', tipo: 'album', anio: 2018 },
       ],
     );
-    expect(elegido?.anio).toBe(2018);
+    expect(elegido?.year).toBe(2018);
   });
 });
 
 describe('paginar', () => {
   const lista = [
-    ...Array.from({ length: 12 }, (_, i) => disco(`a${i}`, { anio: 2000 + i })),
-    disco('ep', { tipo: 'ep', anio: 2030 }),
-    disco('sin fecha', { tipo: 'single', anio: null, fecha: '' }),
+    ...Array.from({ length: 12 }, (_, i) => disco(`a${i}`, { year: 2000 + i })),
+    disco('ep', { kind: 'ep', year: 2030 }),
+    disco('sin fecha', { kind: 'single', year: null, fecha: '' }),
   ];
 
   it('goes from the newest to the oldest, ten at a time', () => {
     const primera = paginar(lista, undefined, 1);
-    expect(primera.discos).toHaveLength(10);
-    expect(primera.discos[0]?.id).toBe('ep');
-    expect(primera).toMatchObject({ pagina: 1, paginas: 2, total: 14 });
-    expect(paginar(lista, undefined, 2).discos.at(-1)?.id).toBe('sin fecha');
+    expect(primera.releases).toHaveLength(10);
+    expect(primera.releases[0]?.id).toBe('ep');
+    expect(primera).toMatchObject({ page: 1, pages: 2, total: 14 });
+    expect(paginar(lista, undefined, 2).releases.at(-1)?.id).toBe('sin fecha');
   });
 
   it('counts the whole list even with a filter', () => {
-    const { cantidades, total } = paginar(lista, 'ep', 1);
-    expect(cantidades).toEqual({ todos: 14, album: 12, ep: 1, single: 1, other: 0 });
+    const { counts, total } = paginar(lista, 'ep', 1);
+    expect(counts).toEqual({ all: 14, album: 12, ep: 1, single: 1, other: 0 });
     expect(total).toBe(1);
   });
 
   it('gives the last page when asked for one that does not exist', () => {
-    expect(paginar(lista, 'album', 99)).toMatchObject({ pagina: 2, paginas: 2 });
-    expect(paginar([], undefined, 3)).toMatchObject({ pagina: 1, paginas: 1, discos: [] });
+    expect(paginar(lista, 'album', 99)).toMatchObject({ page: 2, pages: 2 });
+    expect(paginar([], undefined, 3)).toMatchObject({ page: 1, pages: 1, releases: [] });
   });
 });
