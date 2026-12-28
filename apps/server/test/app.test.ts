@@ -21,6 +21,7 @@ describe('GET /api/salud', () => {
     expect(saludSchema.parse(response.json())).toEqual({
       estado: 'ok',
       version: 'test-version',
+      catalogo: false,
       servicios: { base: 'ok', cache: 'ok' },
     });
   });
