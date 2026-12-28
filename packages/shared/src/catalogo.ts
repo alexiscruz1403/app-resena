@@ -78,8 +78,6 @@ export const artistaSchema = resumenArtistaSchema.extend({
 });
 export type Artista = z.infer<typeof artistaSchema>;
 
-export const DISCOS_POR_PAGINA = 10;
-
 export const discografiaSchema = z.object({
   spotify: estadoSpotifySchema,
   /** Some records are missing, because Spotify stopped answering halfway. */
