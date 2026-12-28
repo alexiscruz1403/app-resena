@@ -96,12 +96,12 @@ describe('discography', () => {
 
   it('keeps what it has when Spotify stops halfway', async () => {
     simulado.estado.falla = (ruta) =>
-      ruta.endsWith('/albums') && pedidos('/albums').length > 1
+      ruta.endsWith('/albums') && pedidos('include_groups=single').length > 1
         ? { status: 429, headers: { 'retry-after': '30' } }
         : undefined;
     const lista = await spotify.discografia(id('costa'));
     expect(lista?.parcial).toBe(true);
-    expect(lista?.discos).toHaveLength(10);
+    expect(lista?.discos).toHaveLength(13);
   });
 });
 

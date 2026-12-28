@@ -195,7 +195,10 @@ export async function crearSpotifySimulado(port = 0, host = '127.0.0.1') {
       const artista = artistas.find((a) => a.id === recurso);
       if (!artista) return undefined;
       if (sub === 'albums') {
-        const suyos = albumes.filter((album) => album.artista === artista.id);
+        const grupo = url.searchParams.get('include_groups');
+        const suyos = albumes.filter(
+          (album) => album.artista === artista.id && album.album_type === grupo,
+        );
         return pagina(suyos.map(resumen), url, 5);
       }
       return { ...artista, images: imagenes(artista.id) };
@@ -220,6 +223,8 @@ export async function crearSpotifySimulado(port = 0, host = '127.0.0.1') {
     const limite = Number(url.searchParams.get('limit') ?? 0);
     const maximo = url.pathname.endsWith('/tracks') ? 50 : 10;
     if (limite > maximo) return enviar(400, { error: { message: 'Invalid limit' } });
+    // The real one accepts several groups, but loses records.
+    if (url.searchParams.get('include_groups')?.includes(',')) return enviar(400, { error: {} });
     const cuerpo = responder(url);
     return cuerpo === undefined ? enviar(404, { error: {} }) : enviar(200, cuerpo);
   });

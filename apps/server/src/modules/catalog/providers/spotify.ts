@@ -14,6 +14,8 @@ const POR_PAGINA = 10;
 const LOTE_PISTAS = 50;
 const SIMULTANEOS = 4;
 const MERCADO = 'AR';
+/** One request each: when they go together, Spotify leaves records out of some pages. */
+const GRUPOS = ['album', 'single', 'compilation'] as const;
 /** In a search for everything, a few artists first and then the records. */
 const ARTISTAS_EN_TODO = 3;
 /** Spotify cannot filter albums from singles: more pages are read until there is enough to show. */
@@ -188,21 +190,35 @@ export class Spotify implements ProveedorCatalogo {
 
   async discografia(id: string) {
     const ruta = `/artists/${id}/albums`;
-    const filtro = { include_groups: 'album,single,compilation' };
-    const primera = await this.#pedir<Pagina<AlbumApi>>(ruta, { ...filtro, limit: POR_PAGINA });
-    if (!primera) return null;
-    const resto = await this.#paginas<AlbumApi>(
-      ruta,
-      primera.items.length,
-      primera.total,
-      POR_PAGINA,
-      filtro,
-    );
     const discos = new Map<string, DiscoDeArtista>();
-    for (const album of [...primera.items.filter(presente), ...resto.items]) {
-      discos.set(album.id, { ...aResumen(album), fecha: album.release_date ?? '' });
+    let parcial = false;
+    for (const include_groups of GRUPOS) {
+      let albumes: AlbumApi[];
+      try {
+        const primera = await this.#pedir<Pagina<AlbumApi>>(ruta, {
+          include_groups,
+          limit: POR_PAGINA,
+        });
+        if (!primera) return null;
+        const resto = await this.#paginas<AlbumApi>(
+          ruta,
+          primera.items.length,
+          primera.total,
+          POR_PAGINA,
+          { include_groups },
+        );
+        albumes = [...primera.items.filter(presente), ...resto.items];
+        if (resto.fallo) parcial = true;
+      } catch (error) {
+        if (!(error instanceof ProveedorCaido) || discos.size === 0) throw error;
+        parcial = true;
+        break;
+      }
+      for (const album of albumes) {
+        discos.set(album.id, { ...aResumen(album), fecha: album.release_date ?? '' });
+      }
     }
-    return { parcial: resto.fallo !== undefined, discos: [...discos.values()] };
+    return { parcial, discos: [...discos.values()] };
   }
 
   reproductor(tipo: 'disco' | 'artista', id: string) {
