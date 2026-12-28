@@ -1,19 +1,25 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Home } from './home';
 
 describe('Home', () => {
   const setup = () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
     return { fixture, element, http: TestBed.inject(HttpTestingController) };
   };
-  const salud = (estado: string) => ({ estado, version: 'x', servicios: {} });
+  const salud = (estado: string, catalogo = false) => ({
+    estado,
+    version: 'x',
+    catalogo,
+    servicios: {},
+  });
 
   it.each([
     ['ok', 'El servicio funciona.'],
@@ -40,5 +46,15 @@ describe('Home', () => {
     http.expectOne('/api/salud').flush(salud('ok'));
     await fixture.whenStable();
     expect(element.textContent).toContain('El servicio funciona.');
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('offers the search only with the catalog open: %s', async (abierto, enlaces) => {
+    const { fixture, element, http } = setup();
+    http.expectOne('/api/salud').flush(salud('ok', abierto));
+    await fixture.whenStable();
+    expect(element.querySelectorAll('a[href="/buscar"]')).toHaveLength(enlaces);
   });
 });
