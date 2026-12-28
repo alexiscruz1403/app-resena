@@ -53,6 +53,12 @@ La vuelta atrás recupera las imágenes, no la base: las migraciones ya aplicada
 | `~/portfolio/vynlist/backup.env` | Bucket y credencial de R2                                                                                  |
 | `~/portfolio/vynlist/backup.crt` | Certificado para cifrar los respaldos. No sirve para abrirlos                                              |
 
+## Catálogo
+
+La búsqueda y las páginas de discos y artistas están **cerradas en producción** hasta que existan las cuentas (etapa 2). Si falta `CATALOG_ENABLED` en `api.env`, cuenta como cerrado: no hay que tocar nada para desplegar.
+
+Para abrirlo, completar `SPOTIFY_CLIENT_ID` y `SPOTIFY_CLIENT_SECRET`, poner `CATALOG_ENABLED=true` y repetir `bash deploy/deploy.sh`. `/api/salud` lo muestra en `catalogo`.
+
 ## Primer despliegue
 
 La VPS ya tiene 2 GB de swap. Antes, comprobar que exista el registro DNS A de `vynlist.alexis-cruz.website` hacia la VPS, sin el proxy de Cloudflare, para que Caddy obtenga el certificado.

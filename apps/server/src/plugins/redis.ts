@@ -1,5 +1,6 @@
 import fp from 'fastify-plugin';
 import { Redis } from 'ioredis';
+import type { BaseLogger } from 'pino';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -8,7 +9,7 @@ declare module 'fastify' {
 }
 
 /** Redis is only a cache: commands fail right away when it is down, and the app keeps going. */
-export const redisPlugin = fp<{ url: string }>(async (app, { url }) => {
+export function createRedis(url: string, log: Pick<BaseLogger, 'info' | 'warn'>): Redis {
   const redis = new Redis(url, {
     enableOfflineQueue: false,
     maxRetriesPerRequest: 1,
@@ -19,13 +20,18 @@ export const redisPlugin = fp<{ url: string }>(async (app, { url }) => {
   let down = false;
   // One line per outage, not one per retry.
   redis.on('error', (error) => {
-    if (!down) app.log.warn({ err: error }, 'redis is down');
+    if (!down) log.warn({ err: error }, 'redis is down');
     down = true;
   });
   redis.on('ready', () => {
-    if (down) app.log.info('redis is back');
+    if (down) log.info('redis is back');
     down = false;
   });
+  return redis;
+}
+
+export const redisPlugin = fp<{ url: string }>(async (app, { url }) => {
+  const redis = createRedis(url, app.log);
   app.decorate('redis', redis);
   app.addHook('onClose', () => redis.disconnect());
 });

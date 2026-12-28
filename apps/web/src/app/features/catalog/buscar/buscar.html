@@ -1,0 +1,142 @@
+<div class="grid max-w-[68rem] gap-5 px-4 py-5 md:px-6 lg:px-9 lg:py-8">
+  <h1 class="titulo-1" tabindex="-1">Buscar</h1>
+
+  <form class="grid gap-4" role="search" (submit)="$event.preventDefault(); enviar()">
+    <div class="grid gap-1.5">
+      <label class="font-semibold" for="q">Disco o artista</label>
+      <input
+        id="q"
+        type="search"
+        autocomplete="off"
+        enterkeyhint="search"
+        class="min-h-11 w-full rounded-base border border-borde bg-superficie px-3"
+        [attr.maxlength]="largoMaximo"
+        [value]="texto()"
+        (input)="escribir('texto', $event)"
+      />
+    </div>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Tipo">
+      @for (opcion of tipos; track opcion.tipo) {
+      <button
+        type="button"
+        class="btn chip"
+        [attr.aria-pressed]="opcion.tipo === consulta().tipo"
+        (click)="enviar(opcion.tipo)"
+      >
+        {{ opcion.nombre }}
+      </button>
+      }
+    </div>
+    @if (consulta().tipo !== 'artistas') {
+    <div class="grid max-w-[24rem] gap-1.5">
+      <label class="font-semibold" for="artista">Solo de este artista</label>
+      <input
+        id="artista"
+        type="text"
+        autocomplete="off"
+        placeholder="Opcional"
+        class="min-h-11 w-full rounded-base border border-borde bg-superficie px-3 placeholder:text-tinta-2"
+        [attr.maxlength]="largoMaximo"
+        [value]="textoArtista()"
+        (input)="escribir('textoArtista', $event)"
+      />
+    </div>
+    }
+  </form>
+
+  <p class="sr-only" role="status">{{ anuncio() }}</p>
+
+  @if (caido()) {
+  <app-aviso-spotify
+    detalle="Buscamos solo entre los discos que ya están en la app. Puede faltar alguno."
+    [ocupado]="cargando()"
+    (reintentar)="buscar()"
+  />
+  } @if (cantidad() > 0) {
+  <section aria-labelledby="resultados">
+    <h2 id="resultados" class="sr-only">Resultados</h2>
+    @if (!caido()) {
+    <app-credito-spotify class="mb-3 text-tinta-2" texto="Resultados y portadas:" />
+    }
+    <ul class="border-t border-linea">
+      @for (artista of artistas(); track artista.id) {
+      <li class="border-b border-linea py-3.5">
+        <a
+          class="fila-enlace flex items-center gap-4 rounded-base"
+          [routerLink]="['/artista', artista.id]"
+        >
+          <app-tapa class="w-20" tipo="artista" [url]="artista.imagen" />
+          <span class="min-w-0 flex-1">
+            <b class="block text-[1.125rem] leading-tight font-semibold wrap-anywhere"
+              >{{ artista.nombre }}</b
+            >
+            <span class="block text-[0.875rem] text-tinta-2">Artista</span>
+          </span>
+        </a>
+      </li>
+      } @for (grupo of grupos(); track grupo.principal.id) { @let disco = grupo.principal;
+      <li class="border-b border-linea py-3.5">
+        <a
+          class="fila-enlace flex items-center gap-4 rounded-base"
+          [routerLink]="['/disco', disco.id]"
+        >
+          <app-tapa class="w-20" [url]="disco.portada" />
+          <span class="min-w-0 flex-1">
+            <b class="block text-[1.125rem] leading-tight font-semibold wrap-anywhere"
+              >{{ disco.titulo }}</b
+            >
+            <span class="block text-[0.875rem] text-tinta-2 wrap-anywhere"
+              >{{ nombres(disco) }}</span
+            >
+            <span class="block text-[0.875rem] text-tinta-2">{{ ficha(disco) }}</span>
+          </span>
+        </a>
+        @if (grupo.versiones.length) {
+        <div class="mt-3 md:pl-24">
+          <p class="text-[0.875rem] font-semibold" [id]="'versiones-' + disco.id">
+            {{ grupo.versiones.length }} versiones
+          </p>
+          <ul class="mt-1.5 flex flex-wrap gap-2" [attr.aria-labelledby]="'versiones-' + disco.id">
+            @for (version of grupo.versiones; track version.id) {
+            <li>
+              <a
+                class="grid min-h-12 content-center rounded-base bg-superficie-2 px-3 py-1.5"
+                [routerLink]="['/disco', version.id]"
+              >
+                <b class="font-semibold wrap-anywhere">{{ version.titulo }}</b>
+                <span class="text-[0.8125rem]">{{ ficha(version) }}</span>
+              </a>
+            </li>
+            }
+          </ul>
+        </div>
+        }
+      </li>
+      }
+    </ul>
+  </section>
+  } @if (cargando()) {
+  <app-esqueleto-filas [tapa]="5" [cantidad]="cantidad() ? 2 : 5" />
+  } @else if (fallo()) {
+  <app-error-carga
+    titulo="No pudimos buscar"
+    detalle="Lo que escribiste sigue en el campo."
+    (reintentar)="buscar(ultima()?.siguiente ?? 0)"
+  />
+  } @else if (ultima(); as pagina) { @if (pagina.siguiente !== null) {
+  <button type="button" class="btn justify-self-start" (click)="buscar(pagina.siguiente)">
+    Ver más
+  </button>
+  } @else if (cantidad() === 0) {
+  <div class="grid justify-items-start gap-3">
+    <app-icono class="text-tinta-2" nombre="buscar" [medida]="32" />
+    <h2 class="titulo-2">Sin resultados</h2>
+    <p>Probá con otro nombre o con otro tipo.</p>
+    <button type="button" class="btn btn-primario" (click)="limpiar()">Empezar de nuevo</button>
+  </div>
+  } } @else {
+  <p class="max-w-[65ch] text-tinta-2">
+    Escribí el nombre de un disco, un sencillo o un artista para ver sus versiones y canciones.
+  </p>
+  }
+</div>

@@ -19,10 +19,11 @@ async function check(probe: () => Promise<unknown>): Promise<EstadoServicio> {
   }
 }
 
-export const healthRoutes: FastifyPluginAsyncZod<{ pool: pg.Pool; version: string }> = async (
-  app,
-  { pool, version },
-) => {
+export const healthRoutes: FastifyPluginAsyncZod<{
+  pool: pg.Pool;
+  version: string;
+  catalogo: boolean;
+}> = async (app, { pool, version, catalogo }) => {
   app.get(
     '/salud',
     {
@@ -42,7 +43,7 @@ export const healthRoutes: FastifyPluginAsyncZod<{ pool: pg.Pool; version: strin
       return reply
         .header('Cache-Control', 'no-store')
         .code(base === 'ok' ? 200 : 503)
-        .send({ estado, version, servicios: { base, cache } });
+        .send({ estado, version, catalogo, servicios: { base, cache } });
     },
   );
 };

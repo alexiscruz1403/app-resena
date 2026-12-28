@@ -4,7 +4,7 @@ Installable web app to rate and review songs, records and artists within a small
 
 The score of a record is never chosen: it is the average of its songs, and a song keeps its score on every record where it appears.
 
-**Status:** the base is in place (monorepo, database, deploy and backup). The catalog and the accounts come next.
+**Status:** the catalog works (search, records and artists), and stays closed in production until there are accounts, which come next.
 
 ## Structure
 
@@ -25,8 +25,12 @@ pnpm install
 cp apps/server/.env.example apps/server/.env
 pnpm db:up        # PostgreSQL on 5436 and Redis on 6382
 pnpm db:migrate
-pnpm dev          # web on http://localhost:4203, API on 4003
+pnpm dev          # web on http://localhost:4203, API on 4003, and the worker
 ```
+
+The catalog needs an app from the [Spotify dashboard](https://developer.spotify.com/dashboard). Put its keys in `apps/server/.env`; without them, set `CATALOG_ENABLED=false`.
+
+What comes from Spotify only stays in Redis, with an expiry. PostgreSQL stores identifiers and the data of MusicBrainz, which the worker looks up after a record or an artist is opened.
 
 | Command                                                | What it does                          |
 | ------------------------------------------------------ | ------------------------------------- |

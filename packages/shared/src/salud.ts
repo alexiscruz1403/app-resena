@@ -7,6 +7,8 @@ export const saludSchema = z.object({
   estado: z.enum(['ok', 'degradado', 'caido']),
   /** Commit the image was built from. */
   version: z.string(),
+  /** The catalog stays closed in production until there are accounts. */
+  catalogo: z.boolean(),
   servicios: z.object({ base: servicioSchema, cache: servicioSchema }),
 });
 

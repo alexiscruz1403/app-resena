@@ -1,0 +1,37 @@
+<div [class]="estado.catalogo() ? 'min-h-dvh lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]' : ''">
+  @if (estado.catalogo()) {
+  <header
+    class="bg-marco px-4 py-1.5 text-sobre-violeta lg:sticky lg:top-0 lg:h-dvh lg:px-3 lg:py-5"
+  >
+    <a
+      routerLink="/"
+      class="inline-flex min-h-11 items-center text-[1.25rem] font-bold lg:px-3 lg:text-[1.5rem]"
+      >Vynlist</a
+    >
+    <nav
+      aria-label="Principal"
+      class="fixed inset-x-0 bottom-0 z-10 flex gap-1 bg-marco px-1 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] lg:static lg:mt-5 lg:grid lg:p-0"
+    >
+      @for (seccion of secciones; track seccion.ruta) {
+      <a
+        [routerLink]="seccion.ruta"
+        routerLinkActive="bg-realce !text-sobre-violeta"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
+        class="grid flex-1 justify-items-center gap-0.5 rounded-base py-2 text-[0.8125rem] font-semibold text-tenue lg:flex lg:min-h-11.5 lg:items-center lg:gap-3 lg:px-3 lg:py-0 lg:text-[1.0625rem]"
+      >
+        <app-icono [nombre]="seccion.icono" [medida]="22" />{{ seccion.nombre }}
+      </a>
+      }
+    </nav>
+  </header>
+  }
+  <main
+    #contenido
+    tabindex="-1"
+    class="min-w-0 outline-none"
+    [class]="estado.catalogo() ? 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-16' : ''"
+  >
+    <router-outlet />
+  </main>
+</div>

@@ -8,6 +8,13 @@
       "when": 1798472509385,
       "tag": "0000_app_setting",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798494763113,
+      "tag": "0001_catalog",
+      "breakpoints": true
     }
   ]
 }

@@ -8,7 +8,14 @@
     "REDIS_URL",
     "REDIS_URL_TEST",
     "PORT",
-    "LOG_LEVEL"
+    "LOG_LEVEL",
+    "CATALOG_ENABLED",
+    "SPOTIFY_CLIENT_ID",
+    "SPOTIFY_CLIENT_SECRET",
+    "PUBLIC_URL",
+    "SPOTIFY_API_URL",
+    "SPOTIFY_ACCOUNTS_URL",
+    "MUSICBRAINZ_URL"
   ],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
