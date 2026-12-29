@@ -87,6 +87,15 @@ export function watchProblems(page: Page): string[] {
   return problems;
 }
 
+/** The covers of the fake Spotify do not exist. */
+export const stubCovers = (page: Page) =>
+  page.route('https://i.scdn.co/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"/>',
+    }),
+  );
+
 export const expectNoOverflow = async (page: Page) =>
   expect(
     await page.evaluate(

@@ -11,6 +11,8 @@ x-env: &env
   SPOTIFY_ACCOUNTS_URL: http://spotify:4100
   MUSICBRAINZ_URL: http://musicbrainz:4102/ws/2
   COVERART_URL: http://musicbrainz:4102
+  LISTENBRAINZ_URL: http://listenbrainz:4104/1
+  LISTENBRAINZ_LABS_URL: http://listenbrainz:4104
   PUBLIC_URL: http://localhost:8083
   BETTER_AUTH_SECRET: only-for-the-end-to-end-tests-0000
   RESEND_API_KEY: e2e
@@ -75,6 +77,27 @@ services:
       timeout: 3s
       retries: 20
 
+  # Similar artists, for the recommendations.
+  listenbrainz:
+    build:
+      context: ./fakes
+      dockerfile_inline: |
+        FROM node:24-bookworm-slim
+        COPY listenbrainz.ts /fakes/
+        CMD ["node", "/fakes/listenbrainz.ts"]
+    environment: { PORT: '4104' }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4104/').then(() => {}, () => process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
   # Also simulated: the tests read here the codes and the links.
   resend:
     build:
@@ -112,7 +135,7 @@ services:
       spotify: { condition: service_healthy }
       resend: { condition: service_healthy }
 
-  # Brings the data of MusicBrainz.
+  # Brings the data of MusicBrainz, and calculates the recommendations.
   worker:
     build: { context: .., target: api }
     command: ['node', 'dist/worker.js']
@@ -130,6 +153,8 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       musicbrainz: { condition: service_healthy }
+      listenbrainz: { condition: service_healthy }
+      spotify: { condition: service_healthy }
 
   web:
     build: { context: .., target: web }

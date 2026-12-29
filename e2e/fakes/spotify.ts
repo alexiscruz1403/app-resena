@@ -22,6 +22,17 @@ interface Album {
 const artists = [
   { id: id('costa'), name: 'Costa Fantasma' },
   { id: id('vera'), name: 'Vera Molina' },
+  // The only one with the same name in the fake MusicBrainz, as almost all the real ones.
+  { id: id('nomada'), name: 'Nómada Sur' },
+  // To recommend them: the fake ListenBrainz says they are similar to the ones above.
+  ...Array.from({ length: 14 }, (_, n) => ({
+    id: id(`afin${n}n`),
+    name: `Banda Ajena ${n + 1}`,
+  })),
+  ...Array.from({ length: 12 }, (_, n) => ({
+    id: id(`genero${n}n`),
+    name: `Banda Lejana ${n + 1}`,
+  })),
 ];
 
 const albums: Album[] = [
@@ -73,6 +84,22 @@ const albums: Album[] = [
     release_date: '2024-08-09',
     artist: id('vera'),
     tracks: 10,
+  },
+  ...['Norte', 'Oeste', 'Este'].map((name, n) => ({
+    id: id(name.toLowerCase()),
+    name,
+    album_type: 'album',
+    release_date: `${2018 + n}-03-01`,
+    artist: id('nomada'),
+    tracks: 6,
+  })),
+  {
+    id: id('oestesingle'),
+    name: 'Oeste',
+    album_type: 'single',
+    release_date: '2018-12-01',
+    artist: id('nomada'),
+    tracks: 1,
   },
   ...Array.from({ length: 20 }, (_, n) => ({
     id: id(`suelto${n}n`),
