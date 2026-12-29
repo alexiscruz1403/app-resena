@@ -14,7 +14,7 @@ import type { Db } from '../../db/client.js';
 import { appUser, review, reviewComment, reviewLike } from '../../db/schema.js';
 import { AppError, notFound } from '../../lib/app-error.js';
 import { ProviderDown } from '../catalog/providers/provider.js';
-import type { Catalog, CatalogResult } from '../catalog/service.js';
+import type { CatalogResult, ReviewCatalog } from '../catalog/service.js';
 import { canSee, notBlocked } from '../profiles/visibility.js';
 import { cardColumns, toCard } from '../social/service.js';
 import {
@@ -67,10 +67,11 @@ interface Found {
 /** The reviews as others see them. What a person has of their own is in `Reviews`. */
 export class ReviewReader {
   readonly #db: Db;
-  readonly #catalog: Catalog;
+  readonly #catalog: ReviewCatalog;
   readonly #own: Reviews;
 
-  constructor(db: Db, catalog: Catalog, own: Reviews) {
+  /** Without Spotify, `catalog` is an `OfflineCatalog`: a device can only keep our own data. */
+  constructor(db: Db, catalog: ReviewCatalog, own: Reviews) {
     this.#db = db;
     this.#catalog = catalog;
     this.#own = own;

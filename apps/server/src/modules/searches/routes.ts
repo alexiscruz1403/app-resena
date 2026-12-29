@@ -4,11 +4,12 @@ import {
   RECENT_SEARCHES,
   recentSearchesSchema,
 } from '@vynlist/shared';
-import { and, desc, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, desc, eq, notInArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { searchHistory } from '../../db/schema.js';
+import { recentSearches } from './service.js';
 
 /** Behind `requireUser`. Each person only reaches their own searches. */
 export const searchesRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }) => {
@@ -23,21 +24,7 @@ export const searchesRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { d
   app.get(
     '/searches',
     { schema: { summary: 'Recent searches', response: { 200: recentSearchesSchema } } },
-    async (request) => {
-      const rows = await db
-        .select()
-        .from(searchHistory)
-        .where(inArray(searchHistory.id, recent(request.user.id)))
-        .orderBy(desc(searchHistory.createdAt), desc(searchHistory.id));
-      return {
-        searches: rows.map(({ id, query, filters }) => ({
-          id,
-          q: query,
-          kind: filters.kind ?? 'all',
-          artist: filters.artist ?? '',
-        })),
-      };
-    },
+    async (request) => ({ searches: await recentSearches(db, request.user.id) }),
   );
 
   app.post(

@@ -22,6 +22,9 @@ export const REPORT_DETAILS_MAX = 500;
 /** What the administrator writes, and the author of the content reads. */
 export const RESOLUTION_MAX = 200;
 export const FEED_PAGE = 10;
+/** Of one request: a device with more sends several. */
+export const SYNC_CHANGES = 50;
+export const SYNC_SAVED = 20;
 
 const CONTENT_REASONS = ['disrespect', 'personal_data', 'copied', 'spam', 'other'] as const;
 /** Why each kind of content can be reported (SPEC 4.7). */

@@ -7,7 +7,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { createDb } from './db/client.js';
-import type { Env } from './env.js';
+import { type Env, userAgent } from './env.js';
 import { Queue } from './jobs/queue.js';
 import { Cache } from './lib/cache.js';
 import { Limiter } from './lib/limiter.js';
@@ -18,6 +18,7 @@ import { adminRoutes } from './modules/admin/routes.js';
 import { Accounts } from './modules/auth/accounts.js';
 import { createAuth } from './modules/auth/auth.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { OfflineCatalog } from './modules/catalog/offline-catalog.js';
 import { OwnCatalog } from './modules/catalog/own-catalog.js';
 import { Spotify } from './modules/catalog/providers/spotify.js';
 import { catalogRoutes } from './modules/catalog/routes.js';
@@ -34,6 +35,9 @@ import { Reviews } from './modules/reviews/service.js';
 import { searchesRoutes } from './modules/searches/routes.js';
 import { shareRoutes } from './modules/share/routes.js';
 import { socialRoutes } from './modules/social/routes.js';
+import { Covers } from './modules/sync/covers.js';
+import { syncRoutes } from './modules/sync/routes.js';
+import { Synchronizer } from './modules/sync/service.js';
 import { Social } from './modules/social/service.js';
 import { authPlugin } from './plugins/auth.js';
 import { errorsPlugin } from './plugins/errors.js';
@@ -89,6 +93,7 @@ export async function buildApp(env: Env) {
     version: env.APP_VERSION,
     catalog: env.CATALOG_ENABLED,
   });
+  const own = new OwnCatalog(db);
   let catalog: Catalog | undefined;
   if (env.CATALOG_ENABLED) {
     const queue = new Queue(pool, app.log);
@@ -102,7 +107,7 @@ export async function buildApp(env: Env) {
         clientSecret: env.SPOTIFY_CLIENT_SECRET,
         log: app.log,
       }),
-      own: new OwnCatalog(db),
+      own,
       cache: new Cache(app.redis, app.log),
       queue,
       log: app.log,
@@ -131,6 +136,19 @@ export async function buildApp(env: Env) {
       if (catalog && reviews && reader) {
         await members.register(catalogRoutes, { catalog, limiter });
         await members.register(reviewRoutes, { reviews, reader, limiter });
+        const offlineReader = new ReviewReader(db, new OfflineCatalog(own), reviews);
+        await members.register(syncRoutes, {
+          synchronizer: new Synchronizer({
+            db,
+            own,
+            reviews,
+            reader: offlineReader,
+            profiles: new Profiles(db, social, offlineReader),
+            log: app.log,
+          }),
+          covers: new Covers(env.COVERART_URL, userAgent(env), app.log),
+          limiter,
+        });
       }
       await members.register(
         async (admins) => {

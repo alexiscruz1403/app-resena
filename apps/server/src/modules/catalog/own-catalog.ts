@@ -135,6 +135,16 @@ export class OwnCatalog {
     return { ...summary, tracks };
   }
 
+  /** Every id that opens a record, and the one MusicBrainz gives it. */
+  async identity(id: string): Promise<{ ids: string[]; mbid: string | null } | null> {
+    const rows = await this.#db
+      .select({ id: releasePublicId, mbid: releaseGroup.mbid })
+      .from(releaseGroup)
+      .leftJoin(externalRef, releaseRef)
+      .where(inArray(releaseGroup.id, this.#releaseIds(id)));
+    return rows[0] ? { ids: rows.map((row) => row.id), mbid: rows[0].mbid } : null;
+  }
+
   async artist(id: string): Promise<ArtistSummary | null> {
     const [row] = await this.#db
       .select({ name: artist.name })

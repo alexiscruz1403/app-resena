@@ -41,6 +41,9 @@ export interface CatalogResult<T> {
   hit: boolean;
 }
 
+/** What the reviews need of the catalog. */
+export type ReviewCatalog = Pick<Catalog, 'release' | 'artist' | 'identifiers'>;
+
 export class Catalog {
   readonly #provider: CatalogProvider;
   readonly #own: OwnCatalog;
@@ -94,7 +97,12 @@ export class Catalog {
   async release(id: string): Promise<CatalogResult<Release> | null> {
     if (isOwnId(id)) {
       const [own, genres] = await Promise.all([this.#own.release(id), this.#own.releaseGenres(id)]);
-      return own && { data: { ...own, spotify: 'none', genres, player: null }, hit: false };
+      return (
+        own && {
+          data: { ...own, spotify: 'none', genres, player: null, savable: true },
+          hit: false,
+        }
+      );
     }
     const external = await this.#attempt(() => this.#external(id));
     const player = this.#provider.player('release', id);
@@ -102,7 +110,7 @@ export class Catalog {
       const [own, genres] = await Promise.all([this.#own.release(id), this.#own.releaseGenres(id)]);
       if (!own) throw new ProviderDown('nothing of our own to show');
       return {
-        data: { ...own, spotify: 'down', genres, player },
+        data: { ...own, spotify: 'down', genres, player, savable: true },
         hit: false,
       };
     }
@@ -125,7 +133,13 @@ export class Catalog {
       });
     }
     return {
-      data: { ...withKnownData(release, known), spotify: 'ok', genres, player },
+      data: {
+        ...withKnownData(release, known),
+        spotify: 'ok',
+        genres,
+        player,
+        savable: known !== undefined,
+      },
       hit,
     };
   }

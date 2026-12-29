@@ -1,6 +1,7 @@
 export * from './account.js';
 export * from './admin.js';
 export * from './catalog.js';
+export * from './changes.js';
 export * from './error.js';
 export * from './health.js';
 export * from './limits.js';
@@ -11,4 +12,5 @@ export * from './reviews.js';
 export * from './scores.js';
 export * from './searches.js';
 export * from './social.js';
+export * from './sync.js';
 export * from './versions.js';

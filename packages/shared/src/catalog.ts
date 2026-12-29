@@ -74,6 +74,8 @@ export const releaseSchema = releaseSummarySchema.extend({
   genres: z.array(z.string()),
   tracks: z.array(trackSchema),
   player: playerSchema.nullable(),
+  /** Whether a device can keep it: only what MusicBrainz knows, or was added by hand. */
+  savable: z.boolean(),
 });
 export type Release = z.infer<typeof releaseSchema>;
 
