@@ -4,7 +4,7 @@ import {
   confirm,
   expectNoOverflow,
   fromEmail,
-  type Person,
+  newPerson,
   register,
   signIn,
   watchProblems,
@@ -15,11 +15,6 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==',
   'base64',
 );
-
-const newPerson = (name: string): Person => {
-  const username = `${name.toLowerCase()}_${Math.random().toString(36).slice(2, 10)}`;
-  return { name, username, email: `${username}@example.com`, password: 'una frase muy larga' };
-};
 
 async function openAsAdmin(browser: Browser) {
   const context = await browser.newContext({ storageState: ADMIN_STATE });

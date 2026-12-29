@@ -28,6 +28,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/catalog/artist/artist').then((m) => m.Artist),
   },
   {
+    path: 'review/:id',
+    title: 'Reseña · Vynlist',
+    canActivate: [memberGuard, catalogGuard],
+    loadComponent: () => import('./features/reviews/review').then((m) => m.Review),
+  },
+  {
     path: 'login',
     title: 'Iniciar sesión · Vynlist',
     canActivate: [guestGuard],

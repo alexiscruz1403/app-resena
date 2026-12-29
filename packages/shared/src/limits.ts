@@ -16,6 +16,7 @@ export const NOTE_MAX = 40;
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const RECENT_SEARCHES = 8;
+export const REVIEW_MAX = 5000;
 
 /** `/profile/edit` is a page, so nobody can be called like that. */
 export const RESERVED_USERNAMES: readonly string[] = ['edit'];

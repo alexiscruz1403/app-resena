@@ -19,7 +19,7 @@ import {
 } from '../../db/schema.js';
 import { notFound } from '../../lib/app-error.js';
 import { contains } from '../catalog/own-catalog.js';
-import { mergeRecordings, type Tx } from '../catalog/recordings.js';
+import { lockCatalog, mergeRecordings, type Tx } from '../catalog/recordings.js';
 
 const LIMIT = 50;
 
@@ -164,6 +164,7 @@ export class AdminResources {
 
   async merge(keep: string, remove: string): Promise<void> {
     await this.#db.transaction(async (tx) => {
+      await lockCatalog(tx);
       const found = await tx
         .select({ id: recording.id })
         .from(recording)

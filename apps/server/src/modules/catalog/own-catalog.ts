@@ -53,14 +53,23 @@ export class OwnCatalog {
     this.#db = db;
   }
 
-  /** Kind and year of the records that are already registered, by Spotify id. */
+  /**
+   * Kind and year of the records MusicBrainz knows, by Spotify id. One that is only registered
+   * because someone reviewed it has no title, and its kind is not the real one.
+   */
   async data(ids: string[]): Promise<Map<string, { kind: ReleaseKind; year: number | null }>> {
     if (ids.length === 0) return new Map();
     const rows = await this.#db
       .select({ id: externalRef.externalId, kind: releaseGroup.kind, year: releaseGroup.year })
       .from(externalRef)
       .innerJoin(releaseGroup, eq(releaseGroup.id, externalRef.releaseGroupId))
-      .where(and(refOf('release_group'), inArray(externalRef.externalId, ids)));
+      .where(
+        and(
+          refOf('release_group'),
+          inArray(externalRef.externalId, ids),
+          isNotNull(releaseGroup.title),
+        ),
+      );
     return new Map(rows.map(({ id, ...data }) => [id, data]));
   }
 

@@ -6,7 +6,7 @@ import * as t from '../src/db/schema.js';
 /** Only for the test database. */
 export async function clearCatalog(pool: pg.Pool): Promise<void> {
   await pool.query(
-    'TRUNCATE artist, recording, release_group, track, external_ref, artist_credit, genre, resource_genre',
+    'TRUNCATE review, artist, recording, release_group, track, external_ref, artist_credit, genre, resource_genre',
   );
   const { rows } = await pool.query(`SELECT to_regclass('pgboss.job') IS NOT NULL AS exists`);
   if (rows[0].exists) await pool.query('DELETE FROM pgboss.job');
