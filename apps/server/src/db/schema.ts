@@ -1,4 +1,4 @@
-import type { SearchKind } from '@vynlist/shared';
+import type { AdminActionKind, ReportKind, ReportReason, SearchKind } from '@vynlist/shared';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -16,6 +16,13 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+
+/** With a reason, only the author sees it. `hidden_seen_at`: when they opened the notice. */
+const hiddenColumns = () => ({
+  hiddenReason: text('hidden_reason'),
+  hiddenAt: timestamp('hidden_at', { withTimezone: true }),
+  hiddenSeenAt: timestamp('hidden_seen_at', { withTimezone: true }),
+});
 
 /** Settings the administrator changes without a new deploy. */
 export const appSetting = pgTable('app_setting', {
@@ -41,6 +48,7 @@ export const appUser = pgTable(
     /** Name of the file in FILES_DIR, without the extension. */
     image: text('avatar_url'),
     isPublic: boolean('is_public').notNull().default(false),
+    ...hiddenColumns(),
     role: text('role', { enum: ['user', 'admin'] })
       .notNull()
       .default('user'),
@@ -323,6 +331,7 @@ export const review = pgTable(
     body: text('body'),
     /** The record whose page the song was rated from. */
     viaReleaseGroupId: uuid('via_release_group_id').references(() => releaseGroup.id),
+    ...hiddenColumns(),
     /** Goes up with each change, to notice when two devices changed the same review. */
     version: integer('version').notNull().default(1),
     /** With a value, it goes in the feed. */
@@ -368,3 +377,153 @@ export const syncOp = pgTable(
   },
   (t) => [index('sync_op_user_id_idx').on(t.userId)],
 );
+
+/*
+ * Between people.
+ */
+
+export const userFollow = pgTable(
+  'user_follow',
+  {
+    followerId: uuid('follower_id')
+      .notNull()
+      .references(() => appUser.id, { onDelete: 'cascade' }),
+    followedId: uuid('followed_id')
+      .notNull()
+      .references(() => appUser.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: ['pending', 'accepted'] }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.followerId, t.followedId] }),
+    check('user_follow_other', sql`${t.followerId} <> ${t.followedId}`),
+    check('user_follow_status', sql`${t.status} IN ('pending', 'accepted')`),
+    check('user_follow_accepted', sql`(${t.status} = 'accepted') = (${t.acceptedAt} IS NOT NULL)`),
+    index('user_follow_followed_idx').on(t.followedId, t.status),
+  ],
+);
+
+export const userBlock = pgTable(
+  'user_block',
+  {
+    blockerId: uuid('blocker_id')
+      .notNull()
+      .references(() => appUser.id, { onDelete: 'cascade' }),
+    blockedId: uuid('blocked_id')
+      .notNull()
+      .references(() => appUser.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    check('user_block_other', sql`${t.blockerId} <> ${t.blockedId}`),
+    index('user_block_blocked_idx').on(t.blockedId),
+  ],
+);
+
+export const reviewLike = pgTable(
+  'review_like',
+  {
+    reviewId: uuid('review_id')
+      .notNull()
+      .references(() => review.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => appUser.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.reviewId, t.userId] }),
+    index('review_like_user_id_idx').on(t.userId),
+  ],
+);
+
+export const reviewComment = pgTable(
+  'review_comment',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    reviewId: uuid('review_id')
+      .notNull()
+      .references(() => review.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => appUser.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    ...hiddenColumns(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    editedAt: timestamp('edited_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('review_comment_review_idx').on(t.reviewId, t.createdAt),
+    index('review_comment_user_id_idx').on(t.userId),
+  ],
+);
+
+/** Exactly one of `review_id`, `comment_id` and `profile_id` has a value. */
+export const contentReport = pgTable(
+  'content_report',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    reporterId: uuid('reporter_id').references(() => appUser.id, { onDelete: 'set null' }),
+    reviewId: uuid('review_id').references(() => review.id, { onDelete: 'cascade' }),
+    commentId: uuid('comment_id').references(() => reviewComment.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id').references(() => appUser.id, { onDelete: 'cascade' }),
+    reason: text('reason').$type<ReportReason>().notNull(),
+    details: text('details'),
+    status: text('status', { enum: ['open', 'hidden', 'dismissed'] })
+      .notNull()
+      .default('open'),
+    resolution: text('resolution'),
+    resolvedBy: uuid('resolved_by').references(() => appUser.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  },
+  (t) => [
+    check(
+      'content_report_one_target',
+      sql`num_nonnulls(${t.reviewId}, ${t.commentId}, ${t.profileId}) = 1`,
+    ),
+    check(
+      'content_report_reason',
+      sql`${t.reason} IN ('disrespect', 'personal_data', 'copied', 'impersonation', 'offensive_profile', 'harassment', 'spam', 'other')`,
+    ),
+    check('content_report_details', sql`char_length(${t.details}) <= 500`),
+    check('content_report_status', sql`${t.status} IN ('open', 'hidden', 'dismissed')`),
+    check(
+      'content_report_resolved',
+      sql`${t.status} = 'open' OR (${t.resolution} IS NOT NULL AND ${t.resolvedAt} IS NOT NULL)`,
+    ),
+    // One open report for each person and content.
+    uniqueIndex('content_report_open_once')
+      .on(t.reporterId, sql`coalesce(${t.reviewId}, ${t.commentId}, ${t.profileId})`)
+      .where(sql`${t.status} = 'open'`),
+    index('content_report_status_idx').on(t.status, t.createdAt.desc()),
+    index('content_report_review_id_idx').on(t.reviewId),
+    index('content_report_comment_id_idx').on(t.commentId),
+    index('content_report_profile_id_idx').on(t.profileId),
+  ],
+);
+
+/** What the administrator did. Only identifiers, never a text somebody wrote. */
+export const adminAction = pgTable(
+  'admin_action',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    adminId: uuid('admin_id').references(() => appUser.id, { onDelete: 'set null' }),
+    action: text('action').$type<AdminActionKind>().notNull(),
+    target: jsonb('target').$type<ActionTarget>().notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('admin_action_recent_idx').on(t.createdAt.desc())],
+);
+
+export interface ActionTarget {
+  /** Of a report: what was reported, its id and whose it is. */
+  content?: ReportKind;
+  id?: string;
+  userId?: string;
+  releaseId?: string;
+  recordingId?: string;
+  invitationId?: string;
+}
