@@ -7,6 +7,7 @@ export * from './health.js';
 export * from './limits.js';
 export * from './pages.js';
 export * from './profile.js';
+export * from './recommendations.js';
 export * from './reports.js';
 export * from './reviews.js';
 export * from './scores.js';

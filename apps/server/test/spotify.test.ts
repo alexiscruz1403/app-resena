@@ -55,7 +55,7 @@ describe('search', () => {
   });
 
   it('pages the artists', async () => {
-    const result = await spotify.search({ ...query, q: 'a', kind: 'artists' });
+    const result = await spotify.search({ ...query, q: 'o', kind: 'artists' });
     expect(result).toMatchObject({ releases: [], nextOffset: null });
     expect(result.artists).toHaveLength(2);
   });

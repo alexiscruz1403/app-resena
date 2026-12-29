@@ -21,7 +21,9 @@
     "FILES_DIR",
     "SPOTIFY_API_URL",
     "SPOTIFY_ACCOUNTS_URL",
-    "MUSICBRAINZ_URL"
+    "MUSICBRAINZ_URL",
+    "LISTENBRAINZ_URL",
+    "LISTENBRAINZ_LABS_URL"
   ],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
