@@ -6,6 +6,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   primaryKey,
   smallint,
@@ -299,4 +300,71 @@ export const resourceGenre = pgTable(
     index('resource_genre_release_group_id_idx').on(t.releaseGroupId),
     index('resource_genre_artist_id_idx').on(t.artistId),
   ],
+);
+
+/*
+ * Reviews. The score belongs to the recording, so a song has the same one on every record.
+ */
+
+export const review = pgTable(
+  'review',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => appUser.id, { onDelete: 'cascade' }),
+    recordingId: uuid('recording_id').references(() => recording.id),
+    releaseGroupId: uuid('release_group_id').references(() => releaseGroup.id),
+    artistId: uuid('artist_id').references(() => artist.id),
+    /** Of a record, the average of its songs: it is never written by hand. */
+    score: numeric('score', { precision: 4, scale: 2, mode: 'number' }),
+    /** Only in a record: how many of its songs have a score. */
+    tracksRated: smallint('tracks_rated'),
+    body: text('body'),
+    /** The record whose page the song was rated from. */
+    viaReleaseGroupId: uuid('via_release_group_id').references(() => releaseGroup.id),
+    /** Goes up with each change, to notice when two devices changed the same review. */
+    version: integer('version').notNull().default(1),
+    /** With a value, it goes in the feed. */
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    /** The row stays, so the version never starts again. */
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [
+    check(
+      'review_one_target',
+      sql`num_nonnulls(${t.recordingId}, ${t.releaseGroupId}, ${t.artistId}) = 1`,
+    ),
+    check('review_score', sql`${t.score} BETWEEN 1 AND 10`),
+    // Only the average of a record can have two decimals.
+    check(
+      'review_score_decimals',
+      sql`${t.releaseGroupId} IS NOT NULL OR ${t.score} = round(${t.score}, 1)`,
+    ),
+    unique('review_recording_once').on(t.userId, t.recordingId),
+    unique('review_release_group_once').on(t.userId, t.releaseGroupId),
+    unique('review_artist_once').on(t.userId, t.artistId),
+    index('review_recording_id_idx').on(t.recordingId),
+    index('review_release_group_id_idx').on(t.releaseGroupId),
+    index('review_artist_id_idx').on(t.artistId),
+    index('review_published_idx')
+      .on(t.userId, t.publishedAt.desc(), t.id.desc())
+      .where(sql`${t.publishedAt} IS NOT NULL`),
+  ],
+);
+
+/** Changes already applied, so sending one again does nothing. Never has what a person wrote. */
+export const syncOp = pgTable(
+  'sync_op',
+  {
+    opId: uuid('op_id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => appUser.id, { onDelete: 'cascade' }),
+    result: jsonb('result').$type<{ reviewId: string | null; version: number }>().notNull(),
+    appliedAt: timestamp('applied_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('sync_op_user_id_idx').on(t.userId)],
 );
