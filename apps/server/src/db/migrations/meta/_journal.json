@@ -15,6 +15,13 @@
       "when": 1798494763113,
       "tag": "0001_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798506456515,
+      "tag": "0002_accounts",
+      "breakpoints": true
     }
   ]
 }

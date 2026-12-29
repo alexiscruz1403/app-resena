@@ -78,8 +78,39 @@ describe('errors', () => {
   });
 });
 
-it('publishes the OpenAPI document', async () => {
-  await start();
-  const document = (await app.inject('/api/openapi.json')).json();
-  expect(Object.keys(document.paths)).toEqual(['/api/health']);
+/** Whoever has no session only reaches these. */
+const PUBLIC = [
+  'GET /api/health',
+  'GET /api/invitations/{token}',
+  'GET /api/registration',
+  'GET /api/auth/pending',
+  'GET /api/auth/session',
+  'POST /api/auth/confirm-email',
+  'POST /api/auth/correct-email',
+  'POST /api/auth/forgot-password',
+  'POST /api/auth/register',
+  'POST /api/auth/resend-code',
+  'POST /api/auth/reset-password',
+  'POST /api/auth/sign-in',
+  'POST /api/auth/sign-out',
+];
+
+it('asks for a session in every route that is not on the list', async () => {
+  await start({ CATALOG_ENABLED: 'true' });
+  const { paths } = (await app.inject('/api/openapi.json')).json() as {
+    paths: Record<string, Record<string, unknown>>;
+  };
+  const routes = Object.entries(paths).flatMap(([path, methods]) =>
+    Object.keys(methods).map((method) => ({ method: method.toUpperCase(), path })),
+  );
+  const names = routes.map(({ method, path }) => `${method} ${path}`);
+  expect(names).toEqual(expect.arrayContaining(PUBLIC));
+  expect(names).toContain('GET /api/search');
+  const closed = routes.filter(({ method, path }) => !PUBLIC.includes(`${method} ${path}`));
+  expect(closed.length).toBeGreaterThan(20);
+  for (const { method, path } of closed) {
+    const url = path.replace('{username}', 'someone').replace(/\{\w+\}/, crypto.randomUUID());
+    const response = await app.inject({ method: method as 'GET', url });
+    expect([method, path, response.statusCode]).toEqual([method, path, 401]);
+  }
 });

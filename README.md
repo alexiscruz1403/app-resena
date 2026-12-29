@@ -4,7 +4,7 @@ Installable web app to rate and review songs, records and artists within a small
 
 The score of a record is never chosen: it is the average of its songs, and a song keeps its score on every record where it appears.
 
-**Status:** the catalog works (search, records and artists), and stays closed in production until there are accounts, which come next.
+**Status:** the catalog (search, records and artists) and the accounts (invitations, profiles and a minimal administration) work. Ratings and reviews come next.
 
 ## Structure
 
@@ -25,8 +25,16 @@ pnpm install
 cp apps/server/.env.example apps/server/.env
 pnpm db:up        # PostgreSQL on 5436 and Redis on 6382
 pnpm db:migrate
-pnpm dev          # web on http://localhost:4203, API on 4003, and the worker
+pnpm dev          # web on http://localhost:4203, API on 4003, the worker, and a mailbox on 4103
 ```
+
+No email leaves the computer: codes and links appear on http://localhost:4103. To create the administrator, open the link this prints:
+
+```bash
+pnpm --filter @vynlist/server invite-admin
+```
+
+The administrator invites everyone else from `/admin/platform`. There can be up to `MAX_GUESTS` accounts besides theirs, 5 by default.
 
 The catalog needs an app from the [Spotify dashboard](https://developer.spotify.com/dashboard). Put its keys in `apps/server/.env`; without them, set `CATALOG_ENABLED=false`.
 

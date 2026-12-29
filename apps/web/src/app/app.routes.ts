@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { catalogGuard } from './core/app-state';
+import { adminGuard, guestGuard, memberGuard, signedInGuard } from './core/session';
 
 export const routes: Routes = [
   {
@@ -11,20 +12,107 @@ export const routes: Routes = [
   {
     path: 'search',
     title: 'Buscar · Vynlist',
-    canActivate: [catalogGuard],
+    canActivate: [memberGuard, catalogGuard],
     loadComponent: () => import('./features/catalog/search/search').then((m) => m.Search),
   },
   {
     path: 'release/:id',
     title: 'Disco · Vynlist',
-    canActivate: [catalogGuard],
+    canActivate: [memberGuard, catalogGuard],
     loadComponent: () => import('./features/catalog/release/release').then((m) => m.Release),
   },
   {
     path: 'artist/:id',
     title: 'Artista · Vynlist',
-    canActivate: [catalogGuard],
+    canActivate: [memberGuard, catalogGuard],
     loadComponent: () => import('./features/catalog/artist/artist').then((m) => m.Artist),
+  },
+  {
+    path: 'login',
+    title: 'Iniciar sesión · Vynlist',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/access/login').then((m) => m.Login),
+  },
+  {
+    path: 'register',
+    title: 'Crear cuenta · Vynlist',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/access/register').then((m) => m.Register),
+  },
+  {
+    path: 'invite',
+    title: 'Crear cuenta · Vynlist',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/access/register').then((m) => m.Register),
+  },
+  {
+    path: 'confirm-email',
+    title: 'Confirmar el email · Vynlist',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/access/confirm-email').then((m) => m.ConfirmEmail),
+  },
+  {
+    path: 'forgot-password',
+    title: 'Recuperar la contraseña · Vynlist',
+    loadComponent: () => import('./features/access/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    path: 'reset-password',
+    title: 'Elegir otra contraseña · Vynlist',
+    loadComponent: () => import('./features/access/reset-password').then((m) => m.ResetPassword),
+  },
+  {
+    path: 'terms',
+    title: 'Términos de uso · Vynlist',
+    loadComponent: () => import('./features/legal/legal').then((m) => m.Terms),
+  },
+  {
+    path: 'privacy',
+    title: 'Política de privacidad · Vynlist',
+    loadComponent: () => import('./features/legal/legal').then((m) => m.Privacy),
+  },
+  {
+    path: 'accept-terms',
+    title: 'Cambiaron los términos · Vynlist',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./features/access/accept-terms').then((m) => m.AcceptTerms),
+  },
+  {
+    // Before the username, which can not be "edit".
+    path: 'profile/edit',
+    title: 'Editar perfil · Vynlist',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./features/profile/edit-profile').then((m) => m.EditProfile),
+  },
+  {
+    path: 'profile/:username',
+    title: 'Perfil · Vynlist',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+  },
+  {
+    path: 'account',
+    title: 'Cuenta · Vynlist',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./features/profile/account').then((m) => m.Account),
+  },
+  {
+    path: 'account/password',
+    title: 'Cambiar contraseña · Vynlist',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./features/profile/change-password').then((m) => m.ChangePassword),
+  },
+  {
+    path: 'admin/platform',
+    title: 'Registro e invitaciones · Vynlist',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/platform').then((m) => m.Platform),
+  },
+  {
+    path: 'admin/resources',
+    title: 'Recursos del catálogo · Vynlist',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/resources').then((m) => m.Resources),
   },
   { path: '**', redirectTo: '' },
 ];

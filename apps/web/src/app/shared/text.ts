@@ -17,7 +17,7 @@ export const facts = (release: ReleaseSummary) =>
   [
     KIND_NAME[release.kind],
     release.year,
-    release.trackCount && pluralize(release.trackCount, 'canción', 'tracks'),
+    release.trackCount && pluralize(release.trackCount, 'canción', 'canciones'),
   ]
     .filter(Boolean)
     .join(', ');

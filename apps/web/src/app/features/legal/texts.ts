@@ -1,0 +1,142 @@
+import { CONTACT_EMAIL } from '../../shared/contact';
+
+/** A paragraph, or a list of short points. */
+export interface LegalText {
+  title: string;
+  summary: string;
+  sections: { heading: string; content: (string | string[])[] }[];
+}
+
+/*
+ * They only describe what the app does today. A change that people must accept again also changes
+ * TERMS_VERSION.
+ */
+export const UPDATED = 'Versión 1, del 28 de diciembre de 2026.';
+
+export const TERMS: LegalText = {
+  title: 'Términos de uso',
+  summary:
+    'En pocas palabras: tratá bien a los demás, no publiques lo que no es tuyo y lo que subís sigue siendo tuyo.',
+  sections: [
+    {
+      heading: 'Qué es esta app',
+      content: [
+        'Es un espacio sobre música para un grupo chico: un administrador y hasta cinco invitados. Hoy permite buscar discos y artistas y tener un perfil. Puntuar y reseñar se suma más adelante. No es comercial y no tiene publicidad.',
+        'Se ofrece como está. Puede fallar o dejar de funcionar. Si se cierra, avisamos antes para que pidas tus datos.',
+      ],
+    },
+    {
+      heading: 'Tu cuenta',
+      content: [
+        'Para tener una cuenta hay que tener al menos 18 años. No te pedimos la fecha de nacimiento: alcanza con que lo declares al aceptar.',
+        'La cuenta es de una sola persona. Cuidá tu contraseña y cambiala si creés que alguien más la conoce.',
+      ],
+    },
+    {
+      heading: 'Normas de convivencia',
+      content: [
+        'Valen para tu nombre, tu usuario, tu foto y tu descripción:',
+        [
+          'No agredas a nadie ni publiques sus datos personales.',
+          'No te hagas pasar por otra persona.',
+          'No copies letras completas, reseñas ni fotos de otros.',
+          'No publiques spam.',
+        ],
+      ],
+    },
+    {
+      heading: 'Lo que subís',
+      content: [
+        'Tu foto y lo que escribís son tuyos. Nos autorizás a guardarlos y a mostrarlos dentro de la app, según la privacidad que elijas. Esa autorización termina cuando los borrás.',
+      ],
+    },
+    {
+      heading: 'Reclamos',
+      content: [
+        `Si ves algo que no cumple estas normas o que te afecta, aunque no tengas cuenta, escribí a ${CONTACT_EMAIL}. Podemos quitar ese contenido y te explicamos por qué. Al mismo email podés pedir que se revise una decisión.`,
+        'Hay un solo administrador, así que también recibe los reclamos sobre sí mismo.',
+      ],
+    },
+    {
+      heading: 'Spotify y las demás fuentes',
+      content: [
+        'La app no está afiliada a Spotify ni a MusicBrainz.',
+        'Spotify no da ninguna garantía sobre su contenido ni responde por esta app: la responsabilidad es de la app. No se puede modificar su contenido, crear obras derivadas de él, ni descompilar o aplicar ingeniería inversa a su servicio. Spotify es tercero beneficiario de estos términos y puede exigir que se cumplan.',
+      ],
+    },
+    {
+      heading: 'Cambios',
+      content: [
+        'Si estos términos cambian de forma importante, te pedimos que los aceptes de nuevo antes de seguir usando la app.',
+      ],
+    },
+  ],
+};
+
+export const PRIVACY: LegalText = {
+  title: 'Política de privacidad',
+  summary:
+    'En pocas palabras: guardamos lo necesario para que la app funcione, no lo vendemos y podés pedir una copia o que lo borremos.',
+  sections: [
+    {
+      heading: 'Quién es responsable',
+      content: [
+        `Jesus Ramon Alexis Cruz. Podés escribir a ${CONTACT_EMAIL} por cualquier tema sobre tus datos.`,
+      ],
+    },
+    {
+      heading: 'Qué guardamos',
+      content: [
+        [
+          'Tu nombre, tu usuario, tu email, tu foto y tu descripción. A la foto le quitamos los datos ocultos, como el lugar donde se sacó.',
+          'Tus últimas 8 búsquedas. Podés borrarlas desde Buscar.',
+          'Cuándo creaste la cuenta y qué versión de estos textos aceptaste.',
+          'Un código que sale de tu dirección IP, por un minuto, para limitar los intentos de ingreso y registro.',
+        ],
+        'El nombre no tiene que ser el completo. La contraseña se guarda de forma que nadie puede leerla.',
+      ],
+    },
+    {
+      heading: 'Para qué lo usamos',
+      content: [
+        'Solo para que la app funcione y para cuidar la convivencia. No armamos perfiles de publicidad.',
+      ],
+    },
+    {
+      heading: 'Quién ve tus datos',
+      content: [
+        'Tu perfil empieza privado: los demás usuarios ven solo tu foto, tu nombre y tu usuario. Si lo hacés público, también ven tu descripción.',
+        'Nadie más ve tus búsquedas ni tu email en la app. Quien la administra tiene acceso a la base de datos para mantenerla.',
+      ],
+    },
+    {
+      heading: 'Con quién se comparten',
+      content: [
+        'El servidor está en Estados Unidos, así que tus datos se guardan allá. Al crear la cuenta aceptás esa transferencia.',
+        'Los emails para confirmar tu cuenta y los de tu contraseña los envía Resend, una empresa de Estados Unidos. Recibe tu dirección y guarda cada email durante 30 días, aunque elimines tu cuenta antes. No mandamos novedades ni publicidad.',
+        'Las copias de respaldo se guardan cifradas en Cloudflare, dentro de la Unión Europea.',
+        'Spotify recibe tu dirección IP cuando se muestra una portada o tocás el reproductor. No le mandamos tu nombre ni tu email.',
+        'No vendemos tus datos ni usamos servicios de publicidad o seguimiento.',
+      ],
+    },
+    {
+      heading: 'Cuánto tiempo los guardamos',
+      content: [
+        'Hasta que los borres o pidas que borremos tu cuenta. En las copias de respaldo desaparecen a los 30 días. Un registro sin confirmar se borra a las 24 horas.',
+      ],
+    },
+    {
+      heading: 'Qué queda en tu dispositivo',
+      content: [
+        'Usamos una cookie para mantener tu sesión y, mientras confirmás tu email, otra para reconocer tu registro. No hay cookies de seguimiento nuestras.',
+      ],
+    },
+    {
+      heading: 'Tus derechos',
+      content: [
+        `Podés corregir tu nombre, tu foto y tu descripción desde Editar perfil. Para recibir una copia de tus datos, corregir otra cosa o borrar tu cuenta, escribí a ${CONTACT_EMAIL} desde el email de tu cuenta. Respondemos un pedido de acceso en 10 días corridos, y una corrección o un borrado en 5 días hábiles.`,
+        'Si no estás conforme con la respuesta, podés reclamar ante la Agencia de Acceso a la Información Pública, que controla la Ley 25.326 en Argentina.',
+      ],
+    },
+  ],
+};

@@ -55,9 +55,28 @@ La vuelta atrás recupera las imágenes, no la base: las migraciones ya aplicada
 
 ## Catálogo
 
-La búsqueda y las páginas de discos y artistas están **cerradas en producción** hasta que existan las cuentas (etapa 2). Si falta `CATALOG_ENABLED` en `api.env`, cuenta como cerrado: no hay que tocar nada para desplegar.
+La búsqueda y las páginas de discos y artistas piden una cuenta. Además empiezan **cerradas en producción**: si falta `CATALOG_ENABLED` en `api.env`, cuenta como cerrado.
 
 Para abrirlo, completar `SPOTIFY_CLIENT_ID` y `SPOTIFY_CLIENT_SECRET`, poner `CATALOG_ENABLED=true` y repetir `bash deploy/deploy.sh`. `/api/health` lo muestra en `catalog`.
+
+## Cuentas y emails
+
+Sin emails nadie puede confirmar su cuenta, así que esto va antes de crear la primera:
+
+1. En [Resend](https://resend.com), activar la verificación en dos pasos y agregar el dominio `vynlist.alexis-cruz.website`. Cargar en el DNS los registros SPF y DKIM que indica, y uno DMARC. El seguimiento de aperturas y clics queda desactivado.
+2. Crear una clave con permiso solo para enviar, limitada a ese dominio, y ponerla en `RESEND_API_KEY`. `MAIL_FROM` ya viene completo.
+3. Crear el alias `contacto@alexis-cruz.website`, que aparece en los términos y en la política de privacidad.
+4. Repetir `bash deploy/deploy.sh` y crear el administrador:
+
+```bash
+bash deploy/app.sh exec api node dist/cli/invite-admin.js
+```
+
+Muestra un enlace que sirve una sola vez y vence a los 7 días. Si ya hay un administrador, se niega. Mientras no se use, se puede repetir: solo funciona el último.
+
+Las demás cuentas se invitan desde Cuenta, en "Registro e invitaciones". El tope es de cinco invitados y se cambia con `MAX_GUESTS`, pero Spotify no admite más.
+
+Cambiar `BETTER_AUTH_SECRET` cierra todas las sesiones.
 
 ## Primer despliegue
 

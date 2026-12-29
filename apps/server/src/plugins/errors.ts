@@ -1,6 +1,7 @@
 import type { ErrorResponse } from '@vynlist/shared';
 import type { FastifyError } from 'fastify';
 import fp from 'fastify-plugin';
+import { AppError } from '../lib/app-error.js';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 
 /** One shape for every error. Nothing internal reaches the client. */
@@ -21,6 +22,14 @@ export const errorsPlugin = fp(async (app) => {
           field: issue.instancePath.split('/').filter(Boolean).join('.'),
           message: issue.message ?? 'Dato inválido',
         })),
+      } satisfies ErrorResponse);
+    }
+    if (error instanceof AppError) {
+      if (error.retryAfter) reply.header('Retry-After', error.retryAfter);
+      return reply.code(error.status).send({
+        error: error.code,
+        message: error.message,
+        ...(error.field && { details: [{ field: error.field, message: error.message }] }),
       } satisfies ErrorResponse);
     }
     const status = error.statusCode ?? 500;

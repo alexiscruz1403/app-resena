@@ -1,0 +1,80 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { expect, type Page } from '@playwright/test';
+
+export const ADMIN_STATE = 'test-results/.auth/admin.json';
+export const ADMIN = {
+  name: 'Admin',
+  username: 'admin',
+  email: 'admin@example.com',
+  password: 'a password for the tests',
+};
+const RESEND = process.env['RESEND_URL'] ?? 'http://localhost:8084';
+
+/** A link that works once, as in the first deploy. */
+export const adminLink = () =>
+  execFileSync('docker', ['compose', 'exec', '-T', 'api', 'node', 'dist/cli/invite-admin.js'], {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    encoding: 'utf8',
+  }).trim();
+
+/** The last email to someone that has what is looked for. */
+export async function fromEmail(to: string, pattern: RegExp): Promise<string> {
+  let found: string | undefined;
+  await expect(async () => {
+    const response = await fetch(`${RESEND}/emails?to=${encodeURIComponent(to)}`);
+    const emails = (await response.json()) as { text: string }[];
+    found = emails
+      .toReversed()
+      .map((email) => pattern.exec(email.text)?.[0])
+      .find(Boolean);
+    expect(found).toBeTruthy();
+  }).toPass({ timeout: 10_000 });
+  return found!;
+}
+
+export const CODE = /\b\d{3} ?\d{3}\b/;
+
+export type Person = typeof ADMIN;
+
+export async function register(page: Page, link: string, person: Person): Promise<void> {
+  await page.goto(link);
+  await page.getByRole('textbox', { name: 'Nombre' }).fill(person.name);
+  await page.getByRole('textbox', { name: 'Usuario' }).fill(person.username);
+  await page.getByRole('textbox', { name: 'Email' }).fill(person.email);
+  await page.getByRole('textbox', { name: 'Contraseña' }).fill(person.password);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page.getByRole('heading', { name: 'Confirmá tu email' })).toBeVisible();
+}
+
+export async function confirm(page: Page, person: Person): Promise<void> {
+  await page.getByLabel('Código').fill(await fromEmail(person.email, CODE));
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByRole('heading', { name: `Hola, ${person.name}` })).toBeVisible();
+}
+
+export async function signIn(page: Page, { email, password }: Person): Promise<void> {
+  await page.goto('/login');
+  await page.getByRole('textbox', { name: 'Email' }).fill(email);
+  await page.getByRole('textbox', { name: 'Contraseña' }).fill(password);
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+}
+
+/** Includes anything the Content-Security-Policy blocks. */
+export function watchProblems(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  return problems;
+}
+
+export const expectNoOverflow = async (page: Page) =>
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+    page.url(),
+  ).toBe(0);

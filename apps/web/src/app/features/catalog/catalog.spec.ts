@@ -5,6 +5,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { SearchResponse, Release, Discography, ReleaseSummary } from '@vynlist/shared';
 import { routes } from '../../app.routes';
+import { me } from '../../core/me.fixture';
 
 const summary = (id: string, title: string): ReleaseSummary => ({
   id,
@@ -48,6 +49,7 @@ async function openPage(path: string, catalog = true) {
   const navigation = harness.navigateByUrl(path);
   await vi.waitFor(() => {
     TestBed.tick();
+    for (const session of http.match('/api/auth/session')) session.flush({ me });
     http.expectOne('/api/health').flush({
       status: 'ok',
       version: 'x',
@@ -88,10 +90,12 @@ describe('record page', () => {
     expect(element.textContent).toContain('1:01');
     expect(element.querySelector('app-cover svg')).not.toBeNull();
     expect(element.querySelector('iframe')).toBeNull();
-    expect(element.querySelector<HTMLAnchorElement>('app-player a')?.href).toBe(release.player.url);
+    expect(element.querySelector<HTMLAnchorElement>('app-player a')?.href).toBe(
+      release.player!.url,
+    );
 
     await press('Escuchar 30 segundos');
-    expect(element.querySelector('iframe')?.src).toBe(release.player.embedUrl);
+    expect(element.querySelector('iframe')?.src).toBe(release.player!.embedUrl);
   });
 
   it('says that Spotify is down, and keeps the rest', async () => {

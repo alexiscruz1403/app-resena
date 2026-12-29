@@ -13,13 +13,23 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   APP_VERSION: z.string().min(1).default('dev'),
-  /** Closed in production until there are accounts: visitors must not see Spotify content. */
+  /** Opened on purpose in each environment. It also asks for a session. */
   CATALOG_ENABLED: z.stringbool().default(false),
   SPOTIFY_CLIENT_ID: optionalKey,
   SPOTIFY_CLIENT_SECRET: optionalKey,
-  /** MusicBrainz asks for a contact in every request, and the site is ours. */
+  /** Address of the site: for the links in the emails, and as the contact MusicBrainz asks for. */
   PUBLIC_URL: z.url().default('https://vynlist.alexis-cruz.website'),
-  // Only the tests change these.
+  /** Signs the session cookies. */
+  BETTER_AUTH_SECRET: z.string().min(32),
+  /** Without it nobody can confirm an email or recover a password. */
+  RESEND_API_KEY: optionalKey,
+  MAIL_FROM: z.string().min(1).default('Vynlist <no-responder@vynlist.alexis-cruz.website>'),
+  /** Besides the administrator. Spotify allows the owner and five people (docs/LEGAL.md, 2.1). */
+  MAX_GUESTS: z.coerce.number().int().min(0).default(5),
+  /** Profile photos. */
+  FILES_DIR: z.string().min(1).default('./files'),
+  // Only the tests and the development change these.
+  RESEND_URL: z.url().default('https://api.resend.com'),
   SPOTIFY_API_URL: z.url().default('https://api.spotify.com/v1'),
   SPOTIFY_ACCOUNTS_URL: z.url().default('https://accounts.spotify.com'),
   MUSICBRAINZ_URL: z.url().default('https://musicbrainz.org/ws/2'),

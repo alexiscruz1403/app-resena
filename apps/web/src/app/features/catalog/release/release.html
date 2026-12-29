@@ -29,8 +29,9 @@
         <p class="mt-1 text-muted">{{ data() }}</p>
       </div>
     </div>
+    @if (d.player) {
     <app-player [data]="d.player" [title]="d.title" [available]="d.spotify === 'ok'" />
-    @if (d.spotify === 'ok') {
+    } @if (d.spotify === 'ok') {
     <app-spotify-credit
       class="text-muted"
       text="Portada, canciones y audio:"

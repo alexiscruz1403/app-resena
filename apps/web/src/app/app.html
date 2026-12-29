@@ -1,5 +1,5 @@
-<div [class]="appState.catalog() ? 'min-h-dvh lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]' : ''">
-  @if (appState.catalog()) {
+<div [class]="framed() ? 'min-h-dvh lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]' : ''">
+  @if (framed()) {
   <header class="bg-frame px-4 py-1.5 text-on-violet lg:sticky lg:top-0 lg:h-dvh lg:px-3 lg:py-5">
     <a
       routerLink="/"
@@ -10,7 +10,7 @@
       aria-label="Principal"
       class="fixed inset-x-0 bottom-0 z-10 flex gap-1 bg-frame px-1 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] lg:static lg:mt-5 lg:grid lg:p-0"
     >
-      @for (section of sections; track section.path) {
+      @for (section of sections(); track section.path) {
       <a
         [routerLink]="section.path"
         routerLinkActive="bg-highlight !text-on-violet"
@@ -28,8 +28,9 @@
     #content
     tabindex="-1"
     class="min-w-0 outline-none"
-    [class]="appState.catalog() ? 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-16' : ''"
+    [class]="framed() ? 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-16' : ''"
   >
     <router-outlet />
   </main>
+  <app-toasts />
 </div>

@@ -20,7 +20,7 @@ if [[ ! -f "$API_ENV" ]]; then
     echo "NODE_ENV=production"
     echo "PORT=4000"
     echo "PUBLIC_URL=$PUBLIC_URL"
-    echo "# Catalog. It stays closed until there are accounts (stage 2). It needs both keys:"
+    echo "# Catalog. To open it, set it to true with both keys:"
     echo "CATALOG_ENABLED=false"
     echo "SPOTIFY_CLIENT_ID="
     echo "SPOTIFY_CLIENT_SECRET="

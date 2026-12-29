@@ -4,11 +4,15 @@ import { z } from 'zod';
 export const releaseKindSchema = z.enum(['album', 'ep', 'single', 'other']);
 export type ReleaseKind = z.infer<typeof releaseKindSchema>;
 
-/** For now a resource is identified by its Spotify id, which is always 22 characters in base 62. */
+/** Spotify ids are always 22 characters in base 62. */
 export const externalIdSchema = z.string().regex(/^[A-Za-z0-9]{22}$/);
+/** A resource an administrator added by hand has no Spotify id, so its own one opens it. */
+export const resourceIdSchema = z.union([externalIdSchema, z.uuid()]);
 
 /** `down`: the answer only has our own data, so covers, audio or results may be missing. */
 const spotifyStatusSchema = z.enum(['ok', 'down']);
+/** `none`: added by hand, so there is nothing to wait for from Spotify. */
+const resourceStatusSchema = z.enum(['ok', 'down', 'none']);
 
 const artistRefSchema = z.object({ id: z.string().nullable(), name: z.string() });
 
@@ -64,17 +68,17 @@ export const trackSchema = z.object({
 export type Track = z.infer<typeof trackSchema>;
 
 export const releaseSchema = releaseSummarySchema.extend({
-  spotify: spotifyStatusSchema,
+  spotify: resourceStatusSchema,
   genres: z.array(z.string()),
   tracks: z.array(trackSchema),
-  player: playerSchema,
+  player: playerSchema.nullable(),
 });
 export type Release = z.infer<typeof releaseSchema>;
 
 export const artistSchema = artistSummarySchema.extend({
-  spotify: spotifyStatusSchema,
+  spotify: resourceStatusSchema,
   genres: z.array(z.string()),
-  player: playerSchema,
+  player: playerSchema.nullable(),
 });
 export type Artist = z.infer<typeof artistSchema>;
 

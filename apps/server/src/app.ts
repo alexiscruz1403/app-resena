@@ -1,5 +1,5 @@
 import swagger from '@fastify/swagger';
-import Fastify from 'fastify';
+import Fastify, { type FastifyRequest } from 'fastify';
 import {
   jsonSchemaTransform,
   serializerCompiler,
@@ -10,16 +10,43 @@ import { createDb } from './db/client.js';
 import type { Env } from './env.js';
 import { Queue } from './jobs/queue.js';
 import { Cache } from './lib/cache.js';
+import { Limiter } from './lib/limiter.js';
+import { Mailer } from './lib/mailer.js';
+import { Invitations } from './modules/admin/invitations.js';
+import { AdminResources } from './modules/admin/resources.js';
+import { adminRoutes } from './modules/admin/routes.js';
+import { Accounts } from './modules/auth/accounts.js';
+import { createAuth } from './modules/auth/auth.js';
+import { authRoutes } from './modules/auth/routes.js';
 import { OwnCatalog } from './modules/catalog/own-catalog.js';
 import { Spotify } from './modules/catalog/providers/spotify.js';
 import { catalogRoutes } from './modules/catalog/routes.js';
 import { Catalog } from './modules/catalog/service.js';
 import { healthRoutes } from './modules/health/routes.js';
+import { Photos } from './modules/profiles/photos.js';
+import { profileRoutes } from './modules/profiles/routes.js';
+import { searchesRoutes } from './modules/searches/routes.js';
+import { authPlugin } from './plugins/auth.js';
 import { errorsPlugin } from './plugins/errors.js';
 import { redisPlugin } from './plugins/redis.js';
 
 export async function buildApp(env: Env) {
-  const app = Fastify({ logger: { level: env.LOG_LEVEL } }).withTypeProvider<ZodTypeProvider>();
+  const app = Fastify({
+    logger: {
+      level: env.LOG_LEVEL,
+      serializers: {
+        req: (request: FastifyRequest) => ({
+          method: request.method,
+          // Whoever has the token of an invitation can use it.
+          url: request.url.replace(/^(\/api\/invitations\/)[^?]+/, '$1[hidden]'),
+          host: request.host,
+          // Without the address: the privacy policy says it is not kept.
+        }),
+      },
+    },
+    // Caddy is in the same private network. The limits count by the address it passes on.
+    trustProxy: 'loopback, linklocal, uniquelocal',
+  }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
@@ -34,17 +61,31 @@ export async function buildApp(env: Env) {
     openapi: { info: { title: 'Vynlist', version: env.APP_VERSION } },
     transform: jsonSchemaTransform,
   });
+  const limiter = new Limiter(app.redis, app.log);
+  const mailer = new Mailer({
+    apiKey: env.RESEND_API_KEY,
+    url: env.RESEND_URL,
+    from: env.MAIL_FROM,
+    log: app.log,
+  });
+  app.addHook('onClose', () => mailer.close());
+  const auth = createAuth({ db, env, mailer, log: app.log });
+  const accounts = new Accounts(db, env.MAX_GUESTS);
+  const publicUrl = env.PUBLIC_URL;
+  await app.register(authPlugin, { auth, origin: new URL(publicUrl).origin });
+
   await app.register(healthRoutes, {
     prefix: '/api',
     pool,
     version: env.APP_VERSION,
     catalog: env.CATALOG_ENABLED,
   });
+  let catalog: Catalog | undefined;
   if (env.CATALOG_ENABLED) {
     const queue = new Queue(pool, app.log);
     // Runs before the hook that ends the pool: they go from the last one to the first.
     app.addHook('onClose', () => queue.close());
-    const catalog = new Catalog({
+    catalog = new Catalog({
       provider: new Spotify({
         apiUrl: env.SPOTIFY_API_URL,
         accountsUrl: env.SPOTIFY_ACCOUNTS_URL,
@@ -57,8 +98,29 @@ export async function buildApp(env: Env) {
       queue,
       log: app.log,
     });
-    await app.register(catalogRoutes, { prefix: '/api', catalog });
   }
+
+  await app.register(authRoutes, { prefix: '/api', auth, accounts, limiter, mailer, publicUrl });
+  await app.register(
+    async (members) => {
+      members.addHook('onRequest', app.requireUser);
+      await members.register(profileRoutes, { db, photos: new Photos(env.FILES_DIR), limiter });
+      await members.register(searchesRoutes, { db });
+      if (catalog) await members.register(catalogRoutes, { catalog, limiter });
+      await members.register(
+        async (admins) => {
+          admins.addHook('onRequest', app.requireAdmin);
+          await admins.register(adminRoutes, {
+            accounts,
+            invitations: new Invitations(db, accounts, publicUrl),
+            resources: new AdminResources(db),
+          });
+        },
+        { prefix: '/admin' },
+      );
+    },
+    { prefix: '/api' },
+  );
   app.get('/api/openapi.json', { schema: { hide: true } }, async () => app.swagger());
 
   return app;
