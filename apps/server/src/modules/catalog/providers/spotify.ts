@@ -1,64 +1,64 @@
-import type { Consulta, ResumenArtista, ResumenDisco } from '@vynlist/shared';
+import type { SearchQuery, ArtistSummary, ReleaseSummary } from '@vynlist/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import {
-  type DiscoDeArtista,
-  type DiscoExterno,
-  ProveedorCaido,
-  type ProveedorCatalogo,
-  type ResultadoBusqueda,
+  type ArtistRelease,
+  type ExternalRelease,
+  ProviderDown,
+  type CatalogProvider,
+  type SearchResult,
 } from './provider.js';
 
 const TIMEOUT_MS = 5_000;
 /** The most Spotify gives per page in a search or a discography. */
-const POR_PAGINA = 10;
-const LOTE_PISTAS = 50;
-const SIMULTANEOS = 4;
-const MERCADO = 'AR';
+const PER_PAGE = 10;
+const TRACK_BATCH = 50;
+const CONCURRENCY = 4;
+const MARKET = 'AR';
 /** One request each: when they go together, Spotify leaves records out of some pages. */
-const GRUPOS = ['album', 'single', 'compilation'] as const;
+const GROUPS = ['album', 'single', 'compilation'] as const;
 /** In a search for everything, a few artists first and then the records. */
-const ARTISTAS_EN_TODO = 3;
+const ARTISTS_IN_ALL = 3;
 /** Spotify cannot filter albums from singles: more pages are read until there is enough to show. */
-const PAGINAS_POR_BUSQUEDA = 3;
-const RESULTADOS_SUFICIENTES = 5;
-const ULTIMO_DESDE = 990;
+const PAGES_PER_SEARCH = 3;
+const ENOUGH_RESULTS = 5;
+const LAST_OFFSET = 990;
 
-interface Imagen {
+interface ApiImage {
   url: string;
   width: number | null;
 }
-interface ArtistaApi {
+interface ApiArtist {
   id: string;
   name: string;
-  images?: Imagen[];
+  images?: ApiImage[];
 }
-interface AlbumApi {
+interface ApiAlbum {
   id: string;
   name: string;
   album_type: string;
   total_tracks: number;
   release_date?: string;
-  images?: Imagen[];
-  artists: ArtistaApi[];
+  images?: ApiImage[];
+  artists: ApiArtist[];
 }
-interface PistaApi {
+interface ApiTrack {
   id: string;
   name: string;
   disc_number: number;
   track_number: number;
   duration_ms: number;
 }
-interface Pagina<T> {
+interface ApiPage<T> {
   items: (T | null)[];
   next: string | null;
   total: number;
 }
-interface AlbumCompleto extends AlbumApi {
+interface ApiFullAlbum extends ApiAlbum {
   external_ids?: { upc?: string };
-  tracks: Pagina<PistaApi>;
+  tracks: ApiPage<ApiTrack>;
 }
 
-interface Opciones {
+interface Options {
   apiUrl: string;
   accountsUrl: string;
   clientId: string | undefined;
@@ -67,167 +67,152 @@ interface Opciones {
   timeoutMs?: number;
 }
 
-const presente = <T>(valor: T | null | undefined): valor is T => valor != null;
+const isPresent = <T>(value: T | null | undefined): value is T => value != null;
 
 /** Covers are shown small: the smallest one that still looks sharp at 150 px on a phone. */
-function elegirImagen(imagenes: Imagen[] | undefined): string | null {
-  const ordenadas = [...(imagenes ?? [])].sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
-  return (ordenadas.find((i) => (i.width ?? 0) >= 300) ?? ordenadas.at(-1))?.url ?? null;
+function pickImage(images: ApiImage[] | undefined): string | null {
+  const sorted = [...(images ?? [])].sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
+  return (sorted.find((i) => (i.width ?? 0) >= 300) ?? sorted.at(-1))?.url ?? null;
 }
 
-function aResumen(album: AlbumApi): ResumenDisco {
-  const anio = Number(album.release_date?.slice(0, 4));
+function toSummary(album: ApiAlbum): ReleaseSummary {
+  const year = Number(album.release_date?.slice(0, 4));
   return {
     id: album.id,
     title: album.name,
     artists: album.artists.map(({ id, name }) => ({ id, name })),
     kind: album.album_type === 'single' ? 'single' : 'album',
     // Spotify sends 0000 when it does not know the date.
-    year: anio > 0 ? anio : null,
+    year: year > 0 ? year : null,
     trackCount: album.total_tracks,
-    cover: elegirImagen(album.images),
+    cover: pickImage(album.images),
   };
 }
 
-const aArtista = (artista: ArtistaApi): ResumenArtista => ({
-  id: artista.id,
-  name: artista.name,
-  image: elegirImagen(artista.images),
+const toArtist = (artist: ApiArtist): ArtistSummary => ({
+  id: artist.id,
+  name: artist.name,
+  image: pickImage(artist.images),
 });
 
 /** Client Credentials flow: the key and the token never leave the server. */
-export class Spotify implements ProveedorCatalogo {
+export class Spotify implements CatalogProvider {
   readonly id = 'spotify';
-  readonly #opciones: Opciones;
-  #token: { valor: string; vence: number } | undefined;
-  #pidiendoToken: Promise<string> | undefined;
-  #pausaHasta = 0;
+  readonly #options: Options;
+  #token: { value: string; expiresAt: number } | undefined;
+  #pendingToken: Promise<string> | undefined;
+  #pausedUntil = 0;
 
-  constructor(opciones: Opciones) {
-    this.#opciones = opciones;
+  constructor(options: Options) {
+    this.#options = options;
   }
 
-  async buscar({
-    q,
-    kind: tipo,
-    artist: artista,
-    offset: desde,
-  }: Consulta): Promise<ResultadoBusqueda> {
+  async search({ q, kind, artist, offset }: SearchQuery): Promise<SearchResult> {
     // A quote would close the filter.
-    const filtro = artista ? ` artist:"${artista.replaceAll('"', ' ').trim()}"` : '';
-    const pagina = (type: string, offset: number) =>
-      this.#pedir<{ albums?: Pagina<AlbumApi>; artists?: Pagina<ArtistaApi> }>('/search', {
-        q: type === 'artist' ? q : q + filtro,
+    const filter = artist ? ` artist:"${artist.replaceAll('"', ' ').trim()}"` : '';
+    const page = (type: string, offset: number) =>
+      this.#get<{ albums?: ApiPage<ApiAlbum>; artists?: ApiPage<ApiArtist> }>('/search', {
+        q: type === 'artist' ? q : q + filter,
         type,
         offset,
-        limit: POR_PAGINA,
+        limit: PER_PAGE,
       });
 
-    if (tipo === 'artists') {
-      const respuesta = await pagina('artist', desde);
+    if (kind === 'artists') {
+      const response = await page('artist', offset);
       return {
-        artists: (respuesta?.artists?.items ?? []).filter(presente).map(aArtista),
+        artists: (response?.artists?.items ?? []).filter(isPresent).map(toArtist),
         releases: [],
-        nextOffset: this.#siguiente(respuesta?.artists, desde),
+        nextOffset: this.#nextOffset(response?.artists, offset),
       };
     }
 
     // With an artist filter, a list of other artists only gets in the way.
-    const conArtistas = tipo === 'all' && desde === 0 && !artista;
-    const discos: ResumenDisco[] = [];
-    let artistas: ResumenArtista[] = [];
-    let siguiente: number | null = desde;
-    for (let leidas = 0; leidas < PAGINAS_POR_BUSQUEDA && siguiente !== null; leidas++) {
-      const inicio: number = siguiente;
-      const respuesta = await pagina(
-        conArtistas && leidas === 0 ? 'album,artist' : 'album',
-        inicio,
-      );
-      if (respuesta?.artists) {
-        artistas = respuesta.artists.items
-          .filter(presente)
-          .slice(0, ARTISTAS_EN_TODO)
-          .map(aArtista);
+    const withArtists = kind === 'all' && offset === 0 && !artist;
+    const releases: ReleaseSummary[] = [];
+    let artists: ArtistSummary[] = [];
+    let nextOffset: number | null = offset;
+    for (let pagesRead = 0; pagesRead < PAGES_PER_SEARCH && nextOffset !== null; pagesRead++) {
+      const start: number = nextOffset;
+      const response = await page(withArtists && pagesRead === 0 ? 'album,artist' : 'album', start);
+      if (response?.artists) {
+        artists = response.artists.items.filter(isPresent).slice(0, ARTISTS_IN_ALL).map(toArtist);
       }
-      for (const disco of (respuesta?.albums?.items ?? []).filter(presente).map(aResumen)) {
-        const sirve = tipo === 'all' || (disco.kind === 'single') === (tipo === 'singles');
-        if (sirve) discos.push(disco);
+      for (const release of (response?.albums?.items ?? []).filter(isPresent).map(toSummary)) {
+        const wanted = kind === 'all' || (release.kind === 'single') === (kind === 'singles');
+        if (wanted) releases.push(release);
       }
-      siguiente = this.#siguiente(respuesta?.albums, inicio);
-      if (tipo === 'all' || discos.length >= RESULTADOS_SUFICIENTES) break;
+      nextOffset = this.#nextOffset(response?.albums, start);
+      if (kind === 'all' || releases.length >= ENOUGH_RESULTS) break;
     }
-    return { artists: artistas, releases: discos, nextOffset: siguiente };
+    return { artists, releases, nextOffset };
   }
 
-  async disco(id: string): Promise<DiscoExterno | null> {
-    const album = await this.#pedir<AlbumCompleto>(`/albums/${id}`);
+  async release(id: string): Promise<ExternalRelease | null> {
+    const album = await this.#get<ApiFullAlbum>(`/albums/${id}`);
     if (!album) return null;
-    const pistas = album.tracks.items.filter(presente);
-    const resto = await this.#paginas<PistaApi>(
+    const tracks = album.tracks.items.filter(isPresent);
+    const rest = await this.#pages<ApiTrack>(
       `/albums/${id}/tracks`,
       album.tracks.items.length,
       album.tracks.total,
-      LOTE_PISTAS,
+      TRACK_BATCH,
     );
     // A record with songs missing would look complete.
-    if (resto.fallo) throw resto.fallo;
-    pistas.push(...resto.items);
+    if (rest.failure) throw rest.failure;
+    tracks.push(...rest.items);
 
-    const isrc = await this.#isrc(pistas.map((pista) => pista.id));
+    const isrc = await this.#isrc(tracks.map((track) => track.id));
     return {
-      ...aResumen(album),
+      ...toSummary(album),
       upc: album.external_ids?.upc ?? null,
-      tracks: pistas.map((pista) => ({
-        id: pista.id,
-        disc: pista.disc_number,
-        position: pista.track_number,
-        title: pista.name,
-        durationMs: pista.duration_ms,
-        isrc: isrc.get(pista.id) ?? null,
+      tracks: tracks.map((track) => ({
+        id: track.id,
+        disc: track.disc_number,
+        position: track.track_number,
+        title: track.name,
+        durationMs: track.duration_ms,
+        isrc: isrc.get(track.id) ?? null,
       })),
     };
   }
 
-  async artista(id: string): Promise<ResumenArtista | null> {
-    const artista = await this.#pedir<ArtistaApi>(`/artists/${id}`);
-    return artista && aArtista(artista);
+  async artist(id: string): Promise<ArtistSummary | null> {
+    const artist = await this.#get<ApiArtist>(`/artists/${id}`);
+    return artist && toArtist(artist);
   }
 
-  async discografia(id: string) {
-    const ruta = `/artists/${id}/albums`;
-    const discos = new Map<string, DiscoDeArtista>();
-    let parcial = false;
-    for (const include_groups of GRUPOS) {
-      let albumes: AlbumApi[];
+  async discography(id: string) {
+    const path = `/artists/${id}/albums`;
+    const releases = new Map<string, ArtistRelease>();
+    let partial = false;
+    for (const include_groups of GROUPS) {
+      let albums: ApiAlbum[];
       try {
-        const primera = await this.#pedir<Pagina<AlbumApi>>(ruta, {
+        const first = await this.#get<ApiPage<ApiAlbum>>(path, {
           include_groups,
-          limit: POR_PAGINA,
+          limit: PER_PAGE,
         });
-        if (!primera) return null;
-        const resto = await this.#paginas<AlbumApi>(
-          ruta,
-          primera.items.length,
-          primera.total,
-          POR_PAGINA,
-          { include_groups },
-        );
-        albumes = [...primera.items.filter(presente), ...resto.items];
-        if (resto.fallo) parcial = true;
+        if (!first) return null;
+        const rest = await this.#pages<ApiAlbum>(path, first.items.length, first.total, PER_PAGE, {
+          include_groups,
+        });
+        albums = [...first.items.filter(isPresent), ...rest.items];
+        if (rest.failure) partial = true;
       } catch (error) {
-        if (!(error instanceof ProveedorCaido) || discos.size === 0) throw error;
-        parcial = true;
+        if (!(error instanceof ProviderDown) || releases.size === 0) throw error;
+        partial = true;
         break;
       }
-      for (const album of albumes) {
-        discos.set(album.id, { ...aResumen(album), fecha: album.release_date ?? '' });
+      for (const album of albums) {
+        releases.set(album.id, { ...toSummary(album), date: album.release_date ?? '' });
       }
     }
-    return { parcial, discos: [...discos.values()] };
+    return { partial, releases: [...releases.values()] };
   }
 
-  reproductor(tipo: 'disco' | 'artista', id: string) {
-    return tipo === 'disco'
+  player(kind: 'release' | 'artist', id: string) {
+    return kind === 'release'
       ? {
           embedUrl: `https://open.spotify.com/embed/album/${id}`,
           url: `https://open.spotify.com/album/${id}`,
@@ -235,142 +220,142 @@ export class Spotify implements ProveedorCatalogo {
       : { embedUrl: null, url: `https://open.spotify.com/artist/${id}` };
   }
 
-  #siguiente(pagina: Pagina<unknown> | undefined, desde: number): number | null {
-    const proximo = desde + POR_PAGINA;
-    return pagina?.next && proximo <= ULTIMO_DESDE ? proximo : null;
+  #nextOffset(page: ApiPage<unknown> | undefined, offset: number): number | null {
+    const next = offset + PER_PAGE;
+    return page?.next && next <= LAST_OFFSET ? next : null;
   }
 
   /** The rest of a list, a few pages at a time. After a failure it keeps what it already has. */
-  async #paginas<T>(
-    ruta: string,
-    desde: number,
+  async #pages<T>(
+    path: string,
+    start: number,
     total: number,
     limit: number,
-    parametros: Record<string, string> = {},
-  ): Promise<{ items: T[]; fallo: ProveedorCaido | undefined }> {
+    params: Record<string, string> = {},
+  ): Promise<{ items: T[]; failure: ProviderDown | undefined }> {
     const items: T[] = [];
     // An empty first page with a total would never move forward.
-    if (desde === 0) return { items, fallo: undefined };
-    const inicios: number[] = [];
-    for (let offset = desde; offset < total; offset += limit) inicios.push(offset);
-    while (inicios.length > 0) {
-      const tanda = await Promise.allSettled(
-        inicios
-          .splice(0, SIMULTANEOS)
-          .map((offset) => this.#pedir<Pagina<T>>(ruta, { ...parametros, limit, offset })),
+    if (start === 0) return { items, failure: undefined };
+    const starts: number[] = [];
+    for (let offset = start; offset < total; offset += limit) starts.push(offset);
+    while (starts.length > 0) {
+      const batch = await Promise.allSettled(
+        starts
+          .splice(0, CONCURRENCY)
+          .map((offset) => this.#get<ApiPage<T>>(path, { ...params, limit, offset })),
       );
-      let fallo: ProveedorCaido | undefined;
-      for (const respuesta of tanda) {
-        if (respuesta.status === 'fulfilled') {
-          items.push(...(respuesta.value?.items ?? []).filter(presente));
-        } else if (respuesta.reason instanceof ProveedorCaido) fallo = respuesta.reason;
-        else throw respuesta.reason;
+      let failure: ProviderDown | undefined;
+      for (const response of batch) {
+        if (response.status === 'fulfilled') {
+          items.push(...(response.value?.items ?? []).filter(isPresent));
+        } else if (response.reason instanceof ProviderDown) failure = response.reason;
+        else throw response.reason;
       }
-      if (fallo) return { items, fallo };
+      if (failure) return { items, failure };
     }
-    return { items, fallo: undefined };
+    return { items, failure: undefined };
   }
 
   /** Without the ISRC the record is still useful, so a failure here does not stop it. */
   async #isrc(ids: string[]): Promise<Map<string, string>> {
-    const resultado = new Map<string, string>();
+    const result = new Map<string, string>();
     try {
-      for (let i = 0; i < ids.length; i += LOTE_PISTAS) {
-        const respuesta = await this.#pedir<{
+      for (let i = 0; i < ids.length; i += TRACK_BATCH) {
+        const response = await this.#get<{
           tracks: ({ external_ids?: { isrc?: string } } | null)[];
-        }>('/tracks', { ids: ids.slice(i, i + LOTE_PISTAS).join(',') });
+        }>('/tracks', { ids: ids.slice(i, i + TRACK_BATCH).join(',') });
         // One slot per requested id, in order. The id inside can be another one.
-        respuesta?.tracks.forEach((pista, n) => {
+        response?.tracks.forEach((track, n) => {
           const id = ids[i + n];
-          const isrc = pista?.external_ids?.isrc;
-          if (id && isrc) resultado.set(id, isrc.replaceAll('-', '').toUpperCase());
+          const isrc = track?.external_ids?.isrc;
+          if (id && isrc) result.set(id, isrc.replaceAll('-', '').toUpperCase());
         });
       }
     } catch (error) {
-      if (!(error instanceof ProveedorCaido)) throw error;
-      this.#opciones.log.warn({ motivo: error.message }, 'spotify did not give the ISRC');
+      if (!(error instanceof ProviderDown)) throw error;
+      this.#options.log.warn({ reason: error.message }, 'spotify did not give the ISRC');
     }
-    return resultado;
+    return result;
   }
 
-  /** Null for a 404. Anything else that is not an answer is a ProveedorCaido. */
-  async #pedir<T>(ruta: string, parametros: Record<string, string | number> = {}) {
-    const url = new URL(this.#opciones.apiUrl + ruta);
-    url.searchParams.set('market', MERCADO);
-    for (const [clave, valor] of Object.entries(parametros)) {
-      url.searchParams.set(clave, String(valor));
+  /** Null for a 404. Anything else that is not an answer is a ProviderDown. */
+  async #get<T>(path: string, params: Record<string, string | number> = {}) {
+    const url = new URL(this.#options.apiUrl + path);
+    url.searchParams.set('market', MARKET);
+    for (const [key, value] of Object.entries(params)) {
+      url.searchParams.set(key, String(value));
     }
-    for (let intento = 0; ; intento++) {
-      const espera = this.#pausaHasta - Date.now();
-      if (espera > 0) throw new ProveedorCaido(`paused for ${Math.ceil(espera / 1000)} s`);
-      const token = await this.#obtenerToken();
-      const respuesta = await this.#fetch(url, { headers: { authorization: `Bearer ${token}` } });
-      if (respuesta.ok) return this.#json<T>(respuesta);
-      await respuesta.body?.cancel();
-      if (respuesta.status === 404) return null;
-      if (respuesta.status === 401 && intento === 0) {
+    for (let attempt = 0; ; attempt++) {
+      const wait = this.#pausedUntil - Date.now();
+      if (wait > 0) throw new ProviderDown(`paused for ${Math.ceil(wait / 1000)} s`);
+      const token = await this.#getToken();
+      const response = await this.#fetch(url, { headers: { authorization: `Bearer ${token}` } });
+      if (response.ok) return this.#json<T>(response);
+      await response.body?.cancel();
+      if (response.status === 404) return null;
+      if (response.status === 401 && attempt === 0) {
         // Several requests can fail with the same token: only the first one drops it.
-        if (this.#token?.valor === token) this.#token = undefined;
+        if (this.#token?.value === token) this.#token = undefined;
         continue;
       }
-      if (respuesta.status === 429) this.#pausar(respuesta);
-      if (respuesta.status === 403) {
-        this.#opciones.log.warn('spotify answered 403: check that the owner still has Premium');
+      if (response.status === 429) this.#pause(response);
+      if (response.status === 403) {
+        this.#options.log.warn('spotify answered 403: check that the owner still has Premium');
       }
-      throw new ProveedorCaido(`status ${respuesta.status}`);
+      throw new ProviderDown(`status ${response.status}`);
     }
   }
 
-  #pausar(respuesta: Response): void {
-    const segundos = Number(respuesta.headers.get('retry-after')) || 5;
-    this.#pausaHasta = Math.max(this.#pausaHasta, Date.now() + segundos * 1000);
-    this.#opciones.log.warn({ segundos }, 'spotify asked to wait');
+  #pause(response: Response): void {
+    const seconds = Number(response.headers.get('retry-after')) || 5;
+    this.#pausedUntil = Math.max(this.#pausedUntil, Date.now() + seconds * 1000);
+    this.#options.log.warn({ seconds }, 'spotify asked to wait');
   }
 
-  async #obtenerToken(): Promise<string> {
-    if (this.#token && this.#token.vence > Date.now()) return this.#token.valor;
-    this.#pidiendoToken ??= this.#pedirToken().finally(() => (this.#pidiendoToken = undefined));
-    return this.#pidiendoToken;
+  async #getToken(): Promise<string> {
+    if (this.#token && this.#token.expiresAt > Date.now()) return this.#token.value;
+    this.#pendingToken ??= this.#requestToken().finally(() => (this.#pendingToken = undefined));
+    return this.#pendingToken;
   }
 
-  async #pedirToken(): Promise<string> {
-    const { clientId, clientSecret, accountsUrl } = this.#opciones;
-    if (!clientId || !clientSecret) throw new ProveedorCaido('missing credentials');
-    const respuesta = await this.#fetch(new URL(`${accountsUrl}/api/token`), {
+  async #requestToken(): Promise<string> {
+    const { clientId, clientSecret, accountsUrl } = this.#options;
+    if (!clientId || !clientSecret) throw new ProviderDown('missing credentials');
+    const response = await this.#fetch(new URL(`${accountsUrl}/api/token`), {
       method: 'POST',
       headers: {
         authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
       },
       body: new URLSearchParams({ grant_type: 'client_credentials' }),
     });
-    if (!respuesta.ok) {
-      await respuesta.body?.cancel();
-      if (respuesta.status === 429) this.#pausar(respuesta);
-      throw new ProveedorCaido(`token status ${respuesta.status}`);
+    if (!response.ok) {
+      await response.body?.cancel();
+      if (response.status === 429) this.#pause(response);
+      throw new ProviderDown(`token status ${response.status}`);
     }
-    const datos = await this.#json<{ access_token: string; expires_in: number }>(respuesta);
+    const data = await this.#json<{ access_token: string; expires_in: number }>(response);
     // A minute early, so it never expires on the way.
     this.#token = {
-      valor: datos.access_token,
-      vence: Date.now() + (datos.expires_in - 60) * 1000,
+      value: data.access_token,
+      expiresAt: Date.now() + (data.expires_in - 60) * 1000,
     };
-    return datos.access_token;
+    return data.access_token;
   }
 
   async #fetch(url: URL, init: RequestInit): Promise<Response> {
     try {
-      const signal = AbortSignal.timeout(this.#opciones.timeoutMs ?? TIMEOUT_MS);
+      const signal = AbortSignal.timeout(this.#options.timeoutMs ?? TIMEOUT_MS);
       return await fetch(url, { ...init, signal });
     } catch (error) {
-      throw new ProveedorCaido('no answer', { cause: error });
+      throw new ProviderDown('no answer', { cause: error });
     }
   }
 
-  async #json<T>(respuesta: Response): Promise<T> {
+  async #json<T>(response: Response): Promise<T> {
     try {
-      return (await respuesta.json()) as T;
+      return (await response.json()) as T;
     } catch (error) {
-      throw new ProveedorCaido('unreadable answer', { cause: error });
+      throw new ProviderDown('unreadable answer', { cause: error });
     }
   }
 }

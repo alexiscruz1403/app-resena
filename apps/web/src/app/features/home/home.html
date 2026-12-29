@@ -1,13 +1,13 @@
-<header class="bg-portada px-4 pt-12 pb-10 text-sobre-violeta md:px-6 lg:px-9">
+<header class="bg-hero px-4 pt-12 pb-10 text-on-violet md:px-6 lg:px-9">
   <h1 class="text-[2rem] leading-[1.15] font-bold tracking-[-0.01em] md:text-[2.5rem]">Vynlist</h1>
-  <p class="mt-2 max-w-[65ch] text-tenue">Puntuá y reseñá música con tu grupo.</p>
+  <p class="mt-2 max-w-[65ch] text-muted">Puntuá y reseñá música con tu grupo.</p>
 </header>
 
 <div class="px-4 py-8 md:px-6 lg:px-9">
-  @if (estado.catalogo()) {
-  <h2 class="titulo-2">Empezá por un disco</h2>
+  @if (appState.catalog()) {
+  <h2 class="title-2">Empezá por un disco</h2>
   <p class="mt-3.5 max-w-[65ch]">Buscá un disco o un artista para ver sus versiones y canciones.</p>
-  <a class="btn btn-primario mt-5" routerLink="/search">Buscar música</a>
+  <a class="btn btn-primary mt-5" routerLink="/search">Buscar música</a>
   } @else {
   <h2 class="text-[1.375rem] leading-[1.15] font-bold tracking-[-0.01em]">Estamos armándola</h2>
   <p class="mt-3.5 max-w-[65ch]">
@@ -16,14 +16,14 @@
   }
 
   <div
-    class="mt-8 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 border-t border-linea pt-3.5"
+    class="mt-8 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3.5"
   >
-    <p role="status" [class.text-error]="salud.error()">{{ mensaje() }}</p>
-    @if (salud.error()) {
+    <p role="status" [class.text-error]="health.error()">{{ message() }}</p>
+    @if (health.error()) {
     <button
       type="button"
-      class="h-11 rounded-base bg-superficie-2 px-4 font-semibold"
-      (click)="salud.reload()"
+      class="h-11 rounded-base bg-surface-2 px-4 font-semibold"
+      (click)="health.reload()"
     >
       Reintentar
     </button>

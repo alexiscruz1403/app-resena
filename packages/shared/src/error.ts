@@ -7,4 +7,4 @@ export const errorSchema = z.object({
   details: z.array(z.object({ field: z.string(), message: z.string() })).optional(),
 });
 
-export type RespuestaError = z.infer<typeof errorSchema>;
+export type ErrorResponse = z.infer<typeof errorSchema>;

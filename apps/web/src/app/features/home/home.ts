@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Estado } from '../../core/estado';
+import { AppState } from '../../core/app-state';
 
 @Component({
   selector: 'app-home',
@@ -8,14 +8,14 @@ import { Estado } from '../../core/estado';
   templateUrl: './home.html',
 })
 export class Home {
-  protected readonly estado = inject(Estado);
-  protected readonly salud = this.estado.salud;
+  protected readonly appState = inject(AppState);
+  protected readonly health = this.appState.health;
 
-  protected readonly mensaje = computed(() => {
-    if (this.salud.isLoading()) return 'Comprobando el servicio…';
+  protected readonly message = computed(() => {
+    if (this.health.isLoading()) return 'Comprobando el servicio…';
     // A 503 or a lost connection. value() throws in that state, so this goes first.
-    if (this.salud.error()) return 'El servicio no responde. Probá de nuevo en un rato.';
-    return this.salud.hasValue() && this.salud.value().status === 'degraded'
+    if (this.health.error()) return 'El servicio no responde. Probá de nuevo en un rato.';
+    return this.health.hasValue() && this.health.value().status === 'degraded'
       ? 'El servicio funciona, más lento que lo habitual.'
       : 'El servicio funciona.';
   });

@@ -7,33 +7,33 @@
 /* Values from docs/DESIGN.md. Components never use literal colors. */
 @theme {
   --color-*: initial;
-  --color-portada: oklch(0.305 0.14 298);
-  --color-marco: oklch(0.225 0.105 298);
-  --color-realce: oklch(0.37 0.13 298);
-  --color-sobre-violeta: oklch(0.97 0.015 298);
-  --color-tenue: oklch(0.83 0.06 298);
-  --color-primario: oklch(0.385 0.175 298);
-  --color-sobre-primario: #ffffff;
-  --color-primario-texto: oklch(0.38 0.17 298);
-  --color-grafico: oklch(0.48 0.19 298);
-  --color-fondo: oklch(0.965 0.013 298);
-  --color-superficie: oklch(0.992 0.004 298);
-  --color-superficie-2: oklch(0.91 0.028 298);
-  --color-tinta: oklch(0.2 0.05 298);
-  --color-tinta-2: oklch(0.44 0.05 298);
-  --color-linea: oklch(0.86 0.03 298);
-  --color-borde: oklch(0.58 0.05 298);
-  --color-apagado: oklch(0.6 0.04 298);
+  --color-hero: oklch(0.305 0.14 298);
+  --color-frame: oklch(0.225 0.105 298);
+  --color-highlight: oklch(0.37 0.13 298);
+  --color-on-violet: oklch(0.97 0.015 298);
+  --color-muted: oklch(0.83 0.06 298);
+  --color-primary: oklch(0.385 0.175 298);
+  --color-on-primary: #ffffff;
+  --color-primary-text: oklch(0.38 0.17 298);
+  --color-graphic: oklch(0.48 0.19 298);
+  --color-background: oklch(0.965 0.013 298);
+  --color-surface: oklch(0.992 0.004 298);
+  --color-surface-2: oklch(0.91 0.028 298);
+  --color-ink: oklch(0.2 0.05 298);
+  --color-ink-2: oklch(0.44 0.05 298);
+  --color-line: oklch(0.86 0.03 298);
+  --color-border: oklch(0.58 0.05 298);
+  --color-disabled: oklch(0.6 0.04 298);
   --color-error: oklch(0.5 0.19 28);
-  --color-sobre-error: #ffffff;
-  --color-alerta: oklch(0.89 0.11 88);
-  --color-sobre-alerta: oklch(0.29 0.07 75);
-  --color-bien: oklch(0.45 0.11 155);
+  --color-on-error: #ffffff;
+  --color-warning: oklch(0.89 0.11 88);
+  --color-on-warning: oklch(0.29 0.07 75);
+  --color-success: oklch(0.45 0.11 155);
 
   --font-sans: 'Barlow', system-ui, sans-serif;
-  --radius-chico: 4px;
+  --radius-small: 4px;
   --radius-base: 6px;
-  --radius-hoja: 14px;
+  --radius-sheet: 14px;
   --breakpoint-md: 700px;
   --breakpoint-lg: 1000px;
 }
@@ -45,43 +45,43 @@
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --color-portada: oklch(0.25 0.115 298);
-      --color-marco: oklch(0.19 0.085 298);
-      --color-realce: oklch(0.34 0.12 298);
-      --color-primario: oklch(0.74 0.14 298);
-      --color-sobre-primario: oklch(0.18 0.075 298);
-      --color-primario-texto: oklch(0.8 0.115 298);
-      --color-grafico: oklch(0.7 0.15 298);
-      --color-fondo: oklch(0.14 0.03 298);
-      --color-superficie: oklch(0.19 0.038 298);
-      --color-superficie-2: oklch(0.265 0.05 298);
-      --color-tinta: oklch(0.95 0.012 298);
-      --color-tinta-2: oklch(0.76 0.04 298);
-      --color-linea: oklch(0.31 0.045 298);
-      --color-borde: oklch(0.58 0.06 298);
+      --color-hero: oklch(0.25 0.115 298);
+      --color-frame: oklch(0.19 0.085 298);
+      --color-highlight: oklch(0.34 0.12 298);
+      --color-primary: oklch(0.74 0.14 298);
+      --color-on-primary: oklch(0.18 0.075 298);
+      --color-primary-text: oklch(0.8 0.115 298);
+      --color-graphic: oklch(0.7 0.15 298);
+      --color-background: oklch(0.14 0.03 298);
+      --color-surface: oklch(0.19 0.038 298);
+      --color-surface-2: oklch(0.265 0.05 298);
+      --color-ink: oklch(0.95 0.012 298);
+      --color-ink-2: oklch(0.76 0.04 298);
+      --color-line: oklch(0.31 0.045 298);
+      --color-border: oklch(0.58 0.06 298);
       --color-error: oklch(0.74 0.15 28);
-      --color-sobre-error: oklch(0.2 0.06 28);
-      --color-alerta: oklch(0.36 0.065 85);
-      --color-sobre-alerta: oklch(0.95 0.06 95);
-      --color-bien: oklch(0.78 0.13 155);
+      --color-on-error: oklch(0.2 0.06 28);
+      --color-warning: oklch(0.36 0.065 85);
+      --color-on-warning: oklch(0.95 0.06 95);
+      --color-success: oklch(0.78 0.13 155);
     }
   }
 
   body {
-    background: var(--color-fondo);
-    color: var(--color-tinta);
+    background: var(--color-background);
+    color: var(--color-ink);
     font-size: 1.0625rem;
     line-height: 1.45;
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-primario);
+    outline: 3px solid var(--color-primary);
     outline-offset: 2px;
   }
 
   /* The primary color is too close to the violet of the frame. */
-  :is(.bg-portada, .bg-marco) :focus-visible {
-    outline-color: var(--color-sobre-violeta);
+  :is(.bg-hero, .bg-frame) :focus-visible {
+    outline-color: var(--color-on-violet);
   }
 
   button:not(:disabled) {
@@ -95,13 +95,13 @@
   }
 }
 
-@keyframes latir {
+@keyframes throb {
   to {
     opacity: 0.5;
   }
 }
 
-@keyframes aparecer {
+@keyframes appear {
   from {
     visibility: hidden;
   }
@@ -115,7 +115,7 @@
     justify-content: center;
     gap: 0.5rem;
     border-radius: var(--radius-base);
-    background: var(--color-superficie-2);
+    background: var(--color-surface-2);
     padding: 0 1rem;
     font-weight: 600;
     transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -127,16 +127,16 @@
     cursor: not-allowed;
     opacity: 0.55;
   }
-  .btn-primario,
+  .btn-primary,
   .chip[aria-pressed='true'] {
-    background: var(--color-primario);
-    color: var(--color-sobre-primario);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
   }
-  .btn-en-portada {
-    background: var(--color-sobre-violeta);
-    color: var(--color-marco);
+  .btn-on-hero {
+    background: var(--color-on-violet);
+    color: var(--color-frame);
   }
-  .enlace {
+  .link {
     display: inline-flex;
     min-height: 1.75rem;
     align-items: center;
@@ -145,40 +145,40 @@
     text-decoration: underline;
     text-underline-offset: 4px;
   }
-  .titulo-1 {
+  .title-1 {
     font-size: 2rem;
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
   }
-  .titulo-2 {
+  .title-2 {
     font-size: 1.375rem;
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.01em;
   }
-  .hueso {
+  .bone {
     display: block;
-    border-radius: var(--radius-chico);
-    background: var(--color-superficie-2);
-    animation: latir 1.4s ease-in-out infinite alternate;
+    border-radius: var(--radius-small);
+    background: var(--color-surface-2);
+    animation: throb 1.4s ease-in-out infinite alternate;
   }
-  .bg-portada .hueso {
-    background: var(--color-realce);
+  .bg-hero .bone {
+    background: var(--color-highlight);
   }
   /* A fast answer never shows the loading shape. */
-  .tras-200ms {
-    animation: aparecer 0s 200ms both;
+  .after-200ms {
+    animation: appear 0s 200ms both;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .fila-enlace:hover {
-      background: color-mix(in oklch, var(--color-superficie-2) 55%, transparent);
+    .row-link:hover {
+      background: color-mix(in oklch, var(--color-surface-2) 55%, transparent);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hueso {
+    .bone {
       animation: none;
     }
     .btn {

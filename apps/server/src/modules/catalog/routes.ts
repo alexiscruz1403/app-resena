@@ -1,56 +1,55 @@
 import {
-  artistaSchema,
-  busquedaSchema,
-  consultaSchema,
-  discografiaSchema,
-  discoSchema,
+  artistSchema,
+  searchResponseSchema,
+  searchQuerySchema,
+  discographySchema,
+  releaseSchema,
   errorSchema,
-  idExternoSchema,
-  type RespuestaError,
-  tipoDiscoSchema,
+  externalIdSchema,
+  type ErrorResponse,
+  releaseKindSchema,
 } from '@vynlist/shared';
 import type { FastifyReply } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { ProveedorCaido } from './providers/provider.js';
-import type { Catalogo, Respuesta } from './service.js';
+import { ProviderDown } from './providers/provider.js';
+import type { Catalog, CatalogResult } from './service.js';
 
-const errores = { 404: errorSchema, 503: errorSchema };
-const conId = z.object({ id: idExternoSchema });
+const errors = { 404: errorSchema, 503: errorSchema };
+const idParams = z.object({ id: externalIdSchema });
 
-export const catalogRoutes: FastifyPluginAsyncZod<{ catalogo: Catalogo }> = async (
+export const catalogRoutes: FastifyPluginAsyncZod<{ catalog: Catalog }> = async (
   app,
-  { catalogo },
+  { catalog },
 ) => {
   // The parent handler answers everything else.
   app.setErrorHandler((error, _request, reply) => {
-    if (!(error instanceof ProveedorCaido)) throw error;
+    if (!(error instanceof ProviderDown)) throw error;
     return reply.code(503).send({
       error: 'provider_down',
       message: 'Spotify no responde. Probá de nuevo en un rato.',
-    } satisfies RespuestaError);
+    } satisfies ErrorResponse);
   });
 
   /** The browser never keeps a copy: Spotify only allows a temporary one, and Redis has it. */
-  const conCabeceras = (reply: FastifyReply, respuesta: Respuesta<unknown>) =>
-    reply.header('X-Cache', respuesta.hit ? 'HIT' : 'MISS').header('Cache-Control', 'no-store');
+  const withHeaders = (reply: FastifyReply, response: CatalogResult<unknown>) =>
+    reply.header('X-Cache', response.hit ? 'HIT' : 'MISS').header('Cache-Control', 'no-store');
 
-  const noExiste = (mensaje: string) =>
-    ({ error: 'not_found', message: mensaje }) satisfies RespuestaError;
+  const notFound = (message: string) => ({ error: 'not_found', message }) satisfies ErrorResponse;
 
   app.get(
     '/search',
     {
       schema: {
         summary: 'Search with filters',
-        querystring: consultaSchema,
-        response: { 200: busquedaSchema, 503: errorSchema },
+        querystring: searchQuerySchema,
+        response: { 200: searchResponseSchema, 503: errorSchema },
       },
     },
     async (request, reply) => {
-      const respuesta = await catalogo.buscar(request.query);
-      conCabeceras(reply, respuesta);
-      return respuesta.datos;
+      const response = await catalog.search(request.query);
+      withHeaders(reply, response);
+      return response.data;
     },
   );
 
@@ -59,15 +58,15 @@ export const catalogRoutes: FastifyPluginAsyncZod<{ catalogo: Catalogo }> = asyn
     {
       schema: {
         summary: 'Release details',
-        params: conId,
-        response: { 200: discoSchema, ...errores },
+        params: idParams,
+        response: { 200: releaseSchema, ...errors },
       },
     },
     async (request, reply) => {
-      const respuesta = await catalogo.disco(request.params.id);
-      if (!respuesta) return reply.code(404).send(noExiste('No encontramos este disco.'));
-      conCabeceras(reply, respuesta);
-      return respuesta.datos;
+      const response = await catalog.release(request.params.id);
+      if (!response) return reply.code(404).send(notFound('No encontramos este disco.'));
+      withHeaders(reply, response);
+      return response.data;
     },
   );
 
@@ -76,15 +75,15 @@ export const catalogRoutes: FastifyPluginAsyncZod<{ catalogo: Catalogo }> = asyn
     {
       schema: {
         summary: 'Artist details',
-        params: conId,
-        response: { 200: artistaSchema, ...errores },
+        params: idParams,
+        response: { 200: artistSchema, ...errors },
       },
     },
     async (request, reply) => {
-      const respuesta = await catalogo.artista(request.params.id);
-      if (!respuesta) return reply.code(404).send(noExiste('No encontramos este artista.'));
-      conCabeceras(reply, respuesta);
-      return respuesta.datos;
+      const response = await catalog.artist(request.params.id);
+      if (!response) return reply.code(404).send(notFound('No encontramos este artista.'));
+      withHeaders(reply, response);
+      return response.data;
     },
   );
 
@@ -93,20 +92,20 @@ export const catalogRoutes: FastifyPluginAsyncZod<{ catalogo: Catalogo }> = asyn
     {
       schema: {
         summary: 'Discography by kind and page',
-        params: conId,
+        params: idParams,
         querystring: z.object({
-          kind: tipoDiscoSchema.optional(),
+          kind: releaseKindSchema.optional(),
           page: z.coerce.number().int().min(1).max(1000).default(1),
         }),
-        response: { 200: discografiaSchema, ...errores },
+        response: { 200: discographySchema, ...errors },
       },
     },
     async (request, reply) => {
       const { kind, page } = request.query;
-      const respuesta = await catalogo.discografia(request.params.id, kind, page);
-      if (!respuesta) return reply.code(404).send(noExiste('No encontramos este artista.'));
-      conCabeceras(reply, respuesta);
-      return respuesta.datos;
+      const response = await catalog.discography(request.params.id, kind, page);
+      if (!response) return reply.code(404).send(notFound('No encontramos este artista.'));
+      withHeaders(reply, response);
+      return response.data;
     },
   );
 };

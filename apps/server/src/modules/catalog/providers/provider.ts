@@ -1,39 +1,39 @@
-import type { Consulta, Pista, Reproductor, ResumenArtista, ResumenDisco } from '@vynlist/shared';
+import type { SearchQuery, Track, Player, ArtistSummary, ReleaseSummary } from '@vynlist/shared';
 
-export interface PistaExterna extends Pista {
+export interface ExternalTrack extends Track {
   id: string;
   isrc: string | null;
 }
 
-export interface DiscoExterno extends ResumenDisco {
+export interface ExternalRelease extends ReleaseSummary {
   upc: string | null;
-  tracks: PistaExterna[];
+  tracks: ExternalTrack[];
 }
 
-export interface DiscoDeArtista extends ResumenDisco {
+export interface ArtistRelease extends ReleaseSummary {
   /** `2001`, `2001-07` or `2001-07-24`: only to sort. */
-  fecha: string;
+  date: string;
 }
 
-export interface ResultadoBusqueda {
-  artists: ResumenArtista[];
-  releases: ResumenDisco[];
+export interface SearchResult {
+  artists: ArtistSummary[];
+  releases: ReleaseSummary[];
   nextOffset: number | null;
 }
 
 /** No module calls an external API on its own: they all use this (SPEC 6.3). */
-export interface ProveedorCatalogo {
+export interface CatalogProvider {
   readonly id: 'spotify' | 'itunes';
-  buscar(consulta: Consulta): Promise<ResultadoBusqueda>;
+  search(query: SearchQuery): Promise<SearchResult>;
   /** Null when it does not exist. */
-  disco(idExterno: string): Promise<DiscoExterno | null>;
-  artista(idExterno: string): Promise<ResumenArtista | null>;
-  /** Every record of the artist. `parcial` when the provider stopped answering halfway. */
-  discografia(idExterno: string): Promise<{ parcial: boolean; discos: DiscoDeArtista[] } | null>;
-  reproductor(tipo: 'disco' | 'artista', idExterno: string): Reproductor;
+  release(externalId: string): Promise<ExternalRelease | null>;
+  artist(externalId: string): Promise<ArtistSummary | null>;
+  /** Every record of the artist. `partial` when the provider stopped answering halfway. */
+  discography(externalId: string): Promise<{ partial: boolean; releases: ArtistRelease[] } | null>;
+  player(kind: 'release' | 'artist', externalId: string): Player;
 }
 
 /** The provider cannot answer now. The app goes on with its own data. */
-export class ProveedorCaido extends Error {
-  override readonly name = 'ProveedorCaido';
+export class ProviderDown extends Error {
+  override readonly name = 'ProviderDown';
 }

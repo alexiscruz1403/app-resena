@@ -1,10 +1,10 @@
-import { type EstadoServicio, saludSchema } from '@vynlist/shared';
+import { type ServiceStatus, healthSchema } from '@vynlist/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type pg from 'pg';
 
 const TIMEOUT_MS = 2_000;
 
-async function check(probe: () => Promise<unknown>): Promise<EstadoServicio> {
+async function check(probe: () => Promise<unknown>): Promise<ServiceStatus> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => reject(new Error('timeout')), TIMEOUT_MS);
@@ -22,8 +22,8 @@ async function check(probe: () => Promise<unknown>): Promise<EstadoServicio> {
 export const healthRoutes: FastifyPluginAsyncZod<{
   pool: pg.Pool;
   version: string;
-  catalogo: boolean;
-}> = async (app, { pool, version, catalogo }) => {
+  catalog: boolean;
+}> = async (app, { pool, version, catalog }) => {
   app.get(
     '/health',
     {
@@ -31,7 +31,7 @@ export const healthRoutes: FastifyPluginAsyncZod<{
       logLevel: 'warn',
       schema: {
         summary: 'Status of the services',
-        response: { 200: saludSchema, 503: saludSchema },
+        response: { 200: healthSchema, 503: healthSchema },
       },
     },
     async (_request, reply) => {
@@ -39,11 +39,11 @@ export const healthRoutes: FastifyPluginAsyncZod<{
         check(() => pool.query('SELECT 1')),
         check(() => app.redis.ping()),
       ]);
-      const estado = base === 'down' ? 'down' : cache === 'down' ? 'degraded' : 'ok';
+      const state = base === 'down' ? 'down' : cache === 'down' ? 'degraded' : 'ok';
       return reply
         .header('Cache-Control', 'no-store')
         .code(base === 'ok' ? 200 : 503)
-        .send({ status: estado, version, catalog: catalogo, services: { database: base, cache } });
+        .send({ status: state, version, catalog, services: { database: base, cache } });
     },
   );
 };

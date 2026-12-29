@@ -5,9 +5,9 @@ import { PgBoss } from 'pg-boss';
 import { pino } from 'pino';
 import { createDb } from './db/client.js';
 import { loadEnv } from './env.js';
-import { Completador } from './jobs/enrich.js';
+import { Enricher } from './jobs/enrich.js';
 import { MusicBrainz } from './jobs/musicbrainz.js';
-import { COLA_COMPLETAR, crearCola, type TrabajoCompletar } from './jobs/queue.js';
+import { ENRICH_QUEUE, createEnrichQueue, type EnrichJob } from './jobs/queue.js';
 import { Cache } from './lib/cache.js';
 import { createRedis } from './plugins/redis.js';
 import { onShutdown } from './shutdown.js';
@@ -35,8 +35,8 @@ async function beat(): Promise<void> {
 
 await boss.start();
 if (env.CATALOG_ENABLED) {
-  await crearCola(boss);
-  const completador = new Completador({
+  await createEnrichQueue(boss);
+  const enricher = new Enricher({
     db,
     mb: new MusicBrainz({
       url: env.MUSICBRAINZ_URL,
@@ -47,8 +47,8 @@ if (env.CATALOG_ENABLED) {
     log,
   });
   // One at a time: MusicBrainz accepts one request per second.
-  await boss.work<TrabajoCompletar>(COLA_COMPLETAR, { batchSize: 1 }, async ([job]) => {
-    if (job) await completador.completar(job.data);
+  await boss.work<EnrichJob>(ENRICH_QUEUE, { batchSize: 1 }, async ([job]) => {
+    if (job) await enricher.enrich(job.data);
   });
 }
 await beat();

@@ -2,21 +2,21 @@ import { PgBoss } from 'pg-boss';
 import type pg from 'pg';
 import type { BaseLogger } from 'pino';
 
-export const COLA_COMPLETAR = 'catalog-enrich';
+export const ENRICH_QUEUE = 'catalog-enrich-2';
 
 /** pg-boss stores this in PostgreSQL, so it only has identifiers: never a text from Spotify. */
-export type TrabajoCompletar =
+export type EnrichJob =
   | {
-      tipo: 'disco';
+      kind: 'release';
       id: string;
       upc: string | null;
-      artistas: string[];
-      pistas: { id: string; disco: number; numero: number; isrc: string | null }[];
+      artists: string[];
+      tracks: { id: string; disc: number; position: number; isrc: string | null }[];
     }
-  | { tipo: 'artista'; id: string };
+  | { kind: 'artist'; id: string };
 
-export async function crearCola(boss: PgBoss): Promise<void> {
-  await boss.createQueue(COLA_COMPLETAR, {
+export async function createEnrichQueue(boss: PgBoss): Promise<void> {
+  await boss.createQueue(ENRICH_QUEUE, {
     // The same resource waits only once.
     policy: 'short',
     retryLimit: 5,
@@ -28,7 +28,7 @@ export async function crearCola(boss: PgBoss): Promise<void> {
 }
 
 /** Sends jobs from the API, over its own pool: the role has few connections. */
-export class Cola {
+export class Queue {
   readonly #pool: pg.Pool;
   readonly #log: Pick<BaseLogger, 'warn'>;
   #boss: Promise<PgBoss> | undefined;
@@ -39,31 +39,31 @@ export class Cola {
   }
 
   /** Never fails: without the job only the genre and the original year are missing. */
-  async completar(trabajo: TrabajoCompletar): Promise<void> {
+  async enrich(job: EnrichJob): Promise<void> {
     try {
-      const boss = await this.#iniciar();
-      await boss.send(COLA_COMPLETAR, trabajo, { singletonKey: `${trabajo.tipo}:${trabajo.id}` });
+      const boss = await this.#start();
+      await boss.send(ENRICH_QUEUE, job, { singletonKey: `${job.kind}:${job.id}` });
     } catch (error) {
       this.#log.warn({ err: error }, 'job not queued');
     }
   }
 
-  async cerrar(): Promise<void> {
+  async close(): Promise<void> {
     const boss = await this.#boss?.catch(() => undefined);
     await boss?.stop({ graceful: false });
   }
 
   /** Starts with the first job: the API has to come up even when the database is down. */
-  #iniciar(): Promise<PgBoss> {
+  #start(): Promise<PgBoss> {
     this.#boss ??= (async () => {
       const boss = new PgBoss({
-        db: { executeSql: (texto, valores) => this.#pool.query(texto, valores) },
+        db: { executeSql: (text, values) => this.#pool.query(text, values) },
         supervise: false,
         schedule: false,
       });
       boss.on('error', (error) => this.#log.warn({ err: error }, 'job queue error'));
       await boss.start();
-      await crearCola(boss);
+      await createEnrichQueue(boss);
       return boss;
     })().catch((error: unknown) => {
       this.#boss = undefined;

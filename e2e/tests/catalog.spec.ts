@@ -2,16 +2,16 @@ import { expect, type Page, test } from '@playwright/test';
 import { id } from '../fakes/spotify.js';
 
 /** Covers and players come from Spotify: here they are answered without leaving the computer. */
-async function preparar(page: Page) {
-  const problemas: string[] = [];
-  const aSpotify: string[] = [];
-  page.on('console', (mensaje) => {
-    if (mensaje.type() === 'error') problemas.push(mensaje.text());
+async function prepare(page: Page) {
+  const problems: string[] = [];
+  const spotifyRequests: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text());
   });
-  page.on('pageerror', (error) => problemas.push(error.message));
+  page.on('pageerror', (error) => problems.push(error.message));
   await page.route(/^https?:\/\/(?!localhost)/, (route) => {
     const url = route.request().url();
-    if (!url.startsWith('https://i.scdn.co/')) aSpotify.push(url);
+    if (!url.startsWith('https://i.scdn.co/')) spotifyRequests.push(url);
     return url.startsWith('https://i.scdn.co/')
       ? route.fulfill({
           contentType: 'image/svg+xml',
@@ -19,10 +19,10 @@ async function preparar(page: Page) {
         })
       : route.fulfill({ contentType: 'text/html', body: '<p>player</p>' });
   });
-  return { problemas, aSpotify };
+  return { problems, spotifyRequests };
 }
 
-const sinDesborde = async (page: Page) =>
+const expectNoOverflow = async (page: Page) =>
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -30,7 +30,7 @@ const sinDesborde = async (page: Page) =>
   ).toBe(0);
 
 test('search, open a record, listen and go back', async ({ page }) => {
-  const { problemas, aSpotify } = await preparar(page);
+  const { problems, spotifyRequests } = await prepare(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Buscar', exact: true }).click();
   await page.getByLabel('Disco o artista').fill('marea');
@@ -43,29 +43,29 @@ test('search, open a record, listen and go back', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Marea Baja' })).toBeVisible();
   await expect(page.getByRole('listitem')).toHaveCount(12);
   await expect(page.getByRole('link', { name: 'Abrir en Spotify' })).toBeVisible();
-  expect(aSpotify).toEqual([]);
+  expect(spotifyRequests).toEqual([]);
 
   await page.getByRole('button', { name: 'Escuchar 30 segundos' }).click();
   await expect(page.frameLocator('iframe').getByText('player')).toBeVisible();
-  expect(aSpotify).toHaveLength(1);
+  expect(spotifyRequests).toHaveLength(1);
 
   await page.goBack();
   await expect(page.getByLabel('Disco o artista')).toHaveValue('marea');
   await expect(page.locator(`a[href="/release/${id('marea')}"]`).first()).toBeVisible();
   // Includes anything the Content-Security-Policy blocks.
-  expect(problemas).toEqual([]);
+  expect(problems).toEqual([]);
 });
 
 test('pages and filters a discography, and keeps the place when going back', async ({ page }) => {
-  await preparar(page);
+  await prepare(page);
   await page.goto(`/artist/${id('costa')}`);
   await expect(page.getByText('1 a 10 de 25')).toBeVisible();
   await page.getByRole('button', { name: 'Siguiente' }).click();
   await expect(page.getByText('11 a 20 de 25')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Discografía' })).toBeFocused();
 
-  const discos = page.locator('section a[href^="/release/"]');
-  await discos.first().click();
+  const releases = page.locator('section a[href^="/release/"]');
+  await releases.first().click();
   await expect(page).toHaveURL(/\/release\//);
   await page.goBack();
   await expect(page.getByText('11 a 20 de 25')).toBeVisible();
@@ -79,28 +79,28 @@ test('pages and filters a discography, and keeps the place when going back', asy
 });
 
 test('a record opened twice comes from Redis', async ({ request }) => {
-  const ruta = `/api/resources/release/${id('mareadeluxe')}`;
-  expect((await request.get(ruta)).status()).toBe(200);
-  expect((await request.get(ruta)).headers()['x-cache']).toBe('HIT');
+  const path = `/api/resources/release/${id('mareadeluxe')}`;
+  expect((await request.get(path)).status()).toBe(200);
+  expect((await request.get(path)).headers()['x-cache']).toBe('HIT');
 });
 
 test('fits in 320 px without sideways scroll', async ({ page }) => {
-  await preparar(page);
+  await prepare(page);
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const ruta of [
+  for (const path of [
     '/search?q=marea',
     `/release/${id('mareadeluxe')}`,
     `/release/${id('sintapa')}`,
     `/artist/${id('costa')}`,
   ]) {
-    await page.goto(ruta);
+    await page.goto(path);
     await expect(page.locator('main li').first()).toBeVisible();
-    await sinDesborde(page);
+    await expectNoOverflow(page);
   }
 });
 
 test('a record that does not exist says so', async ({ page }) => {
-  await preparar(page);
+  await prepare(page);
   await page.goto(`/release/${id('nada')}`);
   await expect(page.getByRole('heading', { name: 'No encontramos este disco' })).toBeVisible();
 });
