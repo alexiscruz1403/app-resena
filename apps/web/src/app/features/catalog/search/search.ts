@@ -81,6 +81,17 @@ export class Search {
   protected readonly loading = this.#results.loading;
   protected readonly failed = this.#results.failed;
   protected readonly last = this.#results.last;
+  /** The results are still the ones of the filter before. */
+  readonly #otherKind = signal(false);
+  protected readonly filtering = computed(
+    () => this.#otherKind() && this.loading() && !this.#results.appending(),
+  );
+  /** They are not for the filter that is pressed, and the right ones did not arrive. */
+  protected readonly outdated = computed(
+    () => this.#otherKind() && this.failed() && !this.#results.appending(),
+  );
+  /** From then on the page never gets so short that the filters move. */
+  protected readonly filtered = signal(false);
   /** Null when there is nothing else to load. */
   protected readonly nextOffset = computed(() => {
     const seen = new Set<string>();
@@ -120,9 +131,12 @@ export class Search {
   #debounce: ReturnType<typeof setTimeout> | undefined;
   /** What this page put in the address, to tell it from going back or forward. */
   #sent: string | undefined;
+  /** The search of the results, or of the ones that are coming. */
+  #asked: { q: string; kind: SearchKind; artist: string } | undefined;
 
   constructor() {
     let returning = this.#kept.returning();
+    this.filtered.set(returning);
     effect(() => {
       const query = this.query();
       untracked(() => {
@@ -133,8 +147,10 @@ export class Search {
         }
         const kept = returning && this.#kept.get<SearchResponse[]>(this.#key());
         returning = false;
-        if (kept) this.#results.reset(kept);
-        else this.search();
+        if (kept) {
+          this.#results.reset(kept);
+          this.#asked = query;
+        } else this.search();
       });
     });
     inject(DestroyRef).onDestroy(() => {
@@ -158,6 +174,7 @@ export class Search {
 
   protected submit(kind: SearchKind = this.query().kind): void {
     clearTimeout(this.#debounce);
+    if (kind !== this.query().kind) this.filtered.set(true);
     const next = { q: this.text().trim(), kind, artist: this.artistText().trim() };
     this.#sent = JSON.stringify(next);
     void this.#router.navigate([], {
@@ -168,6 +185,7 @@ export class Search {
       },
       // A letter more is not a new page in the history.
       replaceUrl: true,
+      scroll: 'manual',
     });
   }
 
@@ -208,11 +226,25 @@ export class Search {
     this.submit('all');
   }
 
+  protected retry(): void {
+    this.search(this.outdated() ? 0 : (this.nextOffset() ?? 0));
+  }
+
   /** From the start, or the next page when there is something already. */
   protected search(offset = 0): void {
-    const { q, kind, artist } = this.query();
+    const query = this.query();
+    const { q, kind, artist } = query;
+    const before = this.#asked;
+    this.#asked = query;
     if (!q) return this.#results.reset();
-    if (offset === 0 && !this.spotifyDown()) this.#results.reset();
+    if (offset === 0) {
+      const { outdated } = this;
+      // Another filter keeps the list until the answer arrives, so the page does not move.
+      const otherKind =
+        !this.failed() && before?.q === q && before.artist === artist && before.kind !== kind;
+      if (!otherKind && (outdated() || !this.spotifyDown())) this.#results.reset();
+      this.#otherKind.set(otherKind);
+    }
     this.#results.load(
       this.#http.get<SearchResponse>('/api/search', {
         params: { q, kind, offset, ...(artist && kind !== 'artists' && { artist }) },

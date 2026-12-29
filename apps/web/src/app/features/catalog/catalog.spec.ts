@@ -244,6 +244,47 @@ describe('artist page', () => {
   });
 });
 
+describe('filters', () => {
+  const found = (id: string, title: string): SearchResponse => ({
+    spotify: 'ok',
+    artists: [],
+    releases: [summary(id, title)],
+    nextOffset: 10,
+  });
+  const all = '/api/search?q=marea&kind=all&offset=0';
+  const singles = '/api/search?q=marea&kind=singles&offset=0';
+  const has = (element: HTMLElement, id: string) =>
+    element.querySelector(`a[href="/release/${id}"]`) !== null;
+
+  it('keep the results until the ones of the new filter arrive', async () => {
+    const { element, respond, press, http, harness } = await openPage('/search?q=marea');
+    await respond(all, found('marea', 'Marea'));
+    await press('Sencillos');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(element.querySelector('section[aria-busy=true]')).not.toBeNull();
+    });
+    expect(has(element, 'marea')).toBe(true);
+    await respond(singles, found('orilla', 'Orilla'));
+    expect(has(element, 'marea')).toBe(false);
+    expect(has(element, 'orilla')).toBe(true);
+    expect(element.querySelector('section[aria-busy]')).toBeNull();
+    http.expectNone((request) => request.url === '/api/search');
+  });
+
+  it('do not show the results of another filter after an error', async () => {
+    const { element, respond, press } = await openPage('/search?q=marea');
+    await respond(all, found('marea', 'Marea'));
+    await press('Sencillos');
+    await respond(singles, {}, 503);
+    expect(element.textContent).toContain('No pudimos buscar');
+    expect(has(element, 'marea')).toBe(false);
+    await press('Reintentar');
+    await respond(singles, found('orilla', 'Orilla'));
+    expect(has(element, 'orilla')).toBe(true);
+  });
+});
+
 it('goes home while the catalog is closed', async () => {
   const { element } = await openPage('/release/marea', false);
   expect(element.querySelector('app-home')).not.toBeNull();

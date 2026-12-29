@@ -53,7 +53,11 @@
     } @else if (own.error()) {
     <app-own-error class="side-card" (retry)="own.reload()" />
     }
-    <section class="max-w-[50rem]" aria-labelledby="discography">
+    <section
+      class="max-w-[50rem]"
+      [class]="filtered() ? 'min-h-[calc(100dvh+4rem)]' : ''"
+      aria-labelledby="discography"
+    >
       <h2 id="discography" class="title-2">Discografía</h2>
       @if (l) { @if (l.partial && a.spotify === 'ok') {
       <app-spotify-notice
@@ -80,7 +84,11 @@
       @if (list.failed() && !list.appending()) {
       <app-load-error class="mt-6 block" heading="No pudimos cargar esta parte" (retry)="load()" />
       } @else { @if (releases().length) {
-      <ul class="mt-3.5 border-t border-line" [attr.aria-busy]="list.loading()">
+      <ul
+        class="mt-3.5 border-t border-line transition-opacity aria-busy:delay-200"
+        [class.opacity-60]="list.loading() && !list.appending()"
+        [attr.aria-busy]="list.loading() || null"
+      >
         @for (release of releases(); track release.id) {
         <li class="border-b border-line">
           <a
