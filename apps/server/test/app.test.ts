@@ -84,6 +84,7 @@ const PUBLIC = [
   'GET /api/invitations/{token}',
   'GET /api/registration',
   'GET /api/auth/pending',
+  'GET /api/auth/session',
   'POST /api/auth/confirm-email',
   'POST /api/auth/correct-email',
   'POST /api/auth/forgot-password',

@@ -73,6 +73,10 @@ export const meSchema = z.object({
 });
 export type Me = z.infer<typeof meSchema>;
 
+/** Null for a visitor, so opening the app without a session is not an error. */
+export const sessionSchema = z.object({ me: meSchema.nullable() });
+export type SessionResponse = z.infer<typeof sessionSchema>;
+
 export const editMeSchema = z
   .object({
     name: nameSchema,

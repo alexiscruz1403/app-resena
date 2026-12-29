@@ -13,7 +13,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   APP_VERSION: z.string().min(1).default('dev'),
-  /** Closed in production until there are accounts: visitors must not see Spotify content. */
+  /** Opened on purpose in each environment. It also asks for a session. */
   CATALOG_ENABLED: z.stringbool().default(false),
   SPOTIFY_CLIENT_ID: optionalKey,
   SPOTIFY_CLIENT_SECRET: optionalKey,

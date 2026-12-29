@@ -6,7 +6,6 @@ import {
   PHOTO_MAX_BYTES,
   PHOTO_TYPES,
   profileSchema,
-  TERMS_VERSION,
   usernameSchema,
 } from '@vynlist/shared';
 import { and, eq } from 'drizzle-orm';
@@ -17,27 +16,11 @@ import type { Db } from '../../db/client.js';
 import { appUser } from '../../db/schema.js';
 import { AppError, notFound } from '../../lib/app-error.js';
 import type { Limiter } from '../../lib/limiter.js';
+import { photoUrl, type Row, toMe } from './me.js';
 import type { Photos } from './photos.js';
 import { canSee } from './visibility.js';
 
 const PHOTO_LIMIT = { name: 'photo', max: 10, seconds: 60 };
-const photoUrl = (name: string | null | undefined) => (name ? `/api/photos/${name}` : null);
-
-type Row = Pick<
-  typeof appUser.$inferSelect,
-  'username' | 'name' | 'email' | 'isPublic' | 'role' | 'termsVersion'
-> & { bio?: string | null; image?: string | null };
-
-const toMe = (user: Row): Me => ({
-  username: user.username,
-  name: user.name,
-  bio: user.bio ?? null,
-  photo: photoUrl(user.image),
-  email: user.email,
-  isPublic: user.isPublic,
-  role: user.role,
-  termsAccepted: user.termsVersion === TERMS_VERSION,
-});
 
 /** Behind `requireUser`. */
 export const profileRoutes: FastifyPluginAsyncZod<{

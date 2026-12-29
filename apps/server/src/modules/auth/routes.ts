@@ -9,6 +9,7 @@ import {
   registerSchema,
   registrationStatusSchema,
   resetPasswordSchema,
+  sessionSchema,
   signInResponseSchema,
   signInSchema,
   TERMS_VERSION,
@@ -23,6 +24,7 @@ import { AppError } from '../../lib/app-error.js';
 import type { Limit, Limiter } from '../../lib/limiter.js';
 import type { Mailer } from '../../lib/mailer.js';
 import { passCookies } from '../../plugins/auth.js';
+import { type Row, toMe } from '../profiles/me.js';
 import { type Accounts, PENDING_HOURS, type PendingUser } from './accounts.js';
 import { type Auth, CODE_SECONDS, notifyPasswordChange } from './auth.js';
 import { codeEmail } from './emails.js';
@@ -130,6 +132,24 @@ export const authRoutes: FastifyPluginAsyncZod<{
       await sendCode(user);
       setPending(reply, token);
       return reply.code(201).send(await pendingData(user));
+    },
+  );
+
+  app.get(
+    '/auth/session',
+    {
+      schema: {
+        summary: 'Who signed in on this browser, if anyone',
+        response: { 200: sessionSchema },
+      },
+    },
+    async (request, reply) => {
+      const { headers, response } = await auth.api.getSession({
+        headers: fromNodeHeaders(request.headers),
+        returnHeaders: true,
+      });
+      passCookies(reply, headers);
+      return { me: response && toMe(response.user as Row) };
     },
   );
 

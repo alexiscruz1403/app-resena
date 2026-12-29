@@ -88,6 +88,7 @@ describe('register', () => {
     expect(registered.json()).toEqual({ email: 'ana@example.com', resendIn: 60 });
     expect(registered.headers['set-cookie']).toMatch(/HttpOnly; SameSite=Lax/);
     // Not in yet.
+    expect((await client.get('/api/auth/session')).json()).toEqual({ me: null });
     expect((await client.get('/api/me')).statusCode).toBe(401);
     expect((await client.get('/api/auth/pending')).json().email).toBe('ana@example.com');
 
@@ -104,6 +105,7 @@ describe('register', () => {
       role: 'user',
       termsAccepted: true,
     });
+    expect((await client.get('/api/auth/session')).json().me.username).toBe('ana');
     expect((await client.get(`/api/invitations/${token}`)).json()).toEqual({ status: 'used' });
     expect((await client.get('/api/auth/pending')).statusCode).toBe(401);
   });

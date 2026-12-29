@@ -7,7 +7,7 @@ export const healthSchema = z.object({
   status: z.enum(['ok', 'degraded', 'down']),
   /** Commit the image was built from. */
   version: z.string(),
-  /** The catalog stays closed in production until there are accounts. */
+  /** Each environment opens the catalog on purpose. */
   catalog: z.boolean(),
   services: z.object({ database: serviceStatusSchema, cache: serviceStatusSchema }),
 });

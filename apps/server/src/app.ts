@@ -40,7 +40,7 @@ export async function buildApp(env: Env) {
           // Whoever has the token of an invitation can use it.
           url: request.url.replace(/^(\/api\/invitations\/)[^?]+/, '$1[hidden]'),
           host: request.host,
-          remoteAddress: request.ip,
+          // Without the address: the privacy policy says it is not kept.
         }),
       },
     },
