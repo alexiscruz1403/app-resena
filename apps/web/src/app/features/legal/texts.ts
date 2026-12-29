@@ -11,7 +11,8 @@ export interface LegalText {
  * They only describe what the app does today. A change that people must accept again also changes
  * TERMS_VERSION.
  */
-export const UPDATED = 'Versión 2, del 29 de diciembre de 2026.';
+export const UPDATED =
+  'Versión 2, del 29 de diciembre de 2026. Actualizada con el uso sin conexión.';
 
 export const TERMS: LegalText = {
   title: 'Términos de uso',
@@ -132,6 +133,7 @@ export const PRIVACY: LegalText = {
         'Los emails para confirmar tu cuenta y los de tu contraseña los envía Resend, una empresa de Estados Unidos. Recibe tu dirección y guarda cada email durante 30 días, aunque elimines tu cuenta antes. No mandamos novedades ni publicidad.',
         'Las copias de respaldo se guardan cifradas en Cloudflare, dentro de la Unión Europea.',
         'Spotify recibe tu dirección IP cuando se muestra una portada o tocás el reproductor. No le mandamos tu nombre, tu email ni tus puntajes.',
+        'Las portadas de los discos que guardás las pide nuestro servidor a Cover Art Archive, de Internet Archive, que no recibe ningún dato tuyo.',
         'No vendemos tus datos ni usamos servicios de publicidad o seguimiento.',
       ],
     },
@@ -146,6 +148,17 @@ export const PRIVACY: LegalText = {
       heading: 'Qué queda en tu dispositivo',
       content: [
         'Usamos una cookie para mantener tu sesión y, mientras confirmás tu email, otra para reconocer tu registro. No hay cookies de seguimiento nuestras.',
+        'Para que la app funcione sin conexión, el navegador guarda en este dispositivo:',
+        [
+          'Los archivos de la app.',
+          'Los datos de tu cuenta que se muestran, como tu nombre y tu email. Nunca tu contraseña.',
+          'Los cambios que todavía no se enviaron.',
+          'Los discos que elegís guardar, con su portada, tus puntajes y las reseñas que podés ver.',
+          'Las últimas reseñas de tu feed, tu perfil, los perfiles que seguís y tus últimas búsquedas.',
+          'Si ya te ofrecimos instalar la app.',
+        ],
+        'Si dejás de poder ver algo de otra persona, por ejemplo porque te bloqueó, su copia se borra la próxima vez que la app se abra con conexión.',
+        'Al cerrar sesión se borra todo eso, salvo los archivos de la app y el aviso de instalación. Si tu sesión se cierra desde otro dispositivo, se borran las descargas y quedan solo tu usuario y los cambios sin enviar, hasta que vuelvas a entrar. Cualquiera que use este dispositivo con tu sesión abierta puede ver lo guardado.',
       ],
     },
     {
