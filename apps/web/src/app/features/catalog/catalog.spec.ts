@@ -69,7 +69,12 @@ describe('record page', () => {
     await respond('/api/resources/release/marea', release);
 
     expect(element.querySelector('h1')?.textContent).toBe('Marea');
-    expect(element.textContent).toContain('Álbum, 2020, rock');
+    const facts = element.querySelector('app-resource-facts')!;
+    expect([...facts.querySelectorAll('span')].map((e) => e.textContent)).toEqual([
+      'Álbum',
+      '2020',
+    ]);
+    expect(facts.querySelector('ul[aria-label="Géneros"] li')?.textContent?.trim()).toBe('rock');
     expect(element.textContent).toContain('1:01');
     expect(element.querySelector('app-cover svg')).not.toBeNull();
     expect(element.querySelector('iframe')).toBeNull();

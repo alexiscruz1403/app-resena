@@ -26,7 +26,13 @@
             >{{ artist.name }}</a
           >} @else {<span>{{ artist.name }}</span>}{{ $last ? '' : ', ' }} }
         </p>
-        <p class="mt-1 text-muted">{{ data() }}</p>
+        <app-resource-facts
+          class="mt-2"
+          [kind]="kindName[d.kind]"
+          [year]="d.year"
+          [genres]="d.genres"
+          [onHero]="true"
+        />
       </div>
     </div>
     <div class="hero-scores">

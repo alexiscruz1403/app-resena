@@ -18,6 +18,7 @@ import { Reviews, type Target } from '../../../core/reviews';
 import { LoadMore } from '../../../shared/load-more';
 import { SpotifyNotice, LoadError, NotFound } from '../../../shared/notices';
 import { Paged } from '../../../shared/paged';
+import { ResourceFacts } from '../../../shared/resource-facts';
 import { SkeletonDetail, SkeletonRows } from '../../../shared/skeleton';
 import { Icon } from '../../../shared/icon';
 import { SpotifyCredit, Player } from '../../../shared/spotify';
@@ -45,6 +46,7 @@ const FILTERS: { kind: ReleaseKind | undefined; name: string }[] = [
     MyScore,
     OwnError,
     RatingCard,
+    ResourceFacts,
     SkeletonDetail,
     SkeletonRows,
     Icon,

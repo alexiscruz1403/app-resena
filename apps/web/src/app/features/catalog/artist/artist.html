@@ -20,9 +20,9 @@
       />
       <div class="min-w-0 flex-1">
         <h1 class="title-1 md:text-[2.5rem]" tabindex="-1">{{ a.name }}</h1>
-        <p class="mt-1 text-muted">{{ ['Artista'].concat(a.genres).join(', ') }}</p>
+        <app-resource-facts class="mt-2" kind="Artista" [genres]="a.genres" [onHero]="true" />
         @if (a.player) {
-        <app-player class="mt-1" [data]="a.player" [title]="a.name" />
+        <app-player class="mt-2" [data]="a.player" [title]="a.name" />
         }
       </div>
     </div>
