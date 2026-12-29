@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN, ADMIN_STATE, adminLink, confirm, register } from './support.js';
+import { ADMIN, ADMIN_STATE, adminLink, confirm, join, memberState, register } from './support.js';
+
+test.describe.configure({ mode: 'serial' });
 
 test('create the administrator', async ({ page }) => {
   const existing = await page.request.post('/api/auth/sign-in', {
@@ -15,3 +17,10 @@ test('create the administrator', async ({ page }) => {
   }
   await page.context().storageState({ path: ADMIN_STATE });
 });
+
+for (const project of ['desktop', 'mobile']) {
+  test(`create a member for ${project}`, async ({ browser, page }) => {
+    await join(browser, page, 'Lu');
+    await page.context().storageState({ path: memberState(project) });
+  });
+}

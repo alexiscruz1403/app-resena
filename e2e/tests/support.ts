@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { expect, type Page } from '@playwright/test';
+import { type Browser, expect, type Page } from '@playwright/test';
 
 export const ADMIN_STATE = 'test-results/.auth/admin.json';
+/** Someone without reviews for each project, because the two run at once. */
+export const memberState = (project: string) => `test-results/.auth/${project}.json`;
 export const ADMIN = {
   name: 'Admin',
   username: 'admin',
@@ -36,6 +38,11 @@ export async function fromEmail(to: string, pattern: RegExp): Promise<string> {
 export const CODE = /\b\d{3} ?\d{3}\b/;
 
 export type Person = typeof ADMIN;
+
+export const newPerson = (name: string): Person => {
+  const username = `${name.toLowerCase()}_${Math.random().toString(36).slice(2, 10)}`;
+  return { name, username, email: `${username}@example.com`, password: 'una frase muy larga' };
+};
 
 export async function register(page: Page, link: string, person: Person): Promise<void> {
   await page.goto(link);
@@ -78,3 +85,17 @@ export const expectNoOverflow = async (page: Page) =>
     ),
     page.url(),
   ).toBe(0);
+
+/** A new account without going through the administration. */
+export async function join(browser: Browser, page: Page, name: string): Promise<void> {
+  const admin = await browser.newContext({ storageState: ADMIN_STATE });
+  const person = newPerson(name);
+  const response = await admin.request.post('/api/admin/platform/invitations', {
+    data: { note: person.username },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+  const { url } = (await response.json()) as { url: string };
+  await admin.close();
+  await register(page, url, person);
+  await confirm(page, person);
+}
