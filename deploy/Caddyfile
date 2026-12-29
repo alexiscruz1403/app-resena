@@ -4,9 +4,7 @@
 	auto_https off
 }
 
-:80 {
-	root * /srv
-
+(security) {
 	header {
 		-Server
 		X-Content-Type-Options nosniff
@@ -17,6 +15,11 @@
 		# blob: is the preview of a new profile photo.
 		Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.scdn.co; frame-src https://open.spotify.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 	}
+}
+
+:80 {
+	root * /srv
+	import security
 
 	# The build puts a hash in these names, so their content never changes. A missing one is a 404:
 	# answering index.html would hide the error and could be cached for a year.
@@ -27,10 +30,42 @@
 		file_server
 	}
 
+	# The page of a person comes from the API, with what the apps show when its link is shared.
+	@person {
+		path_regexp ^/profile/[^/]+$
+		not path /profile/edit
+	}
+	handle @person {
+		reverse_proxy vynlist-api:4000 {
+			transport http {
+				dial_timeout 2s
+				response_header_timeout 5s
+			}
+			@failed status 5xx
+			handle_response @failed {
+				error 502
+			}
+		}
+	}
+
 	# Everything else is revalidated. The routes of the app answer index.html.
 	handle {
 		header Cache-Control "public, max-age=0, must-revalidate"
 		try_files {path} /index.html
 		file_server
+	}
+
+	# Without the API, the page of the app is enough for a person too.
+	handle_errors {
+		@unavailable path_regexp ^/profile/[^/]+$
+		handle @unavailable {
+			root * /srv
+			import security
+			header Cache-Control "no-store"
+			rewrite * /index.html
+			file_server {
+				status 200
+			}
+		}
 	}
 }

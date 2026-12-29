@@ -25,7 +25,7 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 
 # ── API and worker ───────────────────────────────────────────────────────
 FROM node:24-bookworm-slim AS api
-ENV NODE_ENV=production PORT=4000
+ENV NODE_ENV=production PORT=4000 INDEX_HTML=/app/apps/web/index.html
 # The volume for profile photos takes its owner from this folder.
 RUN install -d -o node -g node /data
 WORKDIR /app
@@ -33,6 +33,8 @@ COPY --from=server-deps /repo ./
 COPY --from=build /repo/packages/shared/dist packages/shared/dist
 COPY --from=build /repo/apps/server/src/db/migrations apps/server/src/db/migrations
 COPY --from=build /repo/apps/server/dist apps/server/dist
+# The API adds to it what is shown when the link of a profile is shared.
+COPY --from=build /repo/apps/web/dist/web/browser/index.html apps/web/index.html
 WORKDIR /app/apps/server
 USER node
 EXPOSE 4000

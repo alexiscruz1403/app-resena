@@ -82,6 +82,8 @@ services:
   api:
     build: { context: .., target: api }
     environment: *env
+    # The name it has in production, where the web container looks for it.
+    networks: { default: { aliases: [vynlist-api] } }
     depends_on:
       migrate: { condition: service_completed_successfully }
       spotify: { condition: service_healthy }
