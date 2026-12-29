@@ -295,6 +295,7 @@ describe('saved records', () => {
     profiles: [{ profile: { username: 'beto' }, reviews: { items: [], next: null } }],
     pages: [],
     searches: [],
+    recommendations: { status: 'locked', rated: 1, group: [] },
   } as unknown as Offline;
 
   async function save(app: Awaited<ReturnType<typeof openApp>>) {
