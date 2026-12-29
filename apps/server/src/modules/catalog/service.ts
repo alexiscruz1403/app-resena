@@ -13,6 +13,7 @@ import type { Queue } from '../../jobs/queue.js';
 import type { Cache } from '../../lib/cache.js';
 import { correct, type KnownRelease, paginate } from './discography.js';
 import { isOwnId, type OwnCatalog } from './own-catalog.js';
+import type { ReleaseIdentifiers } from './register.js';
 import { ProviderDown, type CatalogProvider } from './providers/provider.js';
 
 const MINUTE = 60;
@@ -95,13 +96,7 @@ export class Catalog {
       const [own, genres] = await Promise.all([this.#own.release(id), this.#own.releaseGenres(id)]);
       return own && { data: { ...own, spotify: 'none', genres, player: null }, hit: false };
     }
-    const external = await this.#attempt(() =>
-      this.#cache.getOrCompute(
-        keys.resource('release', id),
-        (release) => (release ? HOUR : 5 * MINUTE),
-        () => this.#provider.release(id),
-      ),
-    );
+    const external = await this.#attempt(() => this.#external(id));
     const player = this.#provider.player('release', id);
     if (!external) {
       const [own, genres] = await Promise.all([this.#own.release(id), this.#own.releaseGenres(id)]);
@@ -133,6 +128,34 @@ export class Catalog {
       data: { ...withKnownData(release, known), spotify: 'ok', genres, player },
       hit,
     };
+  }
+
+  /**
+   * Only the identifiers of a record of Spotify, which can be stored. Null when it does not exist.
+   * Throws ProviderDown.
+   */
+  async identifiers(id: string): Promise<ReleaseIdentifiers | null> {
+    const { value: release } = await this.#external(id);
+    return (
+      release && {
+        id,
+        artists: release.artists.flatMap((artist) => artist.id ?? []),
+        tracks: release.tracks.map(({ id, disc, position, isrc }) => ({
+          id,
+          disc,
+          position,
+          isrc,
+        })),
+      }
+    );
+  }
+
+  #external(id: string) {
+    return this.#cache.getOrCompute(
+      keys.resource('release', id),
+      (release) => (release ? HOUR : 5 * MINUTE),
+      () => this.#provider.release(id),
+    );
   }
 
   async artist(id: string): Promise<CatalogResult<Artist> | null> {

@@ -1,5 +1,5 @@
 import type { ReleaseKind } from '@vynlist/shared';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import type { BaseLogger } from 'pino';
 import type { Db } from '../db/client.js';
 import {
@@ -13,8 +13,14 @@ import {
   track,
 } from '../db/schema.js';
 import type { Cache } from '../lib/cache.js';
+import { recalculate } from '../modules/reviews/recalculate.js';
 import type { KnownRelease } from '../modules/catalog/discography.js';
-import { mergeRecordings, type Tx } from '../modules/catalog/recordings.js';
+import {
+  lockCatalog,
+  mergeArtists,
+  mergeRecordings,
+  type Tx,
+} from '../modules/catalog/recordings.js';
 import { musicBrainzKeys, MUSICBRAINZ_TTL } from '../modules/catalog/service.js';
 import type { MusicBrainz } from './musicbrainz.js';
 import type { EnrichJob } from './queue.js';
@@ -104,7 +110,7 @@ export class Enricher {
 
   async #release(job: ReleaseJob): Promise<boolean> {
     if (job.tracks.length === 0) return false;
-    if (await this.#isRegistered(job.id)) return true;
+    if (await this.#isKnown(job.id)) return true;
     const editionId = await this.#findEdition(job);
     if (!editionId) return false;
     const edition = await this.#mb.get<MbEdition>(`/release/${editionId}`, {
@@ -167,38 +173,50 @@ export class Enricher {
   }
 
   async #saveRelease(tx: Tx, job: ReleaseJob, edition: MbEdition, group: MbReleaseGroup) {
-    const [row] = await tx
-      .insert(releaseGroup)
-      .values({
-        mbid: group.id,
-        title: group.title,
-        kind: kindOf(group),
-        year: yearOf(group),
-        trackCount: job.tracks.length,
-      })
-      .returning({ id: releaseGroup.id });
-    const releaseGroupId = row!.id;
-    await tx.insert(externalRef).values({
-      provider: 'spotify',
-      kind: 'release_group',
-      externalId: job.id,
-      releaseGroupId,
-    });
+    await lockCatalog(tx);
+    const values = {
+      mbid: group.id,
+      title: group.title,
+      kind: kindOf(group),
+      year: yearOf(group),
+    };
+    // Someone reviewed it before MusicBrainz answered: the row stays, and so do the reviews.
+    const [registered] = await tx
+      .select({ id: externalRef.releaseGroupId })
+      .from(externalRef)
+      .where(
+        and(
+          eq(externalRef.provider, 'spotify'),
+          eq(externalRef.kind, 'release_group'),
+          eq(externalRef.externalId, job.id),
+        ),
+      );
+    let releaseGroupId: string;
+    if (registered?.id) {
+      releaseGroupId = registered.id;
+      await tx.update(releaseGroup).set(values).where(eq(releaseGroup.id, releaseGroupId));
+      await tx.delete(artistCredit).where(eq(artistCredit.releaseGroupId, releaseGroupId));
+    } else {
+      const [row] = await tx
+        .insert(releaseGroup)
+        .values({ ...values, trackCount: job.tracks.length })
+        .returning({ id: releaseGroup.id });
+      releaseGroupId = row!.id;
+      await tx.insert(externalRef).values({
+        provider: 'spotify',
+        kind: 'release_group',
+        externalId: job.id,
+        releaseGroupId,
+      });
+    }
 
-    const credits = await this.#credits(tx, group['artist-credit'] ?? [], { releaseGroupId });
+    const credited = group['artist-credit'] ?? [];
     // With several artists the order can change between the two, so none is linked by guessing.
     const [only] = job.artists;
-    if (only && job.artists.length === 1 && credits.length === 1) {
-      await tx
-        .insert(externalRef)
-        .values({
-          provider: 'spotify',
-          kind: 'artist',
-          externalId: only,
-          artistId: credits[0]!,
-        })
-        .onConflictDoNothing();
+    if (only && job.artists.length === 1 && credited.length === 1) {
+      await this.#linkArtist(tx, only, credited[0]!.artist);
     }
+    await this.#credits(tx, credited, { releaseGroupId });
     await this.#genres(tx, group.genres, { releaseGroupId });
 
     const mbTracks = (edition.media ?? []).flatMap((medium) => medium.tracks ?? []);
@@ -215,19 +233,23 @@ export class Enricher {
       const recordingId = await this.#recording(tx, jobTrack, mb);
       await tx
         .insert(track)
-        .values({ releaseGroupId, disc: jobTrack.disc, position: jobTrack.position, recordingId });
+        .values({ releaseGroupId, disc: jobTrack.disc, position: jobTrack.position, recordingId })
+        // Already registered. If its song was another row, merging them moved this one too.
+        .onConflictDoNothing();
     }
+    if (registered) await recalculate(tx, [releaseGroupId]);
   }
 
-  /** The score will belong to the recording, so the same one must never be in two rows. */
+  /** The score belongs to the recording, so the same one must never be in two rows. */
   async #recording(
     tx: Tx,
     jobTrack: ReleaseJob['tracks'][number],
     mb: MbTrack | undefined,
   ): Promise<string> {
     const [byRef] = await tx
-      .select({ id: externalRef.recordingId })
+      .select({ id: recording.id, mbid: recording.mbid })
       .from(externalRef)
+      .innerJoin(recording, eq(recording.id, externalRef.recordingId))
       .where(
         and(
           eq(externalRef.provider, 'spotify'),
@@ -242,13 +264,13 @@ export class Enricher {
       ? await tx.select().from(recording).where(eq(recording.isrc, jobTrack.isrc))
       : [];
 
-    // Two rows are the same recording only if neither says it is another one in MusicBrainz.
-    if (byMbid && byIsrc && byMbid.id !== byIsrc.id && byIsrc.mbid === null) {
-      await mergeRecordings(tx, byIsrc.id, byMbid.id);
-      if (byRef?.id === byIsrc.id) byRef.id = byMbid.id;
-    }
-
     let id = byMbid?.id ?? byIsrc?.id ?? byRef?.id;
+    // Two rows are the same recording only if neither says it is another one in MusicBrainz.
+    const same = new Set(
+      [byIsrc, byRef].flatMap((row) => (row && row.id !== id && row.mbid === null ? row.id : [])),
+    );
+    for (const other of same) await mergeRecordings(tx, other, id!);
+
     if (!id) {
       const [next] = await tx
         .insert(recording)
@@ -303,6 +325,28 @@ export class Enricher {
       ids.push(artistId);
     }
     return ids;
+  }
+
+  /** The artist can already be registered only by its Spotify id, because someone reviewed it. */
+  async #linkArtist(tx: Tx, externalId: string, data: { id: string; name: string }) {
+    const [linked] = await tx
+      .select({ id: artist.id, mbid: artist.mbid })
+      .from(externalRef)
+      .innerJoin(artist, eq(artist.id, externalRef.artistId))
+      .where(
+        and(
+          eq(externalRef.provider, 'spotify'),
+          eq(externalRef.kind, 'artist'),
+          eq(externalRef.externalId, externalId),
+        ),
+      );
+    const id = await this.#saveArtist(tx, data);
+    if (linked && linked.id !== id && linked.mbid === null) await mergeArtists(tx, linked.id, id);
+    await tx
+      .insert(externalRef)
+      .values({ provider: 'spotify', kind: 'artist', externalId, artistId: id })
+      .onConflictDoNothing();
+    return id;
   }
 
   async #saveArtist(tx: Tx, { id: mbid, name }: { id: string; name: string }) {
@@ -362,11 +406,8 @@ export class Enricher {
     }
 
     await this.#db.transaction(async (tx) => {
-      const artistId = await this.#saveArtist(tx, { id: mbid, name: data.name });
-      await tx
-        .insert(externalRef)
-        .values({ provider: 'spotify', kind: 'artist', externalId: id, artistId })
-        .onConflictDoNothing();
+      await lockCatalog(tx);
+      const artistId = await this.#linkArtist(tx, id, { id: mbid, name: data.name });
       await this.#genres(tx, data.genres, { artistId });
     });
     await this.#cache.save(musicBrainzKeys.releases(id), releases, MUSICBRAINZ_TTL);
@@ -390,15 +431,18 @@ export class Enricher {
     return link?.relations?.find((relation) => relation.artist)?.artist?.id;
   }
 
-  async #isRegistered(id: string): Promise<boolean> {
+  /** Not only registered: without a title, MusicBrainz still has to fill it in. */
+  async #isKnown(id: string): Promise<boolean> {
     const [row] = await this.#db
       .select({ id: externalRef.externalId })
       .from(externalRef)
+      .innerJoin(releaseGroup, eq(releaseGroup.id, externalRef.releaseGroupId))
       .where(
         and(
           eq(externalRef.provider, 'spotify'),
           eq(externalRef.kind, 'release_group'),
           eq(externalRef.externalId, id),
+          isNotNull(releaseGroup.title),
         ),
       );
     return row !== undefined;

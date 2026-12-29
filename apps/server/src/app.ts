@@ -25,6 +25,8 @@ import { Catalog } from './modules/catalog/service.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { Photos } from './modules/profiles/photos.js';
 import { profileRoutes } from './modules/profiles/routes.js';
+import { reviewRoutes } from './modules/reviews/routes.js';
+import { Reviews } from './modules/reviews/service.js';
 import { searchesRoutes } from './modules/searches/routes.js';
 import { authPlugin } from './plugins/auth.js';
 import { errorsPlugin } from './plugins/errors.js';
@@ -106,7 +108,10 @@ export async function buildApp(env: Env) {
       members.addHook('onRequest', app.requireUser);
       await members.register(profileRoutes, { db, photos: new Photos(env.FILES_DIR), limiter });
       await members.register(searchesRoutes, { db });
-      if (catalog) await members.register(catalogRoutes, { catalog, limiter });
+      if (catalog) {
+        await members.register(catalogRoutes, { catalog, limiter });
+        await members.register(reviewRoutes, { reviews: new Reviews(db, catalog), limiter });
+      }
       await members.register(
         async (admins) => {
           admins.addHook('onRequest', app.requireAdmin);

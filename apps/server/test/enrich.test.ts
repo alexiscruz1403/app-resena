@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { eq } from 'drizzle-orm';
 import { Redis } from 'ioredis';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDb } from '../src/db/client.js';
@@ -9,6 +10,8 @@ import { Enricher } from '../src/jobs/enrich.js';
 import { MusicBrainz } from '../src/jobs/musicbrainz.js';
 import type { EnrichJob } from '../src/jobs/queue.js';
 import { Cache } from '../src/lib/cache.js';
+import { registerRelease } from '../src/modules/catalog/register.js';
+import { clearAccounts, seedUser } from './accounts-data.js';
 import { clearCatalog } from './catalog-data.js';
 import { databaseUrl, redisUrl } from './helpers.js';
 
@@ -75,10 +78,12 @@ const job = (extra: Partial<Extract<EnrichJob, { kind: 'release' }>> = {}) => ({
 
 beforeEach(async () => {
   await clearCatalog(pool);
+  await clearAccounts(pool);
   await redis.flushdb();
 });
 afterAll(async () => {
   await clearCatalog(pool);
+  await clearAccounts(pool);
   redis.disconnect();
   await pool.end();
 });
@@ -167,6 +172,65 @@ describe('record', () => {
     expect(rows.find((f) => f.id === byMbid!.id)).toMatchObject({ isrc: 'AA1', title: 'Tema 1' });
     const refs = await db.select().from(t.externalRef);
     expect(refs.find((r) => r.externalId === 'p1')?.recordingId).toBe(byMbid!.id);
+  });
+});
+
+describe('reviewed before MusicBrainz answered', () => {
+  const release = {
+    id: 'release-1',
+    artists: ['artist-1'],
+    tracks: job().tracks,
+  };
+  const review = async (values: Omit<typeof t.review.$inferInsert, 'userId'>, name = 'ana') => {
+    const [user] = await db.select().from(t.appUser).where(eq(t.appUser.username, name));
+    const [row] = await db
+      .insert(t.review)
+      .values({ userId: user?.id ?? (await seedUser(db, name)), ...values })
+      .returning();
+    return row!;
+  };
+  const refs = async () =>
+    new Map((await db.select().from(t.externalRef)).map((ref) => [ref.externalId, ref]));
+
+  it('fills in the same row, with its reviews', async () => {
+    await registerRelease(db, release);
+    const [before] = await db.select().from(t.releaseGroup);
+    expect(before).toMatchObject({ title: null, kind: 'other' });
+    const { artistId } = (await refs()).get('artist-1')!;
+    const written = await review({ releaseGroupId: before!.id, body: 'Texto' });
+    const artist = await review({ artistId, score: 9 });
+
+    await enricher({ ...base, '/url': linked }).enrich(job());
+    expect(await db.select().from(t.releaseGroup)).toMatchObject([
+      { id: before!.id, title: 'Marea', kind: 'ep', year: 1999 },
+    ]);
+    expect(await db.select().from(t.track)).toHaveLength(2);
+    const [costaRow, ...others] = await db.select().from(t.artist);
+    expect(others).toEqual([]);
+    expect(costaRow).toMatchObject({ name: 'Costa', mbid: costa.artist.id });
+    const reviews = await db.select().from(t.review);
+    expect(reviews.find((r) => r.id === written.id)).toMatchObject({ body: 'Texto' });
+    expect(reviews.find((r) => r.id === artist.id)).toMatchObject({ artistId: costaRow!.id });
+  });
+
+  it('keeps the most recent review when two songs become one', async () => {
+    await registerRelease(db, release);
+    const registered = (await refs()).get('p1')!.recordingId!;
+    const releaseGroupId = (await refs()).get('release-1')!.releaseGroupId!;
+    const [other] = await db.insert(t.recording).values({ mbid: recordings[0]! }).returning();
+    await review({ recordingId: other!.id, score: 3, updatedAt: new Date('2026-01-01') });
+    await review({ recordingId: registered, score: 8, updatedAt: new Date('2026-02-01') });
+    await review({ recordingId: registered, score: 5 }, 'beto');
+    const average = await review({ releaseGroupId, score: 3, tracksRated: 1 });
+
+    await enricher({ ...base, '/url': linked }).enrich(job());
+    const songs = (await db.select().from(t.review)).filter((r) => r.recordingId);
+    expect(songs.map((r) => [r.recordingId, r.score]).sort()).toEqual([
+      [other!.id, 5],
+      [other!.id, 8],
+    ]);
+    const [row] = await db.select().from(t.review).where(eq(t.review.id, average.id));
+    expect(row).toMatchObject({ score: 8, tracksRated: 1 });
   });
 });
 
