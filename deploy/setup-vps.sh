@@ -24,7 +24,6 @@ if [[ ! -f "$API_ENV" ]]; then
     echo "CATALOG_ENABLED=false"
     echo "SPOTIFY_CLIENT_ID="
     echo "SPOTIFY_CLIENT_SECRET="
-    echo "LASTFM_API_KEY="
     echo "# Email (Resend). A key that can only send, limited to this domain:"
     echo "RESEND_API_KEY="
     echo "MAIL_FROM=Vynlist <no-reply@alexis-cruz.website>"
