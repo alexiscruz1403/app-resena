@@ -1,4 +1,4 @@
-import { saludSchema } from '@vynlist/shared';
+import { healthSchema } from '@vynlist/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { buildApp } from '../src/app.js';
@@ -18,7 +18,7 @@ describe('GET /api/health', () => {
     const response = await app.inject('/api/health');
     expect(response.statusCode).toBe(200);
     expect(response.headers['cache-control']).toBe('no-store');
-    expect(saludSchema.parse(response.json())).toEqual({
+    expect(healthSchema.parse(response.json())).toEqual({
       status: 'ok',
       version: 'test-version',
       catalog: false,
@@ -54,29 +54,25 @@ describe('errors', () => {
 
   it('says which field is wrong', async () => {
     await start();
-    app.post(
-      '/prueba',
-      { schema: { body: z.object({ puntaje: z.number() }) } },
-      async () => 'never',
-    );
+    app.post('/test', { schema: { body: z.object({ score: z.number() }) } }, async () => 'never');
     const response = await app.inject({
       method: 'POST',
-      url: '/prueba',
-      payload: { puntaje: 'x' },
+      url: '/test',
+      payload: { score: 'x' },
     });
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({
       error: 'invalid_data',
-      details: [{ field: 'puntaje' }],
+      details: [{ field: 'score' }],
     });
   });
 
   it('never shows an internal error', async () => {
     await start();
-    app.get('/falla', async () => {
+    app.get('/failure', async () => {
       throw new Error('password=123');
     });
-    const response = await app.inject('/falla');
+    const response = await app.inject('/failure');
     expect(response.statusCode).toBe(500);
     expect(response.body).not.toContain('password');
   });

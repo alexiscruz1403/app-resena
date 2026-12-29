@@ -14,22 +14,22 @@ describe('Home', () => {
     const element: HTMLElement = fixture.nativeElement;
     return { fixture, element, http: TestBed.inject(HttpTestingController) };
   };
-  const salud = (estado: string, catalogo = false) => ({
-    status: estado,
+  const health = (status: string, catalog = false) => ({
+    status,
     version: 'x',
-    catalog: catalogo,
+    catalog,
     services: {},
   });
 
   it.each([
     ['ok', 'El servicio funciona.'],
     ['degraded', 'El servicio funciona, más lento que lo habitual.'],
-  ])('explains the state %s', async (estado, texto) => {
+  ])('explains the state %s', async (status, text) => {
     const { fixture, element, http } = setup();
     expect(element.textContent).toContain('Comprobando');
-    http.expectOne('/api/health').flush(salud(estado));
+    http.expectOne('/api/health').flush(health(status));
     await fixture.whenStable();
-    expect(element.querySelector('[role=status]')?.textContent).toBe(texto);
+    expect(element.querySelector('[role=status]')?.textContent).toBe(text);
     expect(element.querySelector('button')).toBeNull();
   });
 
@@ -37,13 +37,13 @@ describe('Home', () => {
     const { fixture, element, http } = setup();
     http
       .expectOne('/api/health')
-      .flush(salud('down'), { status: 503, statusText: 'Service Unavailable' });
+      .flush(health('down'), { status: 503, statusText: 'Service Unavailable' });
     await fixture.whenStable();
     expect(element.textContent).toContain('El servicio no responde');
 
     element.querySelector('button')?.click();
     fixture.detectChanges();
-    http.expectOne('/api/health').flush(salud('ok'));
+    http.expectOne('/api/health').flush(health('ok'));
     await fixture.whenStable();
     expect(element.textContent).toContain('El servicio funciona.');
   });
@@ -51,10 +51,10 @@ describe('Home', () => {
   it.each([
     [true, 1],
     [false, 0],
-  ])('offers the search only with the catalog open: %s', async (abierto, enlaces) => {
+  ])('offers the search only with the catalog open: %s', async (open, links) => {
     const { fixture, element, http } = setup();
-    http.expectOne('/api/health').flush(salud('ok', abierto));
+    http.expectOne('/api/health').flush(health('ok', open));
     await fixture.whenStable();
-    expect(element.querySelectorAll('a[href="/search"]')).toHaveLength(enlaces);
+    expect(element.querySelectorAll('a[href="/search"]')).toHaveLength(links);
   });
 });

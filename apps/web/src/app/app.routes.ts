@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { conCatalogo } from './core/estado';
+import { catalogGuard } from './core/app-state';
 
 export const routes: Routes = [
   {
@@ -11,20 +11,20 @@ export const routes: Routes = [
   {
     path: 'search',
     title: 'Buscar · Vynlist',
-    canActivate: [conCatalogo],
-    loadComponent: () => import('./features/catalog/buscar/buscar').then((m) => m.Buscar),
+    canActivate: [catalogGuard],
+    loadComponent: () => import('./features/catalog/search/search').then((m) => m.Search),
   },
   {
     path: 'release/:id',
     title: 'Disco · Vynlist',
-    canActivate: [conCatalogo],
-    loadComponent: () => import('./features/catalog/disco/disco').then((m) => m.Disco),
+    canActivate: [catalogGuard],
+    loadComponent: () => import('./features/catalog/release/release').then((m) => m.Release),
   },
   {
     path: 'artist/:id',
     title: 'Artista · Vynlist',
-    canActivate: [conCatalogo],
-    loadComponent: () => import('./features/catalog/artista/artista').then((m) => m.Artista),
+    canActivate: [catalogGuard],
+    loadComponent: () => import('./features/catalog/artist/artist').then((m) => m.Artist),
   },
   { path: '**', redirectTo: '' },
 ];

@@ -1,215 +1,209 @@
 import type {
-  Artista,
-  Busqueda,
-  Consulta,
-  Disco,
-  Discografia,
-  ResumenDisco,
-  TipoDisco,
+  Artist,
+  SearchResponse,
+  SearchQuery,
+  Release,
+  Discography,
+  ReleaseSummary,
+  ReleaseKind,
 } from '@vynlist/shared';
-import { normalizar } from '@vynlist/shared';
+import { normalize } from '@vynlist/shared';
 import type { BaseLogger } from 'pino';
-import type { Cola } from '../../jobs/queue.js';
+import type { Queue } from '../../jobs/queue.js';
 import type { Cache } from '../../lib/cache.js';
-import { corregir, type DiscoConocido, paginar } from './discografia.js';
-import type { CatalogoPropio } from './propios.js';
-import { ProveedorCaido, type ProveedorCatalogo } from './providers/provider.js';
+import { correct, type KnownRelease, paginate } from './discography.js';
+import type { OwnCatalog } from './own-catalog.js';
+import { ProviderDown, type CatalogProvider } from './providers/provider.js';
 
-const MINUTO = 60;
-const HORA = 60 * MINUTO;
-const DIA = 24 * HORA;
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 /** Everything from Spotify is under `spotify:`, so it can be emptied at once (ADM-10). */
-const claves = {
-  busqueda: ({ q, kind, artist, offset }: Consulta) =>
-    `spotify:2:buscar:${JSON.stringify([normalizar(q) || q, kind, artist?.toLowerCase() ?? '', offset])}`,
-  recurso: (tipo: 'disco' | 'artista', id: string) => `spotify:2:${tipo}:${id}`,
-  discografia: (id: string) => `spotify:2:discos:${id}`,
+const keys = {
+  search: ({ q, kind, artist, offset }: SearchQuery) =>
+    `spotify:3:search:${JSON.stringify([normalize(q) || q, kind, artist?.toLowerCase() ?? '', offset])}`,
+  resource: (kind: 'release' | 'artist', id: string) => `spotify:3:${kind}:${id}`,
+  discography: (id: string) => `spotify:3:releases:${id}`,
 };
 
-export const clavesMusicBrainz = {
+export const musicBrainzKeys = {
   /** MusicBrainz does not know it: no need to ask again for a while. */
-  sinCoincidencia: (tipo: 'disco' | 'artista', id: string) => `mb:1:sin:${tipo}:${id}`,
-  discos: (id: string) => `mb:1:discos:${id}`,
+  noMatch: (kind: 'release' | 'artist', id: string) => `mb:2:no-match:${kind}:${id}`,
+  releases: (id: string) => `mb:2:releases:${id}`,
 };
-export const DURACION_MUSICBRAINZ = 7 * DIA;
+export const MUSICBRAINZ_TTL = 7 * DAY;
 
 /** `hit` says whether what comes from Spotify was already in Redis. */
-export interface Respuesta<T> {
-  datos: T;
+export interface CatalogResult<T> {
+  data: T;
   hit: boolean;
 }
 
-export class Catalogo {
-  readonly #proveedor: ProveedorCatalogo;
-  readonly #propio: CatalogoPropio;
+export class Catalog {
+  readonly #provider: CatalogProvider;
+  readonly #own: OwnCatalog;
   readonly #cache: Cache;
-  readonly #cola: Pick<Cola, 'completar'>;
+  readonly #queue: Pick<Queue, 'enrich'>;
   readonly #log: Pick<BaseLogger, 'warn'>;
 
-  constructor(partes: {
-    proveedor: ProveedorCatalogo;
-    propio: CatalogoPropio;
+  constructor(parts: {
+    provider: CatalogProvider;
+    own: OwnCatalog;
     cache: Cache;
-    cola: Pick<Cola, 'completar'>;
+    queue: Pick<Queue, 'enrich'>;
     log: Pick<BaseLogger, 'warn'>;
   }) {
-    this.#proveedor = partes.proveedor;
-    this.#propio = partes.propio;
-    this.#cache = partes.cache;
-    this.#cola = partes.cola;
-    this.#log = partes.log;
+    this.#provider = parts.provider;
+    this.#own = parts.own;
+    this.#cache = parts.cache;
+    this.#queue = parts.queue;
+    this.#log = parts.log;
   }
 
-  async buscar(consulta: Consulta): Promise<Respuesta<Busqueda>> {
-    const externo = await this.#intentar(() =>
-      this.#cache.obtener(
-        claves.busqueda(consulta),
-        () => DIA,
-        () => this.#proveedor.buscar(consulta),
+  async search(query: SearchQuery): Promise<CatalogResult<SearchResponse>> {
+    const external = await this.#attempt(() =>
+      this.#cache.getOrCompute(
+        keys.search(query),
+        () => DAY,
+        () => this.#provider.search(query),
       ),
     );
-    if (!externo) {
-      return { datos: { spotify: 'down', ...(await this.#propio.buscar(consulta)) }, hit: false };
+    if (!external) {
+      return { data: { spotify: 'down', ...(await this.#own.search(query)) }, hit: false };
     }
-    const { valor, hit } = externo;
+    const { value, hit } = external;
     return {
-      datos: { spotify: 'ok', ...valor, releases: await this.#conDatos(valor.releases) },
+      data: { spotify: 'ok', ...value, releases: await this.#withKnownData(value.releases) },
       hit,
     };
   }
 
-  /** Null when it does not exist. Throws ProveedorCaido when there is nothing to show. */
-  async disco(id: string): Promise<Respuesta<Disco> | null> {
-    const externo = await this.#intentar(() =>
-      this.#cache.obtener(
-        claves.recurso('disco', id),
-        (disco) => (disco ? HORA : 5 * MINUTO),
-        () => this.#proveedor.disco(id),
+  /** Null when it does not exist. Throws ProviderDown when there is nothing to show. */
+  async release(id: string): Promise<CatalogResult<Release> | null> {
+    const external = await this.#attempt(() =>
+      this.#cache.getOrCompute(
+        keys.resource('release', id),
+        (release) => (release ? HOUR : 5 * MINUTE),
+        () => this.#provider.release(id),
       ),
     );
-    const reproductor = this.#proveedor.reproductor('disco', id);
-    if (!externo) {
-      const [propio, generos] = await Promise.all([
-        this.#propio.disco(id),
-        this.#propio.generosDeDisco(id),
-      ]);
-      if (!propio) throw new ProveedorCaido('nothing of our own to show');
+    const player = this.#provider.player('release', id);
+    if (!external) {
+      const [own, genres] = await Promise.all([this.#own.release(id), this.#own.releaseGenres(id)]);
+      if (!own) throw new ProviderDown('nothing of our own to show');
       return {
-        datos: { ...propio, spotify: 'down', genres: generos, player: reproductor },
+        data: { ...own, spotify: 'down', genres, player },
         hit: false,
       };
     }
-    const { valor: disco, hit } = externo;
-    if (!disco) return null;
-    const [datos, generos] = await Promise.all([
-      this.#propio.datos([id]),
-      this.#propio.generosDeDisco(id),
-    ]);
-    const conocido = datos.get(id);
-    if (!conocido) {
-      await this.#completar({
-        tipo: 'disco',
+    const { value: release, hit } = external;
+    if (!release) return null;
+    const [data, genres] = await Promise.all([this.#own.data([id]), this.#own.releaseGenres(id)]);
+    const known = data.get(id);
+    if (!known) {
+      await this.#enrich({
+        kind: 'release',
         id,
-        upc: disco.upc,
-        artistas: disco.artists.flatMap((artista) => artista.id ?? []),
-        pistas: disco.tracks.map((p) => ({
+        upc: release.upc,
+        artists: release.artists.flatMap((artist) => artist.id ?? []),
+        tracks: release.tracks.map((p) => ({
           id: p.id,
-          disco: p.disc,
-          numero: p.position,
+          disc: p.disc,
+          position: p.position,
           isrc: p.isrc,
         })),
       });
     }
     return {
-      datos: { ...conDatos(disco, conocido), spotify: 'ok', genres: generos, player: reproductor },
+      data: { ...withKnownData(release, known), spotify: 'ok', genres, player },
       hit,
     };
   }
 
-  async artista(id: string): Promise<Respuesta<Artista> | null> {
-    const externo = await this.#intentar(() =>
-      this.#cache.obtener(
-        claves.recurso('artista', id),
-        (artista) => (artista ? HORA : 5 * MINUTO),
-        () => this.#proveedor.artista(id),
+  async artist(id: string): Promise<CatalogResult<Artist> | null> {
+    const external = await this.#attempt(() =>
+      this.#cache.getOrCompute(
+        keys.resource('artist', id),
+        (artist) => (artist ? HOUR : 5 * MINUTE),
+        () => this.#provider.artist(id),
       ),
     );
-    const reproductor = this.#proveedor.reproductor('artista', id);
-    const generos = await this.#propio.generosDeArtista(id);
-    if (!externo) {
-      const propio = await this.#propio.artista(id);
-      if (!propio) throw new ProveedorCaido('nothing of our own to show');
+    const player = this.#provider.player('artist', id);
+    const genres = await this.#own.artistGenres(id);
+    if (!external) {
+      const own = await this.#own.artist(id);
+      if (!own) throw new ProviderDown('nothing of our own to show');
       return {
-        datos: { ...propio, spotify: 'down', genres: generos, player: reproductor },
+        data: { ...own, spotify: 'down', genres, player },
         hit: false,
       };
     }
-    const { valor: artista, hit } = externo;
-    if (!artista) return null;
-    if ((await this.#cache.leer(clavesMusicBrainz.discos(id))) === undefined) {
-      await this.#completar({ tipo: 'artista', id });
+    const { value: artist, hit } = external;
+    if (!artist) return null;
+    if ((await this.#cache.read(musicBrainzKeys.releases(id))) === undefined) {
+      await this.#enrich({ kind: 'artist', id });
     }
-    return { datos: { ...artista, spotify: 'ok', genres: generos, player: reproductor }, hit };
+    return { data: { ...artist, spotify: 'ok', genres, player }, hit };
   }
 
-  async discografia(
+  async discography(
     id: string,
-    tipo: TipoDisco | undefined,
-    pagina: number,
-  ): Promise<Respuesta<Discografia> | null> {
-    const externo = await this.#intentar(() =>
-      this.#cache.obtener(
-        claves.discografia(id),
-        (lista) => (lista && !lista.parcial ? DIA : 5 * MINUTO),
-        () => this.#proveedor.discografia(id),
+    kind: ReleaseKind | undefined,
+    page: number,
+  ): Promise<CatalogResult<Discography> | null> {
+    const external = await this.#attempt(() =>
+      this.#cache.getOrCompute(
+        keys.discography(id),
+        (list) => (list && !list.partial ? DAY : 5 * MINUTE),
+        () => this.#provider.discography(id),
       ),
     );
-    if (!externo) {
-      const discos = await this.#propio.discosDe(id);
-      if (discos.length === 0) throw new ProveedorCaido('nothing of our own to show');
+    if (!external) {
+      const releases = await this.#own.releasesOf(id);
+      if (releases.length === 0) throw new ProviderDown('nothing of our own to show');
       return {
-        datos: { spotify: 'down', partial: true, ...paginar(discos, tipo, pagina) },
+        data: { spotify: 'down', partial: true, ...paginate(releases, kind, page) },
         hit: false,
       };
     }
-    const { valor: lista, hit } = externo;
-    if (!lista) return null;
-    const conocidos = await this.#cache.leer<DiscoConocido[]>(clavesMusicBrainz.discos(id));
+    const { value: list, hit } = external;
+    if (!list) return null;
+    const knownReleases = await this.#cache.read<KnownRelease[]>(musicBrainzKeys.releases(id));
     // What is already registered was matched by its identifiers, so it goes over the title.
-    const discos = await this.#conDatos(corregir(lista.discos, conocidos ?? []));
+    const releases = await this.#withKnownData(correct(list.releases, knownReleases ?? []));
     return {
-      datos: { spotify: 'ok', partial: lista.parcial, ...paginar(discos, tipo, pagina) },
+      data: { spotify: 'ok', partial: list.partial, ...paginate(releases, kind, page) },
       hit,
     };
   }
 
-  async #completar(trabajo: Parameters<Cola['completar']>[0]): Promise<void> {
-    const sin = clavesMusicBrainz.sinCoincidencia(trabajo.tipo, trabajo.id);
-    if ((await this.#cache.leer(sin)) === undefined) await this.#cola.completar(trabajo);
+  async #enrich(job: Parameters<Queue['enrich']>[0]): Promise<void> {
+    const noMatchKey = musicBrainzKeys.noMatch(job.kind, job.id);
+    if ((await this.#cache.read(noMatchKey)) === undefined) await this.#queue.enrich(job);
   }
 
-  async #conDatos<T extends ResumenDisco>(discos: T[]): Promise<T[]> {
-    const datos = await this.#propio.datos(discos.map((disco) => disco.id));
-    return discos.map((disco) => conDatos(disco, datos.get(disco.id)));
+  async #withKnownData<T extends ReleaseSummary>(releases: T[]): Promise<T[]> {
+    const data = await this.#own.data(releases.map((release) => release.id));
+    return releases.map((release) => withKnownData(release, data.get(release.id)));
   }
 
   /** Undefined when Spotify is down. */
-  async #intentar<T>(pedir: () => Promise<T>): Promise<T | undefined> {
+  async #attempt<T>(get: () => Promise<T>): Promise<T | undefined> {
     try {
-      return await pedir();
+      return await get();
     } catch (error) {
-      if (!(error instanceof ProveedorCaido)) throw error;
-      this.#log.warn({ motivo: error.message }, 'spotify is not answering');
+      if (!(error instanceof ProviderDown)) throw error;
+      this.#log.warn({ reason: error.message }, 'spotify is not answering');
       return undefined;
     }
   }
 }
 
 /** The year of Spotify can be the one of a reissue, and some of its singles are EPs. */
-function conDatos<T extends ResumenDisco>(
-  disco: T,
-  conocido: { tipo: TipoDisco; anio: number | null } | undefined,
+function withKnownData<T extends ReleaseSummary>(
+  release: T,
+  known: { kind: ReleaseKind; year: number | null } | undefined,
 ): T {
-  return conocido ? { ...disco, kind: conocido.tipo, year: conocido.anio ?? disco.year } : disco;
+  return known ? { ...release, kind: known.kind, year: known.year ?? release.year } : release;
 }

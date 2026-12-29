@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { saludSchema } from '@vynlist/shared';
+import { healthSchema } from '@vynlist/shared';
 
 test('the home page loads and reaches the API', async ({ page }) => {
   const problems: string[] = [];
@@ -38,7 +38,7 @@ test('fits in 320 px without sideways scroll', async ({ page }) => {
 test('health, routes and cache headers', async ({ request }) => {
   const health = await request.get('/api/health');
   expect(health.status()).toBe(200);
-  expect(saludSchema.parse(await health.json()).services).toEqual({ database: 'ok', cache: 'ok' });
+  expect(healthSchema.parse(await health.json()).services).toEqual({ database: 'ok', cache: 'ok' });
 
   // A route of the app answers the page; a missing file does not.
   const route = await request.get('/perfil/pepito');
@@ -56,9 +56,9 @@ test('health, routes and cache headers', async ({ request }) => {
   const chunks = [...new Set((await script.text()).match(/chunk-[\w-]{8}\.js/g))];
   expect(chunks.length).toBeGreaterThan(0);
   for (const chunk of chunks) {
-    const pagina = await request.get(`/${chunk}`);
-    expect(pagina.headers()['cache-control'], chunk).toContain('immutable');
+    const page = await request.get(`/${chunk}`);
+    expect(page.headers()['cache-control'], chunk).toContain('immutable');
     // Zod tries to evaluate code, which the Content-Security-Policy blocks.
-    expect(await pagina.text(), chunk).not.toContain('jitless');
+    expect(await page.text(), chunk).not.toContain('jitless');
   }
 });

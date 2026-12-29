@@ -2,32 +2,32 @@ import { Component, type ElementRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, pairwise } from 'rxjs';
-import { Estado } from './core/estado';
-import { Icono, type NombreIcono } from './shared/icono';
+import { AppState } from './core/app-state';
+import { Icon, type IconName } from './shared/icon';
 
 @Component({
   selector: 'app-root',
-  imports: [Icono, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Icon, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly estado = inject(Estado);
-  protected readonly secciones: { ruta: string; nombre: string; icono: NombreIcono }[] = [
-    { ruta: '/', nombre: 'Inicio', icono: 'inicio' },
-    { ruta: '/search', nombre: 'Buscar', icono: 'buscar' },
+  protected readonly appState = inject(AppState);
+  protected readonly sections: { path: string; name: string; icon: IconName }[] = [
+    { path: '/', name: 'Inicio', icon: 'home' },
+    { path: '/search', name: 'Buscar', icon: 'search' },
   ];
-  private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
+  private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
 
   constructor() {
     // A screen reader starts reading the new page, not the link that was pressed.
     inject(Router)
       .events.pipe(
-        filter((evento) => evento instanceof NavigationEnd),
-        map((evento) => evento.urlAfterRedirects.split('?')[0]),
+        filter((event) => event instanceof NavigationEnd),
+        map((event) => event.urlAfterRedirects.split('?')[0]),
         pairwise(),
-        filter(([antes, ahora]) => antes !== ahora),
+        filter(([before, now]) => before !== now),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.contenido().nativeElement.focus({ preventScroll: true }));
+      .subscribe(() => this.content().nativeElement.focus({ preventScroll: true }));
   }
 }

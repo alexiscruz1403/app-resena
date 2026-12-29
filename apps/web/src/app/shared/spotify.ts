@@ -1,19 +1,19 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import type { Reproductor as DatosReproductor } from '@vynlist/shared';
-import { Icono } from './icono';
+import type { Player as PlayerData } from '@vynlist/shared';
+import { Icon } from './icon';
 
 /** Spotify asks for its full logo, in one color over anything that is not black or white. */
 @Component({
-  selector: 'app-credito-spotify',
+  selector: 'app-spotify-credit',
   host: { class: 'flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.875rem]' },
-  template: `<span>{{ texto() }}</span>
+  template: `<span>{{ text() }}</span>
     <picture>
-      @if (!enPortada()) {
+      @if (!onCover()) {
         <source srcset="/spotify-white.svg" media="(prefers-color-scheme: dark)" />
       }
       <img
-        [src]="enPortada() ? '/spotify-white.svg' : '/spotify-black.svg'"
+        [src]="onCover() ? '/spotify-white.svg' : '/spotify-black.svg'"
         alt="Spotify"
         width="82"
         height="22"
@@ -32,57 +32,57 @@ import { Icono } from './icono';
       >
     }`,
 })
-export class CreditoSpotify {
-  readonly texto = input('Portadas y datos:');
-  readonly enPortada = input(false);
+export class SpotifyCredit {
+  readonly text = input('Portadas y datos:');
+  readonly onCover = input(false);
   readonly musicbrainz = input(false);
 }
 
 /** Nothing from Spotify is loaded until the person presses the button (LEG-6). */
 @Component({
-  selector: 'app-reproductor',
-  imports: [Icono],
+  selector: 'app-player',
+  imports: [Icon],
   host: { class: 'grid justify-items-start gap-1.5' },
-  template: `@if (datos().embedUrl) {
-      @if (abierto()) {
+  template: `@if (data().embedUrl) {
+      @if (open()) {
         <iframe
           class="w-full rounded-[12px]"
           height="352"
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-          [title]="'Reproductor de Spotify: ' + titulo()"
-          [src]="direccion()"
+          [title]="'Reproductor de Spotify: ' + title()"
+          [src]="src()"
         ></iframe>
       } @else {
         <button
           type="button"
-          class="btn btn-en-portada"
-          [disabled]="!disponible()"
-          (click)="abierto.set(true)"
+          class="btn btn-on-hero"
+          [disabled]="!available()"
+          (click)="open.set(true)"
         >
-          <app-icono nombre="play" [medida]="18" />Escuchar 30 segundos
+          <app-icon name="play" [size]="18" />Escuchar 30 segundos
         </button>
-        @if (!disponible()) {
-          <small class="text-[0.875rem] text-tenue">El audio vuelve cuando responda Spotify</small>
+        @if (!available()) {
+          <small class="text-[0.875rem] text-muted">El audio vuelve cuando responda Spotify</small>
         }
       }
     }
-    <a class="enlace" [href]="datos().url" target="_blank" rel="noopener">
-      Abrir en Spotify<app-icono nombre="fuera" [medida]="14" />
+    <a class="link" [href]="data().url" target="_blank" rel="noopener">
+      Abrir en Spotify<app-icon name="external" [size]="14" />
     </a>`,
 })
-export class Reproductor {
-  readonly datos = input.required<DatosReproductor>();
-  readonly titulo = input.required<string>();
-  readonly disponible = input(true);
+export class Player {
+  readonly data = input.required<PlayerData>();
+  readonly title = input.required<string>();
+  readonly available = input(true);
   /** Another record closes it. */
-  protected readonly abierto = linkedSignal({
-    source: () => this.datos().url,
+  protected readonly open = linkedSignal({
+    source: () => this.data().url,
     computation: () => false,
   });
 
   readonly #sanitizer = inject(DomSanitizer);
-  protected readonly direccion = computed(() => {
-    const url = this.datos().embedUrl;
+  protected readonly src = computed(() => {
+    const url = this.data().embedUrl;
     return url?.startsWith('https://open.spotify.com/embed/')
       ? this.#sanitizer.bypassSecurityTrustResourceUrl(url)
       : null;

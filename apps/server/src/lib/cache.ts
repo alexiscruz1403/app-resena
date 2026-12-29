@@ -1,8 +1,8 @@
 import type { FastifyBaseLogger } from 'fastify';
 import type { Redis } from 'ioredis';
 
-export interface Guardado<T> {
-  valor: T;
+export interface Cached<T> {
+  value: T;
   /** It came from Redis. */
   hit: boolean;
 }
@@ -11,49 +11,49 @@ export interface Guardado<T> {
 export class Cache {
   readonly #redis: Redis;
   readonly #log: Pick<FastifyBaseLogger, 'debug'>;
-  readonly #enCurso = new Map<string, Promise<unknown>>();
+  readonly #inFlight = new Map<string, Promise<unknown>>();
 
   constructor(redis: Redis, log: Pick<FastifyBaseLogger, 'debug'>) {
     this.#redis = redis;
     this.#log = log;
   }
 
-  async leer<T>(clave: string): Promise<T | undefined> {
+  async read<T>(key: string): Promise<T | undefined> {
     try {
-      const texto = await this.#redis.get(clave);
-      return texto === null ? undefined : (JSON.parse(texto) as T);
+      const text = await this.#redis.get(key);
+      return text === null ? undefined : (JSON.parse(text) as T);
     } catch (error) {
-      this.#log.debug({ err: error, clave }, 'cache read failed');
+      this.#log.debug({ err: error, key }, 'cache read failed');
       return undefined;
     }
   }
 
-  async guardar(clave: string, valor: unknown, segundos: number): Promise<void> {
+  async save(key: string, value: unknown, seconds: number): Promise<void> {
     try {
-      await this.#redis.set(clave, JSON.stringify(valor), 'EX', segundos);
+      await this.#redis.set(key, JSON.stringify(value), 'EX', seconds);
     } catch (error) {
-      this.#log.debug({ err: error, clave }, 'cache write failed');
+      this.#log.debug({ err: error, key }, 'cache write failed');
     }
   }
 
   /** Equal requests at the same time share one calculation. */
-  async obtener<T>(
-    clave: string,
-    segundos: (valor: T) => number,
-    calcular: () => Promise<T>,
-  ): Promise<Guardado<T>> {
-    const guardado = await this.leer<T>(clave);
-    if (guardado !== undefined) return { valor: guardado, hit: true };
-    let calculo = this.#enCurso.get(clave) as Promise<T> | undefined;
-    if (!calculo) {
-      calculo = calcular()
-        .then(async (valor) => {
-          await this.guardar(clave, valor, segundos(valor));
-          return valor;
+  async getOrCompute<T>(
+    key: string,
+    seconds: (value: T) => number,
+    compute: () => Promise<T>,
+  ): Promise<Cached<T>> {
+    const cached = await this.read<T>(key);
+    if (cached !== undefined) return { value: cached, hit: true };
+    let pending = this.#inFlight.get(key) as Promise<T> | undefined;
+    if (!pending) {
+      pending = compute()
+        .then(async (value) => {
+          await this.save(key, value, seconds(value));
+          return value;
         })
-        .finally(() => this.#enCurso.delete(clave));
-      this.#enCurso.set(clave, calculo);
+        .finally(() => this.#inFlight.delete(key));
+      this.#inFlight.set(key, pending);
     }
-    return { valor: await calculo, hit: false };
+    return { value: await pending, hit: false };
   }
 }

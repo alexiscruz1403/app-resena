@@ -1,0 +1,142 @@
+<div class="grid max-w-[68rem] gap-5 px-4 py-5 md:px-6 lg:px-9 lg:py-8">
+  <h1 class="title-1" tabindex="-1">Buscar</h1>
+
+  <form class="grid gap-4" role="search" (submit)="$event.preventDefault(); submit()">
+    <div class="grid gap-1.5">
+      <label class="font-semibold" for="q">Disco o artista</label>
+      <input
+        id="q"
+        type="search"
+        autocomplete="off"
+        enterkeyhint="search"
+        class="min-h-11 w-full rounded-base border border-border bg-surface px-3"
+        [attr.maxlength]="maxLength"
+        [value]="text()"
+        (input)="onInput('text', $event)"
+      />
+    </div>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Tipo">
+      @for (option of kinds; track option.kind) {
+      <button
+        type="button"
+        class="btn chip"
+        [attr.aria-pressed]="option.kind === query().kind"
+        (click)="submit(option.kind)"
+      >
+        {{ option.name }}
+      </button>
+      }
+    </div>
+    @if (query().kind !== 'artists') {
+    <div class="grid max-w-[24rem] gap-1.5">
+      <label class="font-semibold" for="artist">Solo de este artista</label>
+      <input
+        id="artist"
+        type="text"
+        autocomplete="off"
+        placeholder="Opcional"
+        class="min-h-11 w-full rounded-base border border-border bg-surface px-3 placeholder:text-ink-2"
+        [attr.maxlength]="maxLength"
+        [value]="artistText()"
+        (input)="onInput('artistText', $event)"
+      />
+    </div>
+    }
+  </form>
+
+  <p class="sr-only" role="status">{{ announcement() }}</p>
+
+  @if (spotifyDown()) {
+  <app-spotify-notice
+    detail="Buscamos solo entre los discos que ya están en la app. Puede faltar alguno."
+    [busy]="loading()"
+    (retry)="search()"
+  />
+  } @if (count() > 0) {
+  <section aria-labelledby="results">
+    <h2 id="results" class="sr-only">Resultados</h2>
+    @if (!spotifyDown()) {
+    <app-spotify-credit class="mb-3 text-ink-2" text="Resultados y portadas:" />
+    }
+    <ul class="border-t border-line">
+      @for (artist of artists(); track artist.id) {
+      <li class="border-b border-line py-3.5">
+        <a
+          class="row-link flex items-center gap-4 rounded-base"
+          [routerLink]="['/artist', artist.id]"
+        >
+          <app-cover class="w-20" kind="artist" [url]="artist.image" />
+          <span class="min-w-0 flex-1">
+            <b class="block text-[1.125rem] leading-tight font-semibold wrap-anywhere"
+              >{{ artist.name }}</b
+            >
+            <span class="block text-[0.875rem] text-ink-2">Artista</span>
+          </span>
+        </a>
+      </li>
+      } @for (group of groups(); track group.main.id) { @let release = group.main;
+      <li class="border-b border-line py-3.5">
+        <a
+          class="row-link flex items-center gap-4 rounded-base"
+          [routerLink]="['/release', release.id]"
+        >
+          <app-cover class="w-20" [url]="release.cover" />
+          <span class="min-w-0 flex-1">
+            <b class="block text-[1.125rem] leading-tight font-semibold wrap-anywhere"
+              >{{ release.title }}</b
+            >
+            <span class="block text-[0.875rem] text-ink-2 wrap-anywhere"
+              >{{ artistNames(release) }}</span
+            >
+            <span class="block text-[0.875rem] text-ink-2">{{ facts(release) }}</span>
+          </span>
+        </a>
+        @if (group.versions.length) {
+        <div class="mt-3 md:pl-24">
+          <p class="text-[0.875rem] font-semibold" [id]="'versions-' + release.id">
+            {{ group.versions.length }} versiones
+          </p>
+          <ul class="mt-1.5 flex flex-wrap gap-2" [attr.aria-labelledby]="'versions-' + release.id">
+            @for (version of group.versions; track version.id) {
+            <li>
+              <a
+                class="grid min-h-12 content-center rounded-base bg-surface-2 px-3 py-1.5"
+                [routerLink]="['/release', version.id]"
+              >
+                <b class="font-semibold wrap-anywhere">{{ version.title }}</b>
+                <span class="text-[0.8125rem]">{{ facts(version) }}</span>
+              </a>
+            </li>
+            }
+          </ul>
+        </div>
+        }
+      </li>
+      }
+    </ul>
+  </section>
+  } @if (loading()) {
+  <app-skeleton-rows [coverSize]="5" [count]="count() ? 2 : 5" />
+  } @else if (failed()) {
+  <app-load-error
+    heading="No pudimos buscar"
+    detail="Lo que escribiste sigue en el campo."
+    (retry)="search(last()?.nextOffset ?? 0)"
+  />
+  } @else if (last(); as page) { @if (page.nextOffset !== null) {
+  <button type="button" class="btn justify-self-start" (click)="search(page.nextOffset)">
+    Ver más
+  </button>
+  } @else if (count() === 0) {
+  <div class="grid justify-items-start gap-3">
+    <app-icon class="text-ink-2" name="search" [size]="32" />
+    <h2 class="title-2">Sin resultados</h2>
+    <p>Probá con otro nombre o con otro tipo.</p>
+    <button type="button" class="btn btn-primary" (click)="clear()">Empezar de nuevo</button>
+  </div>
+  } } @else {
+  <p class="max-w-[65ch] text-ink-2">
+    Escribí el nombre de un disco, un sencillo o un artista para ver sus versiones y canciones.
+  </p>
+  }
+</div>

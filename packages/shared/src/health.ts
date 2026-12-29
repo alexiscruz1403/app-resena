@@ -1,16 +1,16 @@
 import { z } from 'zod';
 
-const servicioSchema = z.enum(['ok', 'down']);
+const serviceStatusSchema = z.enum(['ok', 'down']);
 
 /** `degraded`: without Redis the app still works, only slower. `down`: there is no database. */
-export const saludSchema = z.object({
+export const healthSchema = z.object({
   status: z.enum(['ok', 'degraded', 'down']),
   /** Commit the image was built from. */
   version: z.string(),
   /** The catalog stays closed in production until there are accounts. */
   catalog: z.boolean(),
-  services: z.object({ database: servicioSchema, cache: servicioSchema }),
+  services: z.object({ database: serviceStatusSchema, cache: serviceStatusSchema }),
 });
 
-export type Salud = z.infer<typeof saludSchema>;
-export type EstadoServicio = z.infer<typeof servicioSchema>;
+export type Health = z.infer<typeof healthSchema>;
+export type ServiceStatus = z.infer<typeof serviceStatusSchema>;

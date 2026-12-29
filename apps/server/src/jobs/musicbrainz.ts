@@ -1,65 +1,65 @@
 import type { BaseLogger } from 'pino';
-import { setTimeout as esperar } from 'node:timers/promises';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const TIMEOUT_MS = 10_000;
 
-interface Opciones {
+interface Options {
   url: string;
   /** Name, version and a contact: without them MusicBrainz blocks the requests. */
   userAgent: string;
   log: Pick<BaseLogger, 'debug'>;
   /** One request per second and IP, with some margin. */
-  intervaloMs?: number;
-  esperasMs?: number[];
+  intervalMs?: number;
+  waitsMs?: number[];
 }
 
 /** Only the worker uses it, one request at a time. */
 export class MusicBrainz {
-  readonly #opciones: Opciones;
-  #proximo = 0;
-  #turno: Promise<unknown> = Promise.resolve();
+  readonly #options: Options;
+  #next = 0;
+  #turn: Promise<unknown> = Promise.resolve();
 
-  constructor(opciones: Opciones) {
-    this.#opciones = opciones;
+  constructor(options: Options) {
+    this.#options = options;
   }
 
   /** Null for a 404. Throws when it keeps failing, so the job is tried again later. */
-  pedir<T>(ruta: string, parametros: Record<string, string | number> = {}): Promise<T | null> {
-    const pedido = this.#turno.then(() => this.#conReintentos<T>(ruta, parametros));
-    this.#turno = pedido.catch(() => undefined);
-    return pedido;
+  get<T>(path: string, params: Record<string, string | number> = {}): Promise<T | null> {
+    const request = this.#turn.then(() => this.#withRetries<T>(path, params));
+    this.#turn = request.catch(() => undefined);
+    return request;
   }
 
-  async #conReintentos<T>(ruta: string, parametros: Record<string, string | number>) {
-    const { url: base, userAgent, log, intervaloMs = 1_100 } = this.#opciones;
+  async #withRetries<T>(path: string, params: Record<string, string | number>) {
+    const { url: base, userAgent, log, intervalMs = 1_100 } = this.#options;
     // It answers 503 often, even below the limit.
-    const esperas = this.#opciones.esperasMs ?? [2_000, 5_000, 12_000, 30_000];
-    const url = new URL(base + ruta);
+    const waits = this.#options.waitsMs ?? [2_000, 5_000, 12_000, 30_000];
+    const url = new URL(base + path);
     url.searchParams.set('fmt', 'json');
-    for (const [clave, valor] of Object.entries(parametros)) {
-      url.searchParams.set(clave, String(valor));
+    for (const [key, value] of Object.entries(params)) {
+      url.searchParams.set(key, String(value));
     }
-    for (let intento = 0; ; intento++) {
-      await esperar(Math.max(0, this.#proximo - Date.now()));
-      this.#proximo = Date.now() + intervaloMs;
-      let motivo: string;
+    for (let attempt = 0; ; attempt++) {
+      await sleep(Math.max(0, this.#next - Date.now()));
+      this.#next = Date.now() + intervalMs;
+      let reason: string;
       try {
-        const respuesta = await fetch(url, {
+        const response = await fetch(url, {
           headers: { 'user-agent': userAgent, accept: 'application/json' },
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
-        if (respuesta.ok) return (await respuesta.json()) as T;
-        await respuesta.body?.cancel();
+        if (response.ok) return (await response.json()) as T;
+        await response.body?.cancel();
         // 400: an identifier it does not accept. Asking again would not change it.
-        if (respuesta.status === 404 || respuesta.status === 400) return null;
-        motivo = `status ${respuesta.status}`;
+        if (response.status === 404 || response.status === 400) return null;
+        reason = `status ${response.status}`;
       } catch (error) {
-        motivo = error instanceof Error ? error.name : 'unknown';
+        reason = error instanceof Error ? error.name : 'unknown';
       }
-      const espera = esperas[intento];
-      if (espera === undefined) throw new Error(`MusicBrainz is not answering: ${motivo}`);
-      log.debug({ motivo, espera }, 'musicbrainz failed, waiting');
-      await esperar(espera);
+      const wait = waits[attempt];
+      if (wait === undefined) throw new Error(`MusicBrainz is not answering: ${reason}`);
+      log.debug({ reason, wait }, 'musicbrainz failed, waiting');
+      await sleep(wait);
     }
   }
 }
