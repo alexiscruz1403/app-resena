@@ -12,6 +12,8 @@
     "dev": "pnpm run --parallel \"/^dev:/\"",
     "dev:api": "node --watch --import tsx --env-file-if-exists=.env src/api.ts",
     "dev:worker": "node --watch --import tsx --env-file-if-exists=.env src/worker.ts",
+    "dev:emails": "node ../../e2e/fakes/resend.ts 4103",
+    "invite-admin": "node --import tsx --env-file-if-exists=.env src/cli/invite-admin.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
@@ -20,6 +22,7 @@
   "dependencies": {
     "@fastify/swagger": "9.10.0",
     "@vynlist/shared": "workspace:*",
+    "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.10",
     "fastify-plugin": "6.0.1",
@@ -29,6 +32,7 @@
     "pg": "8.23.1",
     "pg-boss": "12.43.0",
     "pino": "10.4.0",
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   },
   "devDependencies": {
