@@ -1,9 +1,11 @@
 import { HttpClient, httpResource } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, computed, DestroyRef, effect, inject, input, untracked } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import type { Artist as ArtistData, Discography, ReleaseKind } from '@vynlist/shared';
+import type { Artist as ArtistData, Discography, OwnArtist, ReleaseKind } from '@vynlist/shared';
 import { KeptLists } from '../../../core/kept-lists';
+import { Reviews, type Target } from '../../../core/reviews';
 import { LoadMore } from '../../../shared/load-more';
 import { SpotifyNotice, LoadError, NotFound } from '../../../shared/notices';
 import { Paged } from '../../../shared/paged';
@@ -11,7 +13,10 @@ import { SkeletonDetail, SkeletonRows } from '../../../shared/skeleton';
 import { Icon } from '../../../shared/icon';
 import { SpotifyCredit, Player } from '../../../shared/spotify';
 import { Cover } from '../../../shared/cover';
-import { facts } from '../../../shared/text';
+import { facts, pluralize } from '../../../shared/text';
+import { MyScore } from '../../reviews/my-score';
+import { RatingCard } from '../../reviews/rating-card';
+import { OwnError } from '../../reviews/own-error';
 
 const FILTERS: { kind: ReleaseKind | undefined; name: string }[] = [
   { kind: undefined, name: 'Todos' },
@@ -28,6 +33,9 @@ const FILTERS: { kind: ReleaseKind | undefined; name: string }[] = [
     SpotifyCredit,
     LoadError,
     LoadMore,
+    MyScore,
+    OwnError,
+    RatingCard,
     SkeletonDetail,
     SkeletonRows,
     Icon,
@@ -55,6 +63,21 @@ export class Artist {
   protected readonly data = computed(
     () => this.#keptArtist() ?? (this.artist.hasValue() ? this.artist.value() : undefined),
   );
+  /** Apart from the details, which are the same for everybody. */
+  protected readonly own = httpResource<OwnArtist>(
+    () => `/api/reviews/artist/${encodeURIComponent(this.id())}`,
+  );
+  /** Undefined while it loads or when it fails. */
+  protected readonly mine = computed(() => (this.own.hasValue() ? this.own.value() : undefined));
+  protected readonly target = computed<Target>(() => ({
+    kind: 'artist',
+    id: this.id(),
+    name: this.data()?.name ?? '',
+  }));
+  protected readonly songs = computed(() => {
+    const count = this.mine()?.songs.count;
+    return count ? `Promedio de tus ${pluralize(count, 'canción', 'canciones')}` : 'Sin puntuar';
+  });
   protected readonly chosen = computed(
     () => FILTERS.find((filter) => filter.kind === this.kind())?.kind,
   );
@@ -93,6 +116,13 @@ export class Artist {
   readonly #router = inject(Router);
 
   constructor() {
+    inject(Reviews)
+      .saved.pipe(takeUntilDestroyed())
+      .subscribe(({ target, result }) => {
+        if (target.kind === 'artist' && target.id === this.id() && result.artist) {
+          this.own.set(result.artist);
+        }
+      });
     const title = inject(Title);
     // The resource is already empty when the page is destroyed.
     let artist: ArtistData | undefined;

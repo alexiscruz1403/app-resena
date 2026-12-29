@@ -1,12 +1,9 @@
 import { Location } from '@angular/common';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
+import { Router } from '@angular/router';
 import type { SearchResponse, Release, Discography, ReleaseSummary } from '@vynlist/shared';
-import { routes } from '../../app.routes';
-import { me } from '../../core/me.fixture';
+import { openPage, stubScreen } from '../page.fixture';
 
 const summary = (id: string, title: string): ReleaseSummary => ({
   id,
@@ -51,6 +48,7 @@ class FakeObserver {
 beforeEach(() => {
   observers.clear();
   vi.stubGlobal('IntersectionObserver', FakeObserver);
+  stubScreen(false);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -62,49 +60,6 @@ async function reachEnd() {
       null as unknown as IntersectionObserver,
     );
   }
-}
-
-async function openPage(path: string, catalog = true) {
-  TestBed.configureTestingModule({
-    providers: [
-      provideHttpClient(),
-      provideHttpClientTesting(),
-      provideRouter(routes, withComponentInputBinding()),
-    ],
-  });
-  const http = TestBed.inject(HttpTestingController);
-  const harness = await RouterTestingHarness.create();
-  const navigation = harness.navigateByUrl(path);
-  await vi.waitFor(() => {
-    TestBed.tick();
-    for (const session of http.match('/api/auth/session')) session.flush({ me });
-    http.expectOne('/api/health').flush({
-      status: 'ok',
-      version: 'x',
-      catalog,
-      services: { database: 'ok', cache: 'ok' },
-    });
-  });
-  await navigation;
-  const element = harness.fixture.nativeElement as HTMLElement;
-  const respond = async (url: string, body: unknown, status = 200) => {
-    await vi.waitFor(() => {
-      harness.detectChanges();
-      http
-        .expectOne((request) => request.urlWithParams === url)
-        .flush(body as object, { status, statusText: 'x' });
-    });
-    // Not whenStable(): another request can still be waiting.
-    await new Promise((resolve) => setTimeout(resolve));
-    harness.detectChanges();
-  };
-  const press = async (text: string) => {
-    [...element.querySelectorAll('button')]
-      .find((button) => button.textContent?.includes(text))!
-      .click();
-    harness.detectChanges();
-  };
-  return { element, respond, press, harness };
 }
 
 describe('record page', () => {
@@ -273,14 +228,18 @@ describe('artist page', () => {
     await respond(page1, list(1));
     await reachEnd();
     await respond(page2, list(2));
+    await respond('/api/reviews/artist/costa', {}, 503);
     element.querySelector<HTMLAnchorElement>('a[href="/release/d2"]')!.click();
     await respond('/api/resources/release/d2', release);
+    await respond('/api/reviews/release/d2', {}, 503);
     TestBed.inject(Location).back();
     await vi.waitFor(() => {
       harness.detectChanges();
       expect(has(element, 'd2')).toBe(true);
     });
     expect(has(element, 'd1')).toBe(true);
+    // The own score is the only thing that can have changed.
+    await respond('/api/reviews/artist/costa', {}, 503);
     TestBed.inject(HttpTestingController).verify();
   });
 });

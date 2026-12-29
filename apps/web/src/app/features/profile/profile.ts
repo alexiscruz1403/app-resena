@@ -47,12 +47,14 @@ import { SkeletonDetail } from '../../shared/skeleton';
           <p class="max-w-[55ch]">{{ p.name }} eligió no mostrar el resto de su perfil.</p>
         } @else {
           <app-icon class="text-ink-2" name="disc" [size]="32" />
-          <h2 class="title-2">Todavía no hay reseñas</h2>
+          <h2 class="title-2">
+            {{ p.isMe ? 'Tus reseñas, en camino' : 'Todavía no hay reseñas' }}
+          </h2>
           <p class="max-w-[55ch]">
             {{
               p.isMe
-                ? 'Estamos preparando los puntajes y las reseñas. Las tuyas van a aparecer acá.'
-                : 'Cuando ' + p.name + ' puntúe música, vas a verlo acá.'
+                ? 'Tus puntajes están en cada disco. Pronto vas a ver tus reseñas también acá.'
+                : 'Pronto vas a ver acá lo que puntúa ' + p.name + '.'
             }}
           </p>
         }
