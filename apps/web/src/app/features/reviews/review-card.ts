@@ -5,13 +5,14 @@ import { Avatar } from '../../shared/avatar';
 import { Cover } from '../../shared/cover';
 import { ResourceFacts } from '../../shared/resource-facts';
 import { KIND_NAME, pluralize } from '../../shared/text';
+import { ReviewSongs } from './review-songs';
 
 const DATE = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
 
 /** Everything a review shows (RES-5). What is not known does not appear. */
 @Component({
   selector: 'app-review-card',
-  imports: [Avatar, Cover, ResourceFacts, RouterLink],
+  imports: [Avatar, Cover, ResourceFacts, ReviewSongs, RouterLink],
   template: `@let r = review();
     <article class="grid gap-4">
       <a
@@ -71,6 +72,9 @@ const DATE = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
       }
       @if (r.body) {
         <p class="max-w-[65ch] whitespace-pre-line wrap-anywhere">{{ r.body }}</p>
+      }
+      @if (r.songs && r.songs.length > 1) {
+        <app-review-songs [songs]="r.songs" />
       }
     </article>`,
 })

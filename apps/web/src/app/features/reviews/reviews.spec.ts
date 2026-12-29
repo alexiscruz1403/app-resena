@@ -331,6 +331,7 @@ describe('review page', () => {
     version: 2,
     createdAt: '2026-03-04T12:00:00.000Z',
     tracks: null,
+    songs: null,
     author: { username: 'ana', name: 'Ana', photo: null },
     isMine: true,
     resource: {
@@ -371,6 +372,34 @@ describe('review page', () => {
     expect(element.textContent).toContain('Puntuó 6 de 12 canciones, puntaje parcial');
     expect(element.textContent).not.toContain('Borrar');
     expect(element.textContent).not.toContain('Editar');
+  });
+
+  it('shows the songs of a record', async () => {
+    const song = { disc: 1, position: 1, title: 'Orilla', score: 8.5, body: 'Abre bien' };
+    const ofRelease: Review = {
+      ...review,
+      kind: 'release',
+      tracks: { rated: 1, total: 2 },
+      songs: [song, { disc: 1, position: 2, title: null, score: null, body: null }],
+    };
+    const { element } = await open(ofRelease);
+    expect(element.querySelector('details')!.open).toBe(false);
+    const rows = [...element.querySelectorAll('details li')].map((row) => row.textContent);
+    expect(rows).toHaveLength(2);
+    for (const text of ['Orilla', '8.5', 'Abre bien']) expect(rows[0]).toContain(text);
+    expect(rows[1]).toContain('Canción 2');
+    expect(rows[1]).toContain('Sin puntuar');
+  });
+
+  it('does not repeat the only song of a single', async () => {
+    const song = { disc: 1, position: 1, title: 'Orilla', score: 8, body: null };
+    const { element } = await open({
+      ...review,
+      kind: 'release',
+      tracks: { rated: 1, total: 1 },
+      songs: [song],
+    });
+    expect(element.querySelector('details')).toBeNull();
   });
 
   it('does not say why one is not available', async () => {

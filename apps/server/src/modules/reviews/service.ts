@@ -6,8 +6,10 @@ import type {
   OwnSong,
   Review,
   ReviewKind,
+  ReviewSong,
   SavedReview,
   SaveReviewData,
+  Track,
 } from '@vynlist/shared';
 import { average } from '@vynlist/shared';
 import { and, eq, isNull, type SQL, sql } from 'drizzle-orm';
@@ -391,6 +393,7 @@ export class Reviews {
       );
     if (!found) return null;
     const { row } = found;
+    const { resource, tracks } = await this.#resource(row);
     const kind = row.recordingId ? 'recording' : row.releaseGroupId ? 'release' : 'artist';
     return {
       id: row.id,
@@ -400,9 +403,10 @@ export class Reviews {
       version: row.version,
       createdAt: row.createdAt.toISOString(),
       tracks: row.releaseGroupId ? await this.#progress(row.releaseGroupId, row.tracksRated) : null,
+      songs: row.releaseGroupId ? await this.#songs(row.userId, resource.id, tracks) : null,
       author: { username: found.username, name: found.name, photo: photoUrl(found.image) },
       isMine: row.userId === viewerId,
-      resource: await this.#resource(row),
+      resource,
     };
   }
 
@@ -413,11 +417,24 @@ export class Reviews {
     return { rated: rated ?? 0, total: rows[0]!.total };
   }
 
-  async #resource(row: Row): Promise<Review['resource']> {
+  /** What the author has in the songs of a record, with the titles its page shows. */
+  async #songs(authorId: string, releaseId: string, tracks: Track[]): Promise<ReviewSong[]> {
+    const { songs } = await this.release(authorId, releaseId);
+    return songs.map(({ disc, position, score, body }) => ({
+      disc,
+      position,
+      title: tracks.find((t) => t.disc === disc && t.position === position)?.title ?? null,
+      score,
+      body,
+    }));
+  }
+
+  /** With the songs of its record, when they are known. */
+  async #resource(row: Row): Promise<{ resource: Review['resource']; tracks: Track[] }> {
     if (row.artistId) {
       const id = await this.#publicId('artist', row.artistId);
       const data = await available(this.#catalog.artist(id));
-      return {
+      const resource = {
         id,
         title: data?.name ?? null,
         artists: [],
@@ -427,6 +444,7 @@ export class Reviews {
         cover: data?.image ?? null,
         fromSpotify: data?.spotify === 'ok',
       };
+      return { resource, tracks: [] };
     }
     const song = row.recordingId
       ? await this.#song(row.recordingId, row.viaReleaseGroupId)
@@ -436,7 +454,7 @@ export class Reviews {
     const data = publicRelease ? await available(this.#catalog.release(publicRelease)) : null;
     const track =
       song && data?.tracks.find((t) => t.disc === song.disc && t.position === song.position);
-    return {
+    const resource = {
       id: song ? await this.#publicId('recording', row.recordingId!) : publicRelease!,
       title: song ? (song.title ?? track?.title ?? null) : (data?.title ?? null),
       artists: song?.artists.length
@@ -450,6 +468,7 @@ export class Reviews {
       cover: data?.cover ?? null,
       fromSpotify: data?.spotify === 'ok',
     };
+    return { resource, tracks: data?.tracks ?? [] };
   }
 
   /** In the record it was rated from or, if it has none, in any that has it. */

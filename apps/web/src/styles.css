@@ -293,6 +293,16 @@
     background: var(--color-surface-2);
     font-weight: 600;
   }
+  .songs summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  .songs summary::-webkit-details-marker {
+    display: none;
+  }
+  .songs[open] summary app-icon {
+    transform: rotate(180deg);
+  }
   .text-area {
     display: block;
     max-height: 60dvh;
