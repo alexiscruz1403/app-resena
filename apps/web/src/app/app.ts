@@ -1,21 +1,29 @@
-import { Component, type ElementRef, inject, viewChild } from '@angular/core';
+import { Component, computed, type ElementRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, pairwise } from 'rxjs';
 import { AppState } from './core/app-state';
+import { Session } from './core/session';
 import { Icon, type IconName } from './shared/icon';
+import { ToastRegion } from './shared/toasts';
 
 @Component({
   selector: 'app-root',
-  imports: [Icon, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Icon, RouterLink, RouterLinkActive, RouterOutlet, ToastRegion],
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly appState = inject(AppState);
-  protected readonly sections: { path: string; name: string; icon: IconName }[] = [
+  readonly #appState = inject(AppState);
+  readonly #me = inject(Session).me;
+  /** Without a session there is nowhere to go. */
+  protected readonly framed = computed(() => !!this.#me()?.termsAccepted);
+  protected readonly sections = computed((): { path: string; name: string; icon: IconName }[] => [
     { path: '/', name: 'Inicio', icon: 'home' },
-    { path: '/search', name: 'Buscar', icon: 'search' },
-  ];
+    ...(this.#appState.catalog()
+      ? [{ path: '/search', name: 'Buscar', icon: 'search' as const }]
+      : []),
+    { path: `/profile/${this.#me()?.username}`, name: 'Perfil', icon: 'profile' },
+  ]);
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
 
   constructor() {

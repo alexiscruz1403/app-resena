@@ -9,7 +9,7 @@ import { filter, map, take } from 'rxjs';
 export class AppState {
   readonly health = httpResource<Health>(() => '/api/health');
 
-  /** The catalog is closed in production until there are accounts. */
+  /** Each environment opens the catalog on purpose. */
   readonly catalog = computed(() => this.health.hasValue() && this.health.value().catalog);
 }
 

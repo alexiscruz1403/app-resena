@@ -1,16 +1,24 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, httpResource } from '@angular/common/http';
 import {
   Component,
   computed,
   DestroyRef,
   effect,
+  type ElementRef,
   inject,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { groupVersions, type SearchResponse, type SearchKind } from '@vynlist/shared';
+import {
+  groupVersions,
+  type RecentSearch,
+  type RecentSearches,
+  type SearchKind,
+  type SearchResponse,
+} from '@vynlist/shared';
 import type { Subscription } from 'rxjs';
 import { SpotifyNotice, LoadError } from '../../../shared/notices';
 import { SkeletonRows } from '../../../shared/skeleton';
@@ -74,6 +82,13 @@ export class Search {
     return n === 0 ? 'Sin resultados' : n === 1 ? '1 resultado' : `${n} resultados`;
   });
 
+  protected readonly recent = httpResource<RecentSearches>(() => '/api/searches');
+  /** Only before writing. Not being able to load them is not a problem to show. */
+  protected readonly recentShown = computed(() =>
+    this.text() || this.query().q || !this.recent.hasValue() ? [] : this.recent.value().searches,
+  );
+  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
+
   readonly #http = inject(HttpClient);
   readonly #router = inject(Router);
   #request: Subscription | undefined;
@@ -118,6 +133,37 @@ export class Search {
       // A letter more is not a new page in the history.
       replaceUrl: true,
     });
+  }
+
+  /** Not each letter: when the person presses Enter or opens a result. */
+  protected remember(): void {
+    const q = this.text().trim();
+    if (!q) return;
+    this.#http
+      .post('/api/searches', { q, kind: this.query().kind, artist: this.artistText().trim() })
+      .subscribe({ next: () => this.recent.reload(), error: () => undefined });
+  }
+
+  protected repeat({ q, kind, artist }: RecentSearch): void {
+    this.text.set(q);
+    this.artistText.set(artist);
+    this.submit(kind);
+    this.field().nativeElement.focus();
+  }
+
+  /** One, or all of them. */
+  protected forget(search?: RecentSearch): void {
+    const all = this.recent.value()?.searches ?? [];
+    this.recent.set({ searches: search ? all.filter(({ id }) => id !== search.id) : [] });
+    this.#http
+      .delete(search ? `/api/searches/${search.id}` : '/api/searches')
+      .subscribe({ error: () => this.recent.reload() });
+    this.field().nativeElement.focus();
+  }
+
+  protected detail({ kind, artist }: RecentSearch): string {
+    const name = kind === 'all' ? '' : KINDS.find((option) => option.kind === kind)?.name;
+    return [name, artist && `de ${artist}`].filter(Boolean).join(', ');
   }
 
   protected clear(): void {

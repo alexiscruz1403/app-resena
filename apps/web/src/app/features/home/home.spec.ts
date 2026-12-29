@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { me } from '../../core/me.fixture';
 import { Home } from './home';
 
 describe('Home', () => {
@@ -27,6 +28,7 @@ describe('Home', () => {
   ])('explains the state %s', async (status, text) => {
     const { fixture, element, http } = setup();
     expect(element.textContent).toContain('Comprobando');
+    http.expectOne('/api/auth/session').flush({ me: null });
     http.expectOne('/api/health').flush(health(status));
     await fixture.whenStable();
     expect(element.querySelector('[role=status]')?.textContent).toBe(text);
@@ -35,6 +37,7 @@ describe('Home', () => {
 
   it('lets the person retry when the service is down', async () => {
     const { fixture, element, http } = setup();
+    http.expectOne('/api/auth/session').flush({ me: null });
     http
       .expectOne('/api/health')
       .flush(health('down'), { status: 503, statusText: 'Service Unavailable' });
@@ -43,6 +46,7 @@ describe('Home', () => {
 
     element.querySelector('button')?.click();
     fixture.detectChanges();
+    http.expectOne('/api/auth/session').flush({ me: null });
     http.expectOne('/api/health').flush(health('ok'));
     await fixture.whenStable();
     expect(element.textContent).toContain('El servicio funciona.');
@@ -53,8 +57,18 @@ describe('Home', () => {
     [false, 0],
   ])('offers the search only with the catalog open: %s', async (open, links) => {
     const { fixture, element, http } = setup();
+    http.expectOne('/api/auth/session').flush({ me });
     http.expectOne('/api/health').flush(health('ok', open));
     await fixture.whenStable();
     expect(element.querySelectorAll('a[href="/search"]')).toHaveLength(links);
+  });
+
+  it('only offers to sign in to a visitor', async () => {
+    const { fixture, element, http } = setup();
+    http.expectOne('/api/auth/session').flush({ me: null });
+    http.expectOne('/api/health').flush(health('ok', true));
+    await fixture.whenStable();
+    expect(element.querySelector('a[href="/login"]')).not.toBeNull();
+    expect(element.querySelector('a[href="/search"]')).toBeNull();
   });
 });

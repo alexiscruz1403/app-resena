@@ -53,9 +53,10 @@ export class LoadError {
   template: `<div class="grid justify-items-start gap-4">
     <h1 class="title-1">{{ heading() }}</h1>
     <p>Puede que el enlace esté mal o que ya no exista.</p>
-    <a class="btn btn-primary" routerLink="/search">Ir a buscar</a>
+    <a class="btn btn-primary" [routerLink]="link().path">{{ link().text }}</a>
   </div>`,
 })
 export class NotFound {
   readonly heading = input.required<string>();
+  readonly link = input({ path: '/search', text: 'Ir a buscar' });
 }
