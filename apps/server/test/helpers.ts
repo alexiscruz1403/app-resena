@@ -12,7 +12,9 @@ export const testEnv = (overrides: Record<string, string> = {}) =>
   loadEnv({
     DATABASE_URL: databaseUrl,
     REDIS_URL: redisUrl,
-    LOG_LEVEL: 'silent',
+    LOG_LEVEL: process.env['TEST_LOG'] ?? 'silent',
     APP_VERSION: 'test-version',
+    PUBLIC_URL: 'http://localhost:4203',
+    BETTER_AUTH_SECRET: 'only-for-the-tests-0123456789abcdef',
     ...overrides,
   });

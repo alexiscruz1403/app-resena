@@ -7,6 +7,7 @@ import {
   ilike,
   inArray,
   isNotNull,
+  isNull,
   ne,
   or,
   type SQL,
@@ -30,8 +31,19 @@ const PER_PAGE = 10;
 const refOf = (kind: 'release_group' | 'artist') =>
   and(eq(externalRef.provider, 'spotify'), eq(externalRef.kind, kind));
 
+const releaseRef = and(refOf('release_group'), eq(externalRef.releaseGroupId, releaseGroup.id));
+const artistRef = and(refOf('artist'), eq(externalRef.artistId, artist.id));
+/** With the joins above: nobody but us has it. */
+const isManual = isNull(externalRef.externalId);
+/** The id in the address of its page. */
+const releasePublicId = sql<string>`coalesce(${externalRef.externalId}, ${releaseGroup.id}::text)`;
+const artistPublicId = sql<string>`coalesce(${externalRef.externalId}, ${artist.id}::text)`;
+
+/** Only what an administrator added by hand uses its own id. */
+export const isOwnId = (id: string) => id.includes('-');
+
 /** `%` and `_` are letters here, not wildcards. */
-const contains = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+export const contains = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
 /** What PostgreSQL knows of the catalog: it comes from MusicBrainz, and it is ours to keep. */
 export class OwnCatalog {
@@ -52,13 +64,36 @@ export class OwnCatalog {
     return new Map(rows.map(({ id, ...data }) => [id, data]));
   }
 
+  #releaseIds(id: string) {
+    return this.#db
+      .select({ id: releaseGroup.id })
+      .from(releaseGroup)
+      .leftJoin(externalRef, releaseRef)
+      .where(
+        isOwnId(id)
+          ? and(eq(releaseGroup.id, id), isNull(externalRef.externalId))
+          : eq(externalRef.externalId, id),
+      );
+  }
+
+  #artistIds(id: string) {
+    return this.#db
+      .select({ id: artist.id })
+      .from(artist)
+      .leftJoin(externalRef, artistRef)
+      .where(
+        isOwnId(id)
+          ? and(eq(artist.id, id), isNull(externalRef.externalId))
+          : eq(externalRef.externalId, id),
+      );
+  }
+
   async releaseGenres(id: string): Promise<string[]> {
     const rows = await this.#db
       .select({ name: genre.name })
-      .from(externalRef)
-      .innerJoin(resourceGenre, eq(resourceGenre.releaseGroupId, externalRef.releaseGroupId))
+      .from(resourceGenre)
       .innerJoin(genre, eq(genre.id, resourceGenre.genreId))
-      .where(and(refOf('release_group'), eq(externalRef.externalId, id)))
+      .where(inArray(resourceGenre.releaseGroupId, this.#releaseIds(id)))
       .orderBy(asc(resourceGenre.position));
     return rows.map((row) => row.name);
   }
@@ -66,16 +101,15 @@ export class OwnCatalog {
   async artistGenres(id: string): Promise<string[]> {
     const rows = await this.#db
       .select({ name: genre.name })
-      .from(externalRef)
-      .innerJoin(resourceGenre, eq(resourceGenre.artistId, externalRef.artistId))
+      .from(resourceGenre)
       .innerJoin(genre, eq(genre.id, resourceGenre.genreId))
-      .where(and(refOf('artist'), eq(externalRef.externalId, id)))
+      .where(inArray(resourceGenre.artistId, this.#artistIds(id)))
       .orderBy(asc(resourceGenre.position));
     return rows.map((row) => row.name);
   }
 
   async release(id: string) {
-    const [summary] = await this.#summaries(eq(externalRef.externalId, id), 1, 0);
+    const [summary] = await this.#summaries(inArray(releaseGroup.id, this.#releaseIds(id)), 1, 0);
     if (!summary) return null;
     const tracks: Track[] = await this.#db
       .select({
@@ -85,10 +119,9 @@ export class OwnCatalog {
         title: sql<string | null>`nullif(${recording.title}, '')`,
         durationMs: recording.durationMs,
       })
-      .from(externalRef)
-      .innerJoin(track, eq(track.releaseGroupId, externalRef.releaseGroupId))
+      .from(track)
       .innerJoin(recording, eq(recording.id, track.recordingId))
-      .where(and(refOf('release_group'), eq(externalRef.externalId, id)))
+      .where(inArray(track.releaseGroupId, this.#releaseIds(id)))
       .orderBy(asc(track.disc), asc(track.position));
     return { ...summary, tracks };
   }
@@ -96,31 +129,31 @@ export class OwnCatalog {
   async artist(id: string): Promise<ArtistSummary | null> {
     const [row] = await this.#db
       .select({ name: artist.name })
-      .from(externalRef)
-      .innerJoin(artist, eq(artist.id, externalRef.artistId))
-      .where(and(refOf('artist'), eq(externalRef.externalId, id), isNotNull(artist.name)));
+      .from(artist)
+      .where(and(inArray(artist.id, this.#artistIds(id)), isNotNull(artist.name)));
     return row?.name ? { id, name: row.name, image: null } : null;
   }
 
-  async releasesOf(artistId: string): Promise<ArtistRelease[]> {
+  /** `onlyManual`: the ones Spotify does not have. */
+  async releasesOf(artistId: string, onlyManual = false): Promise<ArtistRelease[]> {
     const byArtist = this.#db
       .select({ id: artistCredit.releaseGroupId })
       .from(artistCredit)
-      .where(
-        inArray(
-          artistCredit.artistId,
-          this.#db
-            .select({ id: externalRef.artistId })
-            .from(externalRef)
-            .where(and(refOf('artist'), eq(externalRef.externalId, artistId))),
-        ),
-      );
-    return this.#summaries(inArray(releaseGroup.id, byArtist), 1000, 0);
+      .where(inArray(artistCredit.artistId, this.#artistIds(artistId)));
+    return this.#summaries(
+      and(inArray(releaseGroup.id, byArtist), onlyManual ? isManual : undefined),
+      1000,
+      0,
+    );
   }
 
-  async search({ q, kind, artist: artistFilter, offset }: SearchQuery): Promise<SearchResult> {
+  async search(
+    { q, kind, artist: artistFilter, offset }: SearchQuery,
+    onlyManual = false,
+  ): Promise<SearchResult> {
     const conditions: (SQL | undefined)[] = [
       or(ilike(releaseGroup.title, contains(q)), this.#creditedTo(q)),
+      onlyManual ? isManual : undefined,
     ];
     if (artistFilter) conditions.push(this.#creditedTo(artistFilter));
     if (kind === 'singles') conditions.push(eq(releaseGroup.kind, 'single'));
@@ -130,11 +163,11 @@ export class OwnCatalog {
       kind === 'artists' ? [] : this.#summaries(and(...conditions), PER_PAGE + 1, offset),
       kind === 'artists' || (kind === 'all' && offset === 0 && !artistFilter)
         ? this.#db
-            .select({ id: externalRef.externalId, name: sql<string>`${artist.name}` })
+            .select({ id: artistPublicId, name: sql<string>`${artist.name}` })
             .from(artist)
-            .innerJoin(externalRef, and(refOf('artist'), eq(externalRef.artistId, artist.id)))
-            .where(ilike(artist.name, contains(q)))
-            .orderBy(asc(artist.name), asc(externalRef.externalId))
+            .leftJoin(externalRef, artistRef)
+            .where(and(ilike(artist.name, contains(q)), onlyManual ? isManual : undefined))
+            .orderBy(asc(artist.name), asc(artistPublicId))
             .limit(PER_PAGE + 1)
             .offset(kind === 'artists' ? offset : 0)
         : [],
@@ -167,19 +200,16 @@ export class OwnCatalog {
     const rows = await this.#db
       .select({
         internalId: releaseGroup.id,
-        id: externalRef.externalId,
+        id: releasePublicId,
         title: sql<string>`${releaseGroup.title}`,
         kind: releaseGroup.kind,
         year: releaseGroup.year,
         trackCount: releaseGroup.trackCount,
       })
       .from(releaseGroup)
-      .innerJoin(
-        externalRef,
-        and(refOf('release_group'), eq(externalRef.releaseGroupId, releaseGroup.id)),
-      )
+      .leftJoin(externalRef, releaseRef)
       .where(and(isNotNull(releaseGroup.title), condition))
-      .orderBy(asc(releaseGroup.title), asc(externalRef.externalId))
+      .orderBy(asc(releaseGroup.title), asc(releasePublicId))
       .limit(limit)
       .offset(offset);
     if (rows.length === 0) return [];
@@ -188,10 +218,10 @@ export class OwnCatalog {
       .select({
         internalId: artistCredit.releaseGroupId,
         // An artist can have more than one Spotify id: any of them opens the page.
-        id: sql<string | null>`(
+        id: sql<string>`coalesce((
           SELECT min(${externalRef.externalId}) FROM ${externalRef}
           WHERE ${externalRef.artistId} = ${artist.id} AND ${externalRef.provider} = 'spotify'
-        )`,
+        ), ${artist.id}::text)`,
         name: sql<string>`coalesce(${artist.name}, '')`,
       })
       .from(artistCredit)

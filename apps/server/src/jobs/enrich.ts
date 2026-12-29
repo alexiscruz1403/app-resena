@@ -14,11 +14,11 @@ import {
 } from '../db/schema.js';
 import type { Cache } from '../lib/cache.js';
 import type { KnownRelease } from '../modules/catalog/discography.js';
+import { mergeRecordings, type Tx } from '../modules/catalog/recordings.js';
 import { musicBrainzKeys, MUSICBRAINZ_TTL } from '../modules/catalog/service.js';
 import type { MusicBrainz } from './musicbrainz.js';
 import type { EnrichJob } from './queue.js';
 
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 type ReleaseJob = Extract<EnrichJob, { kind: 'release' }>;
 
 const MAX_GENRES = 3;
@@ -244,11 +244,8 @@ export class Enricher {
 
     // Two rows are the same recording only if neither says it is another one in MusicBrainz.
     if (byMbid && byIsrc && byMbid.id !== byIsrc.id && byIsrc.mbid === null) {
-      await this.#merge(tx, byIsrc.id, byMbid.id);
+      await mergeRecordings(tx, byIsrc.id, byMbid.id);
       if (byRef?.id === byIsrc.id) byRef.id = byMbid.id;
-      if (byMbid.isrc === null) {
-        await tx.update(recording).set({ isrc: jobTrack.isrc }).where(eq(recording.id, byMbid.id));
-      }
     }
 
     let id = byMbid?.id ?? byIsrc?.id ?? byRef?.id;
@@ -292,13 +289,6 @@ export class Enricher {
       .values({ provider: 'spotify', kind: 'recording', externalId: jobTrack.id, recordingId: id })
       .onConflictDoNothing();
     return id;
-  }
-
-  async #merge(tx: Tx, from: string, to: string): Promise<void> {
-    await tx.update(track).set({ recordingId: to }).where(eq(track.recordingId, from));
-    await tx.update(externalRef).set({ recordingId: to }).where(eq(externalRef.recordingId, from));
-    // Its credits go with it: the other row has its own.
-    await tx.delete(recording).where(eq(recording.id, from));
   }
 
   async #credits(

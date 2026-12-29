@@ -12,7 +12,7 @@ import type { BaseLogger } from 'pino';
 import type { Queue } from '../../jobs/queue.js';
 import type { Cache } from '../../lib/cache.js';
 import { correct, type KnownRelease, paginate } from './discography.js';
-import type { OwnCatalog } from './own-catalog.js';
+import { isOwnId, type OwnCatalog } from './own-catalog.js';
 import { ProviderDown, type CatalogProvider } from './providers/provider.js';
 
 const MINUTE = 60;
@@ -73,14 +73,28 @@ export class Catalog {
       return { data: { spotify: 'down', ...(await this.#own.search(query)) }, hit: false };
     }
     const { value, hit } = external;
+    // What Spotify does not have goes first, only once.
+    const [releases, manual] = await Promise.all([
+      this.#withKnownData(value.releases),
+      query.offset === 0 ? this.#own.search(query, true) : undefined,
+    ]);
     return {
-      data: { spotify: 'ok', ...value, releases: await this.#withKnownData(value.releases) },
+      data: {
+        spotify: 'ok',
+        ...value,
+        artists: [...(manual?.artists ?? []), ...value.artists],
+        releases: [...(manual?.releases ?? []), ...releases],
+      },
       hit,
     };
   }
 
   /** Null when it does not exist. Throws ProviderDown when there is nothing to show. */
   async release(id: string): Promise<CatalogResult<Release> | null> {
+    if (isOwnId(id)) {
+      const [own, genres] = await Promise.all([this.#own.release(id), this.#own.releaseGenres(id)]);
+      return own && { data: { ...own, spotify: 'none', genres, player: null }, hit: false };
+    }
     const external = await this.#attempt(() =>
       this.#cache.getOrCompute(
         keys.resource('release', id),
@@ -122,6 +136,10 @@ export class Catalog {
   }
 
   async artist(id: string): Promise<CatalogResult<Artist> | null> {
+    if (isOwnId(id)) {
+      const [own, genres] = await Promise.all([this.#own.artist(id), this.#own.artistGenres(id)]);
+      return own && { data: { ...own, spotify: 'none', genres, player: null }, hit: false };
+    }
     const external = await this.#attempt(() =>
       this.#cache.getOrCompute(
         keys.resource('artist', id),
@@ -152,6 +170,14 @@ export class Catalog {
     kind: ReleaseKind | undefined,
     page: number,
   ): Promise<CatalogResult<Discography> | null> {
+    if (isOwnId(id)) {
+      if (!(await this.#own.artist(id))) return null;
+      const releases = await this.#own.releasesOf(id);
+      return {
+        data: { spotify: 'ok', partial: false, ...paginate(releases, kind, page) },
+        hit: false,
+      };
+    }
     const external = await this.#attempt(() =>
       this.#cache.getOrCompute(
         keys.discography(id),
@@ -171,7 +197,11 @@ export class Catalog {
     if (!list) return null;
     const knownReleases = await this.#cache.read<KnownRelease[]>(musicBrainzKeys.releases(id));
     // What is already registered was matched by its identifiers, so it goes over the title.
-    const releases = await this.#withKnownData(correct(list.releases, knownReleases ?? []));
+    const [known, manual] = await Promise.all([
+      this.#withKnownData(correct(list.releases, knownReleases ?? [])),
+      this.#own.releasesOf(id, true),
+    ]);
+    const releases = [...known, ...manual];
     return {
       data: { spotify: 'ok', partial: list.partial, ...paginate(releases, kind, page) },
       hit,

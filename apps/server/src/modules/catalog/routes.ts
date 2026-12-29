@@ -5,23 +5,27 @@ import {
   discographySchema,
   releaseSchema,
   errorSchema,
-  externalIdSchema,
   type ErrorResponse,
   releaseKindSchema,
+  resourceIdSchema,
 } from '@vynlist/shared';
 import type { FastifyReply } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import type { Limiter } from '../../lib/limiter.js';
 import { ProviderDown } from './providers/provider.js';
 import type { Catalog, CatalogResult } from './service.js';
 
+/** Each search can cost a request to Spotify, whose quota is shared. */
+const SEARCH_LIMIT = { name: 'search', max: 60, seconds: 60 };
 const errors = { 404: errorSchema, 503: errorSchema };
-const idParams = z.object({ id: externalIdSchema });
+const idParams = z.object({ id: resourceIdSchema });
 
-export const catalogRoutes: FastifyPluginAsyncZod<{ catalog: Catalog }> = async (
-  app,
-  { catalog },
-) => {
+/** Behind `requireUser`. */
+export const catalogRoutes: FastifyPluginAsyncZod<{
+  catalog: Catalog;
+  limiter: Limiter;
+}> = async (app, { catalog, limiter }) => {
   // The parent handler answers everything else.
   app.setErrorHandler((error, _request, reply) => {
     if (!(error instanceof ProviderDown)) throw error;
@@ -43,10 +47,11 @@ export const catalogRoutes: FastifyPluginAsyncZod<{ catalog: Catalog }> = async 
       schema: {
         summary: 'Search with filters',
         querystring: searchQuerySchema,
-        response: { 200: searchResponseSchema, 503: errorSchema },
+        response: { 200: searchResponseSchema, 429: errorSchema, 503: errorSchema },
       },
     },
     async (request, reply) => {
+      await limiter.use(SEARCH_LIMIT, request.user.id);
       const response = await catalog.search(request.query);
       withHeaders(reply, response);
       return response.data;
