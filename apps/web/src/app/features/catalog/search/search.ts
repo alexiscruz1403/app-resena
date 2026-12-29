@@ -14,6 +14,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import {
   groupVersions,
+  type People,
   type RecentSearch,
   type RecentSearches,
   type SearchKind,
@@ -28,12 +29,14 @@ import { Icon } from '../../../shared/icon';
 import { SpotifyCredit } from '../../../shared/spotify';
 import { Cover } from '../../../shared/cover';
 import { facts, artistNames } from '../../../shared/text';
+import { PeopleList } from '../../people/people-list';
 
 const KINDS: { kind: SearchKind; name: string }[] = [
   { kind: 'all', name: 'Todo' },
   { kind: 'albums', name: 'Álbumes' },
   { kind: 'singles', name: 'Sencillos' },
   { kind: 'artists', name: 'Artistas' },
+  { kind: 'people', name: 'Personas' },
 ];
 const DEBOUNCE_MS = 350;
 const MAX_LENGTH = 100;
@@ -47,6 +50,7 @@ const MAX_EMPTY_PAGES = 3;
     SpotifyCredit,
     LoadError,
     LoadMore,
+    PeopleList,
     SkeletonRows,
     Icon,
     RouterLink,
@@ -92,6 +96,16 @@ export class Search {
   );
   /** From then on the page never gets so short that the filters move. */
   protected readonly filtered = signal(false);
+  /** They are not in the catalog. With an artist to look for, only the music of it matters. */
+  protected readonly peopleFound = httpResource<People>(() => {
+    const { q, kind, artist } = this.query();
+    if (!q || !(kind === 'people' || (kind === 'all' && !artist))) return undefined;
+    return { url: '/api/users', params: { q } };
+  });
+  protected readonly onlyPeople = computed(() => this.query().kind === 'people');
+  protected readonly people = computed(() =>
+    this.peopleFound.hasValue() ? this.peopleFound.value().people : [],
+  );
   /** Null when there is nothing else to load. */
   protected readonly nextOffset = computed(() => {
     const seen = new Set<string>();
@@ -112,9 +126,9 @@ export class Search {
   );
   protected readonly count = computed(() => this.artists().length + this.groups().length);
   protected readonly announcement = computed(() => {
-    if (this.loading()) return 'Buscando';
-    if (this.failed() || !this.last()) return '';
-    const n = this.count();
+    if (this.loading() || (this.onlyPeople() && this.peopleFound.isLoading())) return 'Buscando';
+    if (this.onlyPeople() ? !this.peopleFound.hasValue() : this.failed() || !this.last()) return '';
+    const n = this.count() + this.people().length;
     return n === 0 ? 'Sin resultados' : n === 1 ? '1 resultado' : `${n} resultados`;
   });
 
@@ -236,7 +250,7 @@ export class Search {
     const { q, kind, artist } = query;
     const before = this.#asked;
     this.#asked = query;
-    if (!q) return this.#results.reset();
+    if (!q || kind === 'people') return this.#results.reset();
     if (offset === 0) {
       const { outdated } = this;
       // Another filter keeps the list until the answer arrives, so the page does not move.

@@ -11,6 +11,7 @@ import { Toasts } from '../../shared/toasts';
   imports: [Dialog],
   template: `<app-dialog [heading]="'Borrar tu reseña de “' + target().name + '”'">
     <p>Se borra el texto. Los puntajes de sus canciones quedan, salvo que los quites también.</p>
+    <p>También se borran sus “me gusta” y sus comentarios. No se puede deshacer.</p>
     <label class="flex min-h-11 items-center gap-3">
       <input
         type="checkbox"

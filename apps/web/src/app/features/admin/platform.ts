@@ -9,6 +9,7 @@ import {
   type Registration,
 } from '@vynlist/shared';
 import { firstValueFrom } from 'rxjs';
+import { CopyLink } from '../../shared/copy-link';
 import { Dialog } from '../../shared/dialog';
 import { Field, FormError } from '../../shared/field';
 import { messageOf, send } from '../../shared/forms';
@@ -18,12 +19,14 @@ import { SkeletonRows } from '../../shared/skeleton';
 import { pluralize } from '../../shared/text';
 import { Toasts } from '../../shared/toasts';
 import { AdminNav } from './admin-nav';
+import { LastActions } from './last-actions';
 
 /** Open or close the registration, and the invitations (ADM-12). */
 @Component({
   selector: 'app-platform',
   imports: [
     AdminNav,
+    CopyLink,
     DatePipe,
     Dialog,
     Field,
@@ -31,6 +34,7 @@ import { AdminNav } from './admin-nav';
     FormField,
     FormRoot,
     Icon,
+    LastActions,
     LoadError,
     SkeletonRows,
   ],
@@ -120,6 +124,7 @@ import { AdminNav } from './admin-nav';
       } @else {
         <app-load-error heading="No pudimos cargar el registro" (retry)="registration.reload()" />
       }
+      <app-last-actions />
     </div>
 
     <app-dialog #newDialog heading="Crear invitación">
@@ -145,24 +150,9 @@ import { AdminNav } from './admin-nav';
         Copiá el enlace y mandáselo a la persona. Se muestra solo esta vez: si se pierde, anulá la
         invitación y creá otra.
       </p>
-      <div class="grid gap-1.5">
-        <label class="font-semibold" for="invitation-link">Enlace</label>
-        <input
-          #link
-          id="invitation-link"
-          class="input"
-          readonly
-          [value]="url()"
-          (focus)="link.select()"
-        />
-      </div>
-      <div class="flex flex-wrap gap-2.5">
-        <button type="button" class="btn btn-primary" (click)="copy(link)">
-          {{ copied() ? 'Copiado' : 'Copiar enlace' }}
-        </button>
+      <app-copy-link [url]="url()">
         <button type="button" class="btn" (click)="linkDialog.close()">Listo</button>
-      </div>
-      <p class="sr-only" role="status">{{ copied() ? 'Enlace copiado' : '' }}</p>
+      </app-copy-link>
     </app-dialog>
 
     <app-dialog #revokeDialog heading="¿Anular la invitación?">
@@ -188,7 +178,6 @@ export class Platform {
   protected readonly noteMax = NOTE_MAX;
   protected readonly busy = signal(false);
   protected readonly url = signal('');
-  protected readonly copied = signal(false);
   protected readonly revoking = signal<Invitation | null>(null);
   protected readonly form = form(signal({ note: '' }));
 
@@ -227,20 +216,9 @@ export class Platform {
     });
     if (!done) return;
     this.form().reset({ note: '' });
-    this.copied.set(false);
     this.newDialog().close();
     this.linkDialog().open();
     this.registration.reload();
-  }
-
-  protected async copy(link: HTMLInputElement): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.url());
-      this.copied.set(true);
-    } catch {
-      // Without permission, it stays selected to copy it by hand.
-      link.focus();
-    }
   }
 
   protected askToRevoke(invitation: Invitation): void {

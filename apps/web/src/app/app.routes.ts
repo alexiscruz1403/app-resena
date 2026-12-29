@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { catalogGuard } from './core/app-state';
-import { adminGuard, guestGuard, memberGuard, signedInGuard } from './core/session';
+import { adminGuard, guestGuard, memberGuard, signedInGuard, visitorMatch } from './core/session';
 
 export const routes: Routes = [
   {
@@ -8,6 +8,12 @@ export const routes: Routes = [
     pathMatch: 'full',
     title: 'Vynlist',
     loadComponent: () => import('./features/home/home').then((m) => m.Home),
+  },
+  {
+    path: 'feed',
+    title: 'Feed · Vynlist',
+    canActivate: [memberGuard, catalogGuard],
+    loadComponent: () => import('./features/feed/feed').then((m) => m.Feed),
   },
   {
     path: 'search',
@@ -93,8 +99,27 @@ export const routes: Routes = [
   {
     path: 'profile/:username',
     title: 'Perfil · Vynlist',
+    canMatch: [visitorMatch],
+    loadComponent: () => import('./features/profile/public-profile').then((m) => m.PublicProfile),
+  },
+  {
+    path: 'profile/:username',
+    title: 'Perfil · Vynlist',
     canActivate: [memberGuard],
     loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+  },
+  ...(['followers', 'following'] as const).map((kind) => ({
+    path: `profile/:username/${kind}`,
+    title: 'Seguidores · Vynlist',
+    data: { kind },
+    canActivate: [memberGuard],
+    loadComponent: () => import('./features/people/followers').then((m) => m.Followers),
+  })),
+  {
+    path: 'hidden',
+    title: 'Contenido oculto · Vynlist',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./features/hidden/hidden').then((m) => m.Hidden),
   },
   {
     path: 'account',
@@ -107,6 +132,12 @@ export const routes: Routes = [
     title: 'Cambiar contraseña · Vynlist',
     canActivate: [memberGuard],
     loadComponent: () => import('./features/profile/change-password').then((m) => m.ChangePassword),
+  },
+  {
+    path: 'admin/reports',
+    title: 'Denuncias · Vynlist',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/reports').then((m) => m.Reports),
   },
   {
     path: 'admin/platform',

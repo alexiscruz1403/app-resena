@@ -96,7 +96,7 @@ import { ProfileDraft } from './profile-draft';
           {{
             user.isPublic
               ? 'Como tu perfil es público, la descripción también.'
-              : 'Como tu perfil es privado, la descripción la ves solo vos.'
+              : 'Como tu perfil es privado, la descripción la ven solo tus seguidores.'
           }}
           <a class="underline underline-offset-4" routerLink="/account">Cambiar la privacidad</a>
         </p>

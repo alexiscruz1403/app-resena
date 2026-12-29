@@ -6,7 +6,12 @@ import {
 } from '@angular/common/http';
 import { computed, inject, Injectable, Injector } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { type CanActivateFn, Router, type RouterStateSnapshot } from '@angular/router';
+import {
+  type CanActivateFn,
+  type CanMatchFn,
+  Router,
+  type RouterStateSnapshot,
+} from '@angular/router';
 import type { Me, SessionResponse } from '@vynlist/shared';
 import { catchError, filter, firstValueFrom, map, take, throwError } from 'rxjs';
 
@@ -66,6 +71,16 @@ export const adminGuard = decide((me, router, url) =>
 export const guestGuard = decide((me, router) => (me ? router.createUrlTree(['/']) : true));
 /** Only to accept the terms, so it does not ask for them. */
 export const signedInGuard = decide((me, router) => (me ? true : router.createUrlTree(['/login'])));
+
+/** Without a session, a shared profile has its own page. */
+export const visitorMatch: CanMatchFn = () => {
+  const session = inject(Session);
+  return toObservable(session.state.status).pipe(
+    filter((status) => status === 'resolved' || status === 'local' || status === 'error'),
+    take(1),
+    map((status) => status !== 'error' && !session.me()),
+  );
+};
 
 /** The session can end, or the terms change, while the app is open. */
 export const sessionInterceptor: HttpInterceptorFn = (request, next) => {

@@ -1,4 +1,4 @@
-import { Component, type ElementRef, input, viewChild } from '@angular/core';
+import { Component, type ElementRef, input, output, viewChild } from '@angular/core';
 
 let next = 0;
 
@@ -9,6 +9,7 @@ let next = 0;
     #dialog
     class="m-auto w-[min(30rem,calc(100%-2rem))] rounded-base bg-surface p-5 text-ink backdrop:bg-black/50"
     [attr.aria-labelledby]="id"
+    (close)="closed.emit()"
   >
     <div class="grid gap-4">
       <h2 class="title-2 wrap-anywhere" [id]="id">{{ heading() }}</h2>
@@ -18,6 +19,8 @@ let next = 0;
 })
 export class Dialog {
   readonly heading = input.required<string>();
+  /** Also with Escape. */
+  readonly closed = output();
   protected readonly id = `dialog-${next++}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 

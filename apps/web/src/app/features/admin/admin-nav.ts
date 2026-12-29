@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Notices } from '../../core/notices';
 
 @Component({
   selector: 'app-admin-nav',
@@ -11,13 +12,20 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         [routerLink]="page.path"
         routerLinkActive="btn-primary"
         ariaCurrentWhenActive="page"
-        >{{ page.name }}</a
-      >
+        >{{ page.name }}
+        @if (page.path === '/admin/reports' && notices().reports) {
+          <span class="count-badge"
+            >{{ notices().reports }}<span class="sr-only"> por revisar</span></span
+          >
+        }
+      </a>
     }
   </nav>`,
 })
 export class AdminNav {
+  protected readonly notices = inject(Notices).current;
   protected readonly pages = [
+    { path: '/admin/reports', name: 'Denuncias' },
     { path: '/admin/platform', name: 'Registro' },
     { path: '/admin/resources', name: 'Recursos' },
   ];

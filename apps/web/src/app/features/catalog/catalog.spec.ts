@@ -150,6 +150,7 @@ describe('search page', () => {
     expect(element.querySelector<HTMLInputElement>('#q')?.value).toBe('marea');
     await press('Reintentar');
     await respond(url, search({ releases: [] }));
+    await respond('/api/users?q=marea', { people: [] });
     expect(element.textContent).toContain('Sin resultados');
   });
 
@@ -193,6 +194,7 @@ describe('search page', () => {
       );
     }
     expect(observers.size).toBe(0);
+    await respond('/api/users?q=marea', { people: [] });
     expect(element.textContent).toContain('Sin resultados');
   });
 });
@@ -250,18 +252,22 @@ describe('artist page', () => {
     await reachEnd();
     await respond(page2, list(2));
     await respond('/api/reviews/artist/costa', {}, 503);
+    await respond('/api/resources/artist/costa/reviews', { average: null, top: [] });
     element.querySelector<HTMLAnchorElement>('a[href="/release/d2"]')!.click();
     await respond('/api/resources/release/d2', release);
     await respond('/api/reviews/release/d2', {}, 503);
+    await respond('/api/resources/release/d2/reviews', {}, 503);
     TestBed.inject(Location).back();
     await vi.waitFor(() => {
       harness.detectChanges();
       expect(has(element, 'd2')).toBe(true);
     });
     expect(has(element, 'd1')).toBe(true);
-    // The own score is the only thing that can have changed.
+    expect(element.textContent).toContain('Nadie lo reseñó con texto todavía.');
+    // Only the scores can have changed.
     await respond('/api/reviews/artist/costa', {}, 503);
-    TestBed.inject(HttpTestingController).verify();
+    await respond('/api/resources/artist/costa/reviews', { average: null, top: [] });
+    TestBed.inject(HttpTestingController).verify({ ignoreCancelled: true });
   });
 });
 

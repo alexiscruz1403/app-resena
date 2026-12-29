@@ -1,95 +1,170 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, input } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import type { Profile as ProfileData } from '@vynlist/shared';
+import type { FollowState, HiddenList, Profile as ProfileData } from '@vynlist/shared';
+import { AppState } from '../../core/app-state';
+import { KeptLists } from '../../core/kept-lists';
+import { Notices } from '../../core/notices';
+import { Reporting } from '../../core/reporting';
+import { Social } from '../../core/social';
 import { Avatar } from '../../shared/avatar';
+import { Confirm } from '../../shared/confirm';
+import { messageOf } from '../../shared/forms';
 import { Icon } from '../../shared/icon';
 import { LoadError, NotFound } from '../../shared/notices';
 import { SkeletonDetail } from '../../shared/skeleton';
+import { pluralize } from '../../shared/text';
+import { Toasts } from '../../shared/toasts';
+import { FollowButton } from '../people/follow-button';
+import { ReviewFeed } from '../reviews/review-feed';
+import { FollowRequests } from './follow-requests';
+import { RankedList } from './ranked-list';
+import { ShareProfile } from './share-profile';
 
 @Component({
   selector: 'app-profile',
-  imports: [Avatar, Icon, LoadError, NotFound, RouterLink, SkeletonDetail],
-  template: `@if (profile.hasValue()) {
-      @let p = profile.value();
-      <header class="grid gap-5 bg-hero px-4 pt-5 pb-6 text-on-violet md:px-6 md:py-7 lg:px-9">
-        <div class="flex items-center gap-4">
-          <app-avatar
-            class="size-22 text-[2rem]"
-            [name]="p.name"
-            [username]="p.username"
-            [photo]="p.photo"
-          />
-          <div class="min-w-0 flex-1 wrap-anywhere">
-            <h1 class="text-[1.75rem] leading-[1.15] font-bold">{{ p.name }}</h1>
-            <p>&#64;{{ p.username }}, {{ visibility() }}</p>
-            @if (p.access === 'full' && p.bio) {
-              <p class="mt-1 max-w-[55ch] whitespace-pre-line text-muted">{{ p.bio }}</p>
-            }
-          </div>
-        </div>
-        @if (p.access === 'full' && p.isMe) {
-          <div class="flex flex-wrap gap-2.5">
-            <a class="btn btn-on-hero" routerLink="/profile/edit"
-              ><app-icon name="edit" [size]="18" />Editar perfil</a
-            >
-            <a class="btn btn-on-hero" routerLink="/account"
-              ><app-icon name="settings" [size]="18" />Cuenta</a
-            >
-          </div>
-        }
-      </header>
-      <div class="empty px-4 md:px-6 lg:px-9">
-        @if (p.access === 'limited') {
-          <app-icon class="text-ink-2" name="lock" [size]="32" />
-          <h2 class="title-2">Este perfil es privado</h2>
-          <p class="max-w-[55ch]">{{ p.name }} eligió no mostrar el resto de su perfil.</p>
-        } @else {
-          <app-icon class="text-ink-2" name="disc" [size]="32" />
-          <h2 class="title-2">
-            {{ p.isMe ? 'Tus reseñas, en camino' : 'Todavía no hay reseñas' }}
-          </h2>
-          <p class="max-w-[55ch]">
-            {{
-              p.isMe
-                ? 'Tus puntajes están en cada disco. Pronto vas a ver tus reseñas también acá.'
-                : 'Pronto vas a ver acá lo que puntúa ' + p.name + '.'
-            }}
-          </p>
-        }
-      </div>
-    } @else if (profile.isLoading()) {
-      <app-skeleton-detail message="Cargando el perfil" />
-    } @else {
-      <div class="px-4 py-8 md:px-6 lg:px-9">
-        @if (notFound()) {
-          <app-not-found
-            heading="Este perfil no está disponible"
-            [link]="{ path: '/', text: 'Ir al inicio' }"
-          />
-        } @else {
-          <h1 class="sr-only">Perfil</h1>
-          <app-load-error heading="No pudimos cargar el perfil" (retry)="profile.reload()" />
-        }
-      </div>
-    }`,
+  imports: [
+    Avatar,
+    FollowButton,
+    FollowRequests,
+    Icon,
+    LoadError,
+    NotFound,
+    RankedList,
+    ReviewFeed,
+    RouterLink,
+    ShareProfile,
+    SkeletonDetail,
+  ],
+  templateUrl: './profile.html',
 })
 export class Profile {
   readonly username = input.required<string>();
-  protected readonly profile = httpResource<ProfileData>(
-    () => `/api/profiles/${encodeURIComponent(this.username())}`,
-  );
-  protected readonly notFound = computed(() => [400, 404].includes(this.profile.statusCode() ?? 0));
-  protected readonly visibility = computed(() => {
-    const p = this.profile.value();
-    return p?.access === 'full' && p.isPublic ? 'perfil público' : 'perfil privado';
+
+  readonly #lists = inject(KeptLists);
+  protected readonly returning = this.#lists.returning();
+  /** What was here before, when the person goes back. */
+  readonly #kept = linkedSignal<string, ProfileData | undefined>({
+    source: this.username,
+    computation: (username, previous) =>
+      !previous && this.returning ? this.#lists.get(`profile:${username}`) : undefined,
   });
+  protected readonly profile = httpResource<ProfileData>(() =>
+    this.#kept() ? undefined : `/api/profiles/${encodeURIComponent(this.username())}`,
+  );
+  protected readonly data = computed(
+    () => this.#kept() ?? (this.profile.hasValue() ? this.profile.value() : undefined),
+  );
+  protected readonly isMine = computed(() => {
+    const p = this.data();
+    return p?.access === 'full' && p.isMe;
+  });
+  protected readonly notFound = computed(() => [400, 404].includes(this.profile.statusCode() ?? 0));
+  protected readonly about = computed(() => {
+    const p = this.data()!;
+    if (p.access === 'blocked') return '';
+    const hidden = p.access === 'full' && p.hidden;
+    const isPublic = p.access === 'full' && p.isPublic;
+    const privacy = hidden ? 'perfil oculto' : isPublic ? 'perfil público' : 'perfil privado';
+    return `${privacy}${p.followsMe ? ', te sigue' : ''}`;
+  });
+  /** What the follow button needs. */
+  protected readonly person = computed(() => {
+    const p = this.data()!;
+    return {
+      username: p.username,
+      name: p.name,
+      isPublic: p.access === 'full' && p.isPublic,
+      follow: p.access === 'blocked' ? ('none' as const) : p.follow,
+    };
+  });
+  protected readonly historyUrl = computed(
+    () => `/api/profiles/${encodeURIComponent(this.username())}/reviews`,
+  );
+
+  readonly #hidden = httpResource<HiddenList>(() => (this.isMine() ? '/api/me/hidden' : undefined));
+  protected readonly hiddenText = computed(() => {
+    const items = this.#hidden.hasValue() ? this.#hidden.value().items : [];
+    if (!items.length) return '';
+    if (items.some(({ kind }) => kind === 'profile')) return 'La administración ocultó tu perfil.';
+    return `La administración ocultó ${pluralize(items.length, 'publicación tuya', 'publicaciones tuyas')}.`;
+  });
+  protected readonly notices = inject(Notices).current;
+  protected readonly catalog = inject(AppState).catalog;
+  protected readonly reporting = inject(Reporting);
+  protected readonly pluralize = pluralize;
+  protected readonly busy = signal(false);
+  protected readonly share = viewChild(ShareProfile);
+  readonly #social = inject(Social);
+  readonly #confirm = inject(Confirm);
+  readonly #toasts = inject(Toasts);
 
   constructor() {
     const title = inject(Title);
+    // The resource is already empty when the page is destroyed.
+    let shown: ProfileData | undefined;
     effect(() => {
-      if (this.profile.hasValue()) title.setTitle(`${this.profile.value().name} · Vynlist`);
+      shown = this.data();
+      if (shown) title.setTitle(`${shown.name} · Vynlist`);
     });
+    inject(DestroyRef).onDestroy(() => {
+      if (shown?.username === this.username()) {
+        this.#lists.keep(`profile:${shown.username}`, shown);
+      }
+    });
+  }
+
+  protected reload(): void {
+    if (this.#kept()) this.#kept.set(undefined);
+    else this.profile.reload();
+  }
+
+  /** The content only changes with a private profile, but the number of followers always does. */
+  protected followed(state: FollowState): void {
+    const p = this.data();
+    if (p && p.access !== 'blocked' && p.follow !== state) this.reload();
+  }
+
+  protected async block(): Promise<void> {
+    const { username, name } = this.data()!;
+    const sure = await this.#confirm.ask({
+      heading: `¿Bloquear a ${name}?`,
+      text: [
+        'No va a poder ver tu perfil, tus reseñas, tus “me gusta” ni tus comentarios. Vos tampoco vas a ver los suyos.',
+        'Dejan de seguirse, y eso no vuelve al desbloquear. No le avisamos. Tus puntajes siguen contando en los promedios, sin tu nombre.',
+      ],
+      action: 'Bloquear',
+      danger: true,
+    });
+    if (sure) await this.#do(() => this.#social.block(username), `Bloqueaste a ${name}`);
+  }
+
+  protected async unblock(): Promise<void> {
+    const { username, name } = this.data()!;
+    await this.#do(() => this.#social.unblock(username), `Desbloqueaste a ${name}`);
+  }
+
+  async #do(action: () => Promise<void>, done: string): Promise<void> {
+    this.busy.set(true);
+    try {
+      await action();
+      this.#toasts.show(done);
+      this.reload();
+    } catch (error) {
+      this.#toasts.show(messageOf(error));
+    } finally {
+      this.busy.set(false);
+    }
   }
 }

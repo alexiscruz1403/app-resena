@@ -1,0 +1,152 @@
+@if (data(); as p) { @if (p.access === 'blocked') {
+<div class="page justify-items-start">
+  <h1 class="title-1" tabindex="-1">Bloqueaste a {{ p.name }}</h1>
+  <p class="max-w-[55ch]">
+    No ve tu perfil, tus reseñas, tus “me gusta” ni tus comentarios. Vos tampoco ves los suyos.
+  </p>
+  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="unblock()">
+    Desbloquear
+  </button>
+</div>
+} @else {
+<header class="hero">
+  <div class="flex items-center gap-4">
+    <app-avatar
+      class="size-22 text-[2rem]"
+      [name]="p.name"
+      [username]="p.username"
+      [photo]="p.photo"
+    />
+    <div class="min-w-0 flex-1 wrap-anywhere">
+      <h1 class="text-[1.75rem] leading-[1.15] font-bold" tabindex="-1">{{ p.name }}</h1>
+      <p>&#64;{{ p.username }}, {{ about() }}</p>
+      @if (p.access === 'full' && p.bio) {
+      <p class="mt-1 max-w-[55ch] whitespace-pre-line text-muted">{{ p.bio }}</p>
+      }
+    </div>
+  </div>
+  @if (p.access === 'full') {
+  <div class="hero-scores counts">
+    <div><b class="count">{{ p.counts.reviews }}</b>Reseñas</div>
+    <a [routerLink]="['/profile', p.username, 'followers']"
+      ><b class="count">{{ p.counts.followers }}</b
+      ><span class="underline underline-offset-4">Seguidores</span></a
+    >
+    <a [routerLink]="['/profile', p.username, 'following']"
+      ><b class="count">{{ p.counts.following }}</b
+      ><span class="underline underline-offset-4">Seguidos</span></a
+    >
+  </div>
+  }
+  <div class="flex flex-wrap gap-2.5">
+    @if (p.access === 'full' && p.isMe) { @if (p.isPublic && !p.hidden) {
+    <button type="button" class="btn btn-on-hero" (click)="share()?.open()">
+      <app-icon name="share" [size]="18" />Compartir perfil
+    </button>
+    }
+    <a class="btn btn-on-hero" routerLink="/profile/edit"
+      ><app-icon name="edit" [size]="18" />Editar perfil</a
+    >
+    <a class="btn btn-on-hero" routerLink="/account"
+      ><app-icon name="settings" [size]="18" />Cuenta</a
+    >
+    } @else {
+    <app-follow-button [person]="person()" [onHero]="true" (changed)="followed($event)" />
+    <button
+      type="button"
+      class="btn bg-highlight text-on-violet"
+      [disabled]="busy()"
+      (click)="block()"
+    >
+      <app-icon name="block" [size]="18" />Bloquear
+    </button>
+    <button
+      type="button"
+      class="btn bg-highlight text-on-violet"
+      (click)="reporting.target.set({ kind: 'profile', id: p.username, name: p.name })"
+    >
+      <app-icon name="report" [size]="18" />Denunciar perfil
+    </button>
+    }
+  </div>
+</header>
+@if (p.access === 'full' && p.isMe) {
+<app-share-profile [person]="p" />
+} @if (p.access === 'limited') {
+<div class="empty px-4 md:px-6 lg:px-9">
+  <app-icon class="text-ink-2" name="lock" [size]="32" />
+  <h2 class="title-2">Este perfil es privado</h2>
+  <p class="max-w-[55ch] wrap-anywhere">
+    {{ p.follow === 'pending' ? 'Cuando ' + p.name + ' acepte tu solicitud, vas a ver su perfil y
+    sus reseñas.' : 'Mandale una solicitud para ver sus reseñas. ' + p.name + ' decide si la
+    acepta.' }}
+  </p>
+</div>
+} @else {
+<div class="grid gap-9 px-4 py-7 md:px-6 lg:px-9">
+  @if (p.isMe) {
+  <div class="flow-root not-has-[p,section]:-mb-9">
+    @if (hiddenText()) {
+    <p class="flex gap-3 rounded-base bg-warning px-4 py-3 text-on-warning">
+      <app-icon class="mt-0.5" name="shield" />
+      <span
+        >{{ hiddenText() }}
+        <a class="underline underline-offset-4" routerLink="/hidden">Ver el motivo</a></span
+      >
+    </p>
+    } @if (notices().reports) {
+    <p class="flex gap-3 rounded-base bg-surface-2 px-4 py-3 not-first:mt-3">
+      <app-icon class="mt-0.5" name="report" />
+      <span
+        >{{ pluralize(notices().reports, 'denuncia abierta', 'denuncias abiertas') }}.
+        <a class="underline underline-offset-4" routerLink="/admin/reports">Revisar</a></span
+      >
+    </p>
+    }
+    <app-follow-requests class="block has-[p]:not-first:mt-7" (answered)="reload()" />
+  </div>
+  }
+  <div class="grid gap-9 lg:grid-cols-2 lg:gap-10">
+    <section>
+      <h2 class="title-2 mb-3.5">Mejores reseñas</h2>
+      @if (p.best.length) {
+      <app-ranked-list [releases]="p.best" />
+      } @else {
+      <p class="text-ink-2">Aparecen al puntuar todas las canciones de un disco.</p>
+      }
+    </section>
+    <section>
+      <h2 class="title-2 mb-3.5">Peores reseñas</h2>
+      @if (p.worst.length) {
+      <app-ranked-list [releases]="p.worst" />
+      } @else {
+      <p class="text-ink-2">Aparecen a partir de seis discos completos.</p>
+      }
+    </section>
+  </div>
+  @if (catalog()) {
+  <section class="max-w-[50rem]">
+    <h2 class="title-2 mb-3.5">Historial</h2>
+    <app-review-feed [url]="historyUrl()" [returning]="returning">
+      <p class="text-ink-2">
+        {{ p.isMe ? 'Todavía no reseñaste nada.' : 'Todavía no hay reseñas.' }}
+      </p>
+    </app-review-feed>
+  </section>
+  }
+</div>
+} } } @else if (profile.isLoading()) {
+<app-skeleton-detail message="Cargando el perfil" />
+} @else {
+<div class="px-4 py-8 md:px-6 lg:px-9">
+  @if (notFound()) {
+  <app-not-found
+    heading="Este perfil no está disponible"
+    [link]="{ path: '/', text: 'Ir al inicio' }"
+  />
+  } @else {
+  <h1 class="sr-only">Perfil</h1>
+  <app-load-error heading="No pudimos cargar el perfil" (retry)="profile.reload()" />
+  }
+</div>
+}

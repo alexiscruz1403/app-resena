@@ -11,7 +11,7 @@ import { formatScore } from '@vynlist/shared';
     >
       <span [attr.aria-hidden]="text() ? null : true">{{ text() ?? '–' }}</span>
       @if (!text()) {
-        <span class="sr-only">Sin puntuar</span>
+        <span class="sr-only">{{ empty() }}</span>
       }
     </span>
     <b class="mt-1.5">{{ name() }}</b>
@@ -20,6 +20,8 @@ import { formatScore } from '@vynlist/shared';
 export class MyScore {
   readonly name = input.required<string>();
   readonly detail = input.required<string>();
+  /** What a screen reader says without a score. */
+  readonly empty = input('Sin puntuar');
   /** Undefined while it loads. */
   readonly score = input.required<number | null | undefined>();
   protected readonly text = computed(() => {

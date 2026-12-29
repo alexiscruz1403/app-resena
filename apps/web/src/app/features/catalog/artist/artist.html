@@ -28,6 +28,7 @@
     </div>
     <div class="hero-scores">
       <app-my-score name="Tu puntaje" [score]="mine()?.score" detail="Del artista" />
+      <app-group-score [reviews]="reviews" [mine]="mine()?.score" />
       <app-my-score name="Sus canciones" [score]="mine()?.songs?.average" [detail]="songs()" />
     </div>
     @if (a.spotify === 'ok') {
@@ -53,6 +54,7 @@
     } @else if (own.error()) {
     <app-own-error class="side-card" (retry)="own.reload()" />
     }
+    <app-best-reviews [reviews]="reviews" />
     <section
       class="max-w-[50rem]"
       [class]="filtered() ? 'min-h-[calc(100dvh+4rem)]' : ''"

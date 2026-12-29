@@ -20,6 +20,7 @@ import {
   type OwnRelease,
   type OwnSong,
   type Release as ReleaseData,
+  type ResourceReviews,
   type Track,
 } from '@vynlist/shared';
 import { type Content, keyOf, Reviews, type Target } from '../../../core/reviews';
@@ -31,6 +32,8 @@ import { SkeletonDetail } from '../../../shared/skeleton';
 import { Player, SpotifyCredit } from '../../../shared/spotify';
 import { formatDuration, KIND_NAME, pluralize } from '../../../shared/text';
 import { Toasts } from '../../../shared/toasts';
+import { BestReviews } from '../../reviews/best-reviews';
+import { GroupScore } from '../../reviews/group-score';
 import { MyScore } from '../../reviews/my-score';
 import { OwnError } from '../../reviews/own-error';
 import { RatingCard } from '../../reviews/rating-card';
@@ -42,6 +45,8 @@ const placeOf = ({ disc, position }: Pick<Track, 'disc' | 'position'>) => `${dis
 @Component({
   selector: 'app-release',
   imports: [
+    BestReviews,
+    GroupScore,
     SpotifyNotice,
     SpotifyCredit,
     LoadError,
@@ -71,6 +76,10 @@ export class Release {
   protected readonly own = httpResource<OwnRelease>(
     () => `/api/reviews/release/${encodeURIComponent(this.id())}`,
   );
+  /** What the others think. */
+  protected readonly reviews = httpResource<ResourceReviews>(
+    () => `/api/resources/release/${encodeURIComponent(this.id())}/reviews`,
+  );
   /** Undefined while it loads or when it fails. */
   protected readonly mine = computed(() => (this.own.hasValue() ? this.own.value() : undefined));
   protected readonly notFound = computed(() => [400, 404].includes(this.release.statusCode() ?? 0));
@@ -93,6 +102,12 @@ export class Release {
     const songs = pluralize(total, 'canción', 'canciones');
     if (!rated) return 'Sin puntuar';
     return rated === total ? songs : `${rated} de ${songs}, parcial`;
+  });
+
+  /** A partial score is not compared with the ones of whole records. */
+  protected readonly comparable = computed(() => {
+    const mine = this.mine();
+    return mine && mine.rated === mine.total ? mine.score : null;
   });
 
   /** Songs by disc: the numbers start again in each one. */
@@ -177,7 +192,9 @@ export class Release {
     });
     this.#reviews.saved.pipe(takeUntilDestroyed()).subscribe(({ target, result }) => {
       const release = target.kind === 'release' ? target.id : target.release;
-      if (release === this.id() && result.release) this.own.set(result.release);
+      if (release !== this.id() || !result.release) return;
+      this.own.set(result.release);
+      this.reviews.reload();
     });
     effect(() => {
       const wanted = this.song();

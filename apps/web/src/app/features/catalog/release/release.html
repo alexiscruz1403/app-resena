@@ -37,6 +37,7 @@
     </div>
     <div class="hero-scores">
       <app-my-score name="Tu puntaje" [score]="mine()?.score" [detail]="progress()" />
+      <app-group-score [reviews]="reviews" [mine]="comparable()" />
     </div>
     @if (d.player) {
     <app-player
@@ -136,6 +137,7 @@
     } @else if (own.error()) {
     <app-own-error class="side-card" (retry)="own.reload()" />
     }
+    <app-best-reviews [reviews]="reviews" />
   </div>
 </article>
 } @else if (release.isLoading()) {

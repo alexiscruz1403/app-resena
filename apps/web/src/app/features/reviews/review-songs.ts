@@ -1,11 +1,12 @@
 import { Component, computed, input } from '@angular/core';
 import { formatScore, type ReviewSong } from '@vynlist/shared';
+import { RouterLink } from '@angular/router';
 import { Icon } from '../../shared/icon';
 
 /** The songs of a reviewed record, closed at first: a long record has many. */
 @Component({
   selector: 'app-review-songs',
-  imports: [Icon],
+  imports: [Icon, RouterLink],
   template: `<details class="songs border-y border-line">
     <summary class="flex min-h-13 items-center justify-between gap-3 py-2 font-semibold">
       Puntajes por canción<app-icon class="text-ink-2" name="down" />
@@ -36,6 +37,14 @@ import { Icon } from '../../shared/icon';
               >
                 {{ song.body }}
               </p>
+              @if (song.id) {
+                <a
+                  class="link col-span-2 col-start-2 justify-self-start"
+                  [routerLink]="['/review', song.id]"
+                  [attr.aria-label]="'Ver la reseña de “' + (song.title ?? 'esta canción') + '”'"
+                  >Ver la reseña</a
+                >
+              }
             }
           </li>
         }

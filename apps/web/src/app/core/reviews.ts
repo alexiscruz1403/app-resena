@@ -9,6 +9,7 @@ import type {
 } from '@vynlist/shared';
 import { firstValueFrom, Subject } from 'rxjs';
 import { codeOf } from '../shared/forms';
+import { KeptLists } from './kept-lists';
 import { Session } from './session';
 
 /** What is reviewed. `release`: the record a song is rated from. */
@@ -41,6 +42,7 @@ export class Reviews {
   /** What could not be saved, so opening the same thing again still has it. */
   readonly drafts = new Map<string, Content>();
   readonly #http = inject(HttpClient);
+  readonly #lists = inject(KeptLists);
   /** A request without an answer may have worked: trying again says it is the same change. */
   readonly #ops = new Map<string, string>();
   /** One at a time, so an old answer never replaces a new one. */
@@ -111,6 +113,8 @@ export class Reviews {
         result = await send(current.version);
       }
       this.drafts.delete(keyOf(target));
+      // The own profile has the reviews and the best and worst ones.
+      this.#lists.drop('profile:', 'reviews:/api/profiles/');
       this.saved.next({ target, result });
       return result;
     });
