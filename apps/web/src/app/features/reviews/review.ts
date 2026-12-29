@@ -5,15 +5,21 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import type { Comment, ReviewPage } from '@vynlist/shared';
 import { Reactions } from '../../core/reactions';
-import { conflictIn, Reviews, type Target } from '../../core/reviews';
-import { messageOf } from '../../shared/forms';
+import { type Target } from '../../core/changes';
+import { Connection } from '../../core/connection';
+import { Copies } from '../../core/copies';
+import { onBack } from '../../core/on-back';
+import { Reviews } from '../../core/reviews';
+import { Sync } from '../../core/sync';
 import { Icon } from '../../shared/icon';
-import { LoadError, NotFound } from '../../shared/notices';
+import { LoadError, NotFound, OfflineNotice } from '../../shared/notices';
 import { SkeletonRows } from '../../shared/skeleton';
 import { SpotifyCredit } from '../../shared/spotify';
+import { formatRecent } from '../../shared/text';
 import { Toasts } from '../../shared/toasts';
 import { DeleteRelease } from './delete-release';
 import { Comments } from './comments';
+import { Conflict } from './conflict';
 import { OnlyYou } from './only-you';
 import { ReactionBar } from './reaction-bar';
 import { ReviewCard } from './review-card';
@@ -23,10 +29,12 @@ import { linkOf, titleOf } from './review-text';
   selector: 'app-review',
   imports: [
     Comments,
+    Conflict,
     DeleteRelease,
     Icon,
     LoadError,
     NotFound,
+    OfflineNotice,
     OnlyYou,
     ReactionBar,
     ReviewCard,
@@ -35,9 +43,14 @@ import { linkOf, titleOf } from './review-text';
     SpotifyCredit,
   ],
   template: `<div class="page">
-    @if (review.hasValue()) {
-      @let r = review.value();
+    @if (shown(); as r) {
       <h1 class="title-1" tabindex="-1">Reseña</h1>
+      @if (offline(); as text) {
+        <app-offline-notice [detail]="text" />
+      }
+      @if (conflict(); as change) {
+        <app-conflict [change]="change" />
+      }
       <app-review-card [review]="r" />
       @if (r.hidden) {
         <app-only-you text="Reseña oculta. Solo vos la ves" />
@@ -54,13 +67,7 @@ import { linkOf, titleOf } from './review-text';
             <app-icon name="trash" [size]="18" />{{ busy() ? 'Borrando…' : 'Borrar' }}
           </button>
         </div>
-        <app-delete-release
-          #dialog
-          [target]="target()"
-          [current]="r"
-          (deleted)="leave()"
-          (stale)="review.reload()"
-        />
+        <app-delete-release #dialog [target]="target()" [current]="r" (deleted)="leave()" />
       }
       @if (r.resource.fromSpotify) {
         <app-spotify-credit
@@ -80,7 +87,12 @@ import { linkOf, titleOf } from './review-text';
       />
     } @else {
       <h1 class="sr-only" tabindex="-1">Reseña</h1>
-      <app-load-error heading="No pudimos cargar la reseña" (retry)="review.reload()" />
+      <app-load-error
+        heading="No pudimos cargar la reseña"
+        offlineHeading="Esta reseña necesita conexión"
+        offlineDetail="Sin conexión se ven las últimas de tu feed, de los perfiles que seguís y de los discos que guardaste."
+        (retry)="review.reload()"
+      />
     }
   </div>`,
 })
@@ -108,9 +120,30 @@ export class Review {
     };
   });
   protected readonly link = computed(() => linkOf(this.review.value()!));
+  readonly #sync = inject(Sync);
+  readonly #copies = inject(Copies);
+  readonly #connection = inject(Connection);
+  /** With the own changes that the server does not have yet. */
+  protected readonly shown = computed(() => {
+    const review = this.review.hasValue() ? this.review.value() : undefined;
+    if (!review?.isMine) return review;
+    const { score, body } = this.#sync.withPending(this.target(), review);
+    // The score of a record is not in its own changes: it is an average.
+    return { ...review, body, score: review.kind === 'release' ? review.score : score };
+  });
+  protected readonly conflict = computed(() =>
+    this.shown()?.isMine ? this.#sync.conflictOf(this.target()) : undefined,
+  );
+  protected readonly offline = computed(() => {
+    const date = this.#copies.dateOf(`/api/reviews/${encodeURIComponent(this.id())}`);
+    if (date) return `Esta reseña se descargó ${formatRecent(date)}.`;
+    return this.#connection.online() ? '' : 'Puede haber comentarios más nuevos.';
+  });
 
   constructor() {
     const title = inject(Title);
+    onBack(() => this.review.reload());
+    this.#sync.dropped.pipe(takeUntilDestroyed()).subscribe(() => this.review.reload());
     this.#reactions.changed.pipe(takeUntilDestroyed()).subscribe(({ id, change }) => {
       if (this.review.hasValue() && id === this.review.value().id) {
         this.review.update((review) => review && { ...review, ...change });
@@ -132,25 +165,20 @@ export class Review {
 
   /** A song or an artist can be undone, so nothing is asked first. */
   protected async remove(dialog: DeleteRelease): Promise<void> {
-    const review = this.review.value()!;
+    const review = this.shown()!;
     if (review.kind === 'release') return dialog.open();
     const target = this.target();
     this.busy.set(true);
     this.problem.set('');
-    try {
-      const { version } = await this.#reviews.remove(target, review);
-      this.#toasts.show(`Borraste tu reseña de “${target.name}”`, () => {
-        this.#reviews
-          .save(target, { score: null, body: null, version }, review)
-          .catch((error: unknown) => this.#toasts.show(messageOf(error)));
-      });
-      this.leave();
-    } catch (error) {
-      if (conflictIn(error)) this.review.reload();
-      this.problem.set(messageOf(error));
-    } finally {
-      this.busy.set(false);
-    }
+    const outcome = await this.#reviews.remove(target, review);
+    this.busy.set(false);
+    if (outcome.status === 'rejected') return this.problem.set(outcome.message);
+    if (outcome.status === 'conflict') return;
+    const version = outcome.status === 'saved' ? outcome.version : review.version;
+    this.#toasts.show(`Borraste tu reseña de “${target.name}”`, () => {
+      void this.#reviews.save(target, { score: null, body: null, version }, review);
+    });
+    this.leave();
   }
 
   /** To where it was rated. */

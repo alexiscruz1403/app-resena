@@ -40,6 +40,17 @@ export const routes: Routes = [
     loadComponent: () => import('./features/reviews/review').then((m) => m.Review),
   },
   {
+    path: 'saved',
+    title: 'Guardados · Vynlist',
+    canActivate: [memberGuard, catalogGuard],
+    loadComponent: () => import('./features/saved/saved-page').then((m) => m.SavedPage),
+  },
+  {
+    path: 'install',
+    title: 'Instalar la app · Vynlist',
+    loadComponent: () => import('./features/install/install-page').then((m) => m.InstallPage),
+  },
+  {
     path: 'login',
     title: 'Iniciar sesión · Vynlist',
     canActivate: [guestGuard],

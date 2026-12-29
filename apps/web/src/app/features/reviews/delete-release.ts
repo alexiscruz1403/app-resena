@@ -1,8 +1,8 @@
 import { Component, inject, input, output, signal, viewChild } from '@angular/core';
 import type { OwnReview } from '@vynlist/shared';
-import { conflictIn, Reviews, type Target } from '../../core/reviews';
+import type { Target } from '../../core/changes';
+import { Reviews } from '../../core/reviews';
 import { Dialog } from '../../shared/dialog';
-import { messageOf } from '../../shared/forms';
 import { Toasts } from '../../shared/toasts';
 
 /** The text of a record can go without the scores of its songs, which are of other records too. */
@@ -34,7 +34,6 @@ export class DeleteRelease {
   readonly target = input.required<Target>();
   readonly current = input.required<Pick<OwnReview, 'version' | 'body' | 'score'>>();
   readonly deleted = output();
-  readonly stale = output();
 
   protected readonly scores = signal(false);
   protected readonly busy = signal(false);
@@ -56,17 +55,15 @@ export class DeleteRelease {
 
   protected async remove(): Promise<void> {
     this.busy.set(true);
-    try {
-      const scores = this.scores();
-      await this.#reviews.remove(this.target(), this.current(), scores);
-      this.close();
-      this.#toasts.show(scores ? 'Reseña y puntajes borrados' : 'Reseña borrada');
-      this.deleted.emit();
-    } catch (error) {
-      if (conflictIn(error)) this.stale.emit();
-      this.problem.set(messageOf(error));
-    } finally {
-      this.busy.set(false);
-    }
+    const scores = this.scores();
+    const outcome = await this.#reviews.remove(this.target(), this.current(), scores);
+    this.busy.set(false);
+    if (outcome.status === 'rejected') return this.problem.set(outcome.message);
+    this.close();
+    // The page has the two versions to choose from.
+    if (outcome.status === 'conflict') return;
+    const waits = outcome.status === 'pending' ? '. Se envía cuando vuelva la conexión' : '';
+    this.#toasts.show(`${scores ? 'Reseña y puntajes borrados' : 'Reseña borrada'}${waits}`);
+    this.deleted.emit();
   }
 }

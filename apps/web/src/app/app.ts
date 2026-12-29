@@ -3,12 +3,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, pairwise } from 'rxjs';
 import { AppState } from './core/app-state';
+import { Connection } from './core/connection';
+import { Install } from './core/install';
 import { Notices } from './core/notices';
 import { Reporting } from './core/reporting';
+import { Saved } from './core/saved';
 import { Session } from './core/session';
+import { Sync } from './core/sync';
 import { ReportDialog } from './features/reports/report-dialog';
 import { Icon, type IconName } from './shared/icon';
 import { ConfirmDialog } from './shared/confirm';
+import { pluralize } from './shared/text';
 import { ToastRegion } from './shared/toasts';
 
 interface Section {
@@ -49,12 +54,32 @@ export class App {
       .filter(Boolean)
       .join('. ');
   });
+  readonly #sync = inject(Sync);
+  readonly #connection = inject(Connection);
+  /** Always in sight: whether what the person did is in the server (OFF-4). */
+  protected readonly state = computed((): { icon: IconName; text: string } => {
+    const { length } = this.#sync.changes();
+    if (length) {
+      const icon = this.#connection.online() ? 'clock' : 'offline';
+      return { icon, text: pluralize(length, 'pendiente', 'pendientes') };
+    }
+    const state = this.#connection.state();
+    if (state === 'online') return { icon: 'online', text: 'Al día' };
+    return { icon: 'offline', text: state === 'offline' ? 'Sin conexión' : 'Sin servicio' };
+  });
+  protected readonly catalog = this.#appState.catalog;
   protected readonly sections = computed((): Section[] => [
     { path: '/', name: 'Inicio', icon: 'home' },
     ...(this.#appState.catalog()
       ? [
           { path: '/feed', name: 'Feed', icon: 'feed' as const },
           { path: '/search', name: 'Buscar', icon: 'search' as const },
+          {
+            path: '/saved',
+            name: 'Guardados',
+            icon: 'save' as const,
+            pending: this.#sync.changes().length ? 'Hay cambios pendientes' : '',
+          },
         ]
       : []),
     {
@@ -67,6 +92,9 @@ export class App {
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
 
   constructor() {
+    inject(Saved).start();
+    // The browser offers to install it only once, early.
+    inject(Install);
     // A screen reader starts reading the new page, not the link that was pressed.
     inject(Router)
       .events.pipe(

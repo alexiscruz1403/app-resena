@@ -32,6 +32,21 @@ export class Session {
     this.state.set(await firstValueFrom(this.#http.get<SessionResponse>('/api/auth/session')));
   }
 
+  /** The connection is back, and the session that was shown came from the device. */
+  async revalidate(): Promise<void> {
+    const before = this.me();
+    const { me } = await firstValueFrom(this.#http.get<SessionResponse>('/api/auth/session'));
+    if (JSON.stringify(me) === JSON.stringify(before)) return;
+    this.set(me);
+    if (before && !me) await this.closed();
+  }
+
+  /** It ended somewhere else. */
+  closed(): Promise<boolean> {
+    const next = this.#router.url;
+    return this.#router.navigate(['/login'], { queryParams: { next, notice: 'closed' } });
+  }
+
   async signOut(): Promise<void> {
     await firstValueFrom(this.#http.post('/api/auth/sign-out', null));
     this.set(null);
@@ -93,7 +108,7 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
       const code = (error.error as { error?: string } | null)?.error;
       if (code === 'unauthenticated' && session.me()) {
         session.set(null);
-        void router.navigate(['/login'], { queryParams: { next: router.url, notice: 'closed' } });
+        void session.closed();
       } else if (code === 'terms_required') {
         const me = session.me();
         if (me) session.set({ ...me, termsAccepted: false });

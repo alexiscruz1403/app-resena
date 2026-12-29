@@ -4,10 +4,12 @@ import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import type { RegistrationStatus, SignInResponse } from '@vynlist/shared';
 import { firstValueFrom } from 'rxjs';
+import { Connection } from '../../core/connection';
 import { Session } from '../../core/session';
 import { Field, FormError } from '../../shared/field';
 import { emailRule, filled, send } from '../../shared/forms';
 import { Icon } from '../../shared/icon';
+import { OfflineNotice } from '../../shared/notices';
 import { LegalLinks } from '../legal/legal-links';
 
 const NOTICES: Record<string, { heading: string; text: string }> = {
@@ -23,9 +25,12 @@ const NOTICES: Record<string, { heading: string; text: string }> = {
 
 @Component({
   selector: 'app-login',
-  imports: [Field, FormError, FormField, FormRoot, Icon, LegalLinks, RouterLink],
+  imports: [Field, FormError, FormField, FormRoot, Icon, LegalLinks, OfflineNotice, RouterLink],
   template: `<div class="access">
     <h1 class="title-1">Iniciar sesión</h1>
+    @if (!connection.online()) {
+      <app-offline-notice class="w-full" detail="Para entrar hace falta conexión." />
+    }
     @if (shownNotice(); as n) {
       <div class="flex gap-3 rounded-base bg-surface-2 px-4 py-3.5" role="status">
         <app-icon class="mt-0.5" [name]="notice() === 'reset' ? 'done' : 'lock'" />
@@ -74,6 +79,7 @@ export class Login {
   readonly #router = inject(Router);
   readonly #session = inject(Session);
 
+  protected readonly connection = inject(Connection);
   protected readonly shownNotice = computed(() => NOTICES[this.notice() ?? '']);
   readonly #registration = httpResource<RegistrationStatus>(() => '/api/registration');
   protected readonly open = computed(

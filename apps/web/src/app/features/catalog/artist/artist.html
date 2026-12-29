@@ -49,7 +49,6 @@
       detail="Del artista, no de sus canciones"
       [target]="target()"
       [current]="current"
-      (stale)="own.reload()"
     />
     } @else if (own.error()) {
     <app-own-error class="side-card" (retry)="own.reload()" />
@@ -144,7 +143,12 @@
   <app-not-found heading="No encontramos este artista" />
   } @else {
   <h1 class="sr-only">Artista</h1>
-  <app-load-error heading="No pudimos cargar el artista" (retry)="artist.reload(); load()" />
+  <app-load-error
+    heading="No pudimos cargar el artista"
+    offlineHeading="Este artista necesita conexión"
+    offlineDetail="Los artistas no se guardan en el dispositivo. Los discos que descargaste sí están disponibles."
+    (retry)="artist.reload(); load()"
+  />
   }
 </div>
 }

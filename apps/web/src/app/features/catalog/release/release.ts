@@ -16,6 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import {
+  applyChanges,
   formatScore,
   type OwnRelease,
   type OwnSong,
@@ -23,14 +24,20 @@ import {
   type ResourceReviews,
   type Track,
 } from '@vynlist/shared';
-import { type Content, keyOf, Reviews, type Target } from '../../../core/reviews';
+import { type Content, keyOf, type Target } from '../../../core/changes';
+import { Connection } from '../../../core/connection';
+import { Copies } from '../../../core/copies';
+import { onBack } from '../../../core/on-back';
+import { Reviews } from '../../../core/reviews';
+import { Saved } from '../../../core/saved';
+import { Sync } from '../../../core/sync';
 import { Cover } from '../../../shared/cover';
 import { mediaQuery, WIDE } from '../../../shared/media';
-import { LoadError, NotFound, SpotifyNotice } from '../../../shared/notices';
+import { LoadError, NotFound, OfflineNotice, SpotifyNotice } from '../../../shared/notices';
 import { ResourceFacts } from '../../../shared/resource-facts';
 import { SkeletonDetail } from '../../../shared/skeleton';
 import { Player, SpotifyCredit } from '../../../shared/spotify';
-import { formatDuration, KIND_NAME, pluralize } from '../../../shared/text';
+import { formatDuration, formatRecent, KIND_NAME, pluralize } from '../../../shared/text';
 import { Toasts } from '../../../shared/toasts';
 import { BestReviews } from '../../reviews/best-reviews';
 import { GroupScore } from '../../reviews/group-score';
@@ -39,6 +46,7 @@ import { OwnError } from '../../reviews/own-error';
 import { RatingCard } from '../../reviews/rating-card';
 import { RatingSheet } from '../../reviews/rating-sheet';
 import { ReleaseText } from '../../reviews/release-text';
+import { SaveButton } from '../../saved/save-button';
 
 const placeOf = ({ disc, position }: Pick<Track, 'disc' | 'position'>) => `${disc}-${position}`;
 
@@ -51,11 +59,13 @@ const placeOf = ({ disc, position }: Pick<Track, 'disc' | 'position'>) => `${dis
     SpotifyCredit,
     LoadError,
     MyScore,
+    OfflineNotice,
     OwnError,
     RatingCard,
     RatingSheet,
     ReleaseText,
     ResourceFacts,
+    SaveButton,
     SkeletonDetail,
     NotFound,
     Player,
@@ -80,8 +90,31 @@ export class Release {
   protected readonly reviews = httpResource<ResourceReviews>(
     () => `/api/resources/release/${encodeURIComponent(this.id())}/reviews`,
   );
-  /** Undefined while it loads or when it fails. */
-  protected readonly mine = computed(() => (this.own.hasValue() ? this.own.value() : undefined));
+  readonly #sync = inject(Sync);
+  readonly #saved = inject(Saved);
+  readonly #copies = inject(Copies);
+  protected readonly connection = inject(Connection);
+  /** Undefined while it loads or when it fails. With what the server does not have yet. */
+  protected readonly mine = computed(() => {
+    if (!this.own.hasValue()) return undefined;
+    const ids = this.#saved.find(this.id())?.ids ?? [this.id()];
+    return applyChanges(this.own.value(), ids, this.#sync.changes());
+  });
+  protected readonly cover = computed(
+    () => (this.release.hasValue() && this.release.value().cover) || this.#saved.cover(this.id()),
+  );
+  /** What a person can do now, and how old is what they see (OFF-7). */
+  protected readonly offline = computed(() => {
+    const url = `/api/resources/release/${encodeURIComponent(this.id())}/reviews`;
+    const date = this.#copies.dateOf(url);
+    if (date) {
+      return `Podés puntuar igual. Las reseñas y el promedio son de: ${formatRecent(date)}.`;
+    }
+    if (this.connection.online()) return '';
+    return this.#saved.find(this.id())
+      ? 'Podés puntuar igual.'
+      : 'Podés puntuar mientras no salgas de esta página. El disco no está guardado.';
+  });
   protected readonly notFound = computed(() => [400, 404].includes(this.release.statusCode() ?? 0));
   protected readonly formatDuration = formatDuration;
   protected readonly format = formatScore;
@@ -194,6 +227,12 @@ export class Release {
       const release = target.kind === 'release' ? target.id : target.release;
       if (release !== this.id() || !result.release) return;
       this.own.set(result.release);
+      this.reviews.reload();
+    });
+    this.#sync.dropped.pipe(takeUntilDestroyed()).subscribe(() => this.own.reload());
+    onBack(() => {
+      this.release.reload();
+      this.own.reload();
       this.reviews.reload();
     });
     effect(() => {

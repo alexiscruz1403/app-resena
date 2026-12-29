@@ -20,7 +20,9 @@ import {
   type SearchKind,
   type SearchResponse,
 } from '@vynlist/shared';
+import { Connection } from '../../../core/connection';
 import { KeptLists } from '../../../core/kept-lists';
+import { onBack } from '../../../core/on-back';
 import { LoadMore } from '../../../shared/load-more';
 import { SpotifyNotice, LoadError } from '../../../shared/notices';
 import { Paged } from '../../../shared/paged';
@@ -139,6 +141,7 @@ export class Search {
   );
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
 
+  protected readonly connection = inject(Connection);
   readonly #http = inject(HttpClient);
   readonly #router = inject(Router);
   readonly #kept = inject(KeptLists);
@@ -166,6 +169,10 @@ export class Search {
           this.#asked = query;
         } else this.search();
       });
+    });
+    onBack(() => {
+      this.recent.reload();
+      if (!this.#results.settled()) this.search();
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.#debounce);

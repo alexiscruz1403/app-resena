@@ -12,19 +12,26 @@ import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { BIO_MAX, type Me, NAME_MAX, PHOTO_MAX_BYTES, PHOTO_TYPES } from '@vynlist/shared';
 import { firstValueFrom } from 'rxjs';
+import { Connection } from '../../core/connection';
 import { Session } from '../../core/session';
 import { Avatar } from '../../shared/avatar';
 import { Field, FormError } from '../../shared/field';
 import { filled, messageOf, send } from '../../shared/forms';
 import { Icon } from '../../shared/icon';
+import { OfflineNotice } from '../../shared/notices';
 import { Toasts } from '../../shared/toasts';
 import { ProfileDraft } from './profile-draft';
 
 @Component({
   selector: 'app-edit-profile',
-  imports: [Avatar, Field, FormError, FormField, FormRoot, Icon, RouterLink],
+  imports: [Avatar, Field, FormError, FormField, FormRoot, Icon, OfflineNotice, RouterLink],
   template: `<div class="page">
     <h1 class="title-1">Editar perfil</h1>
+    @if (!connection.online()) {
+      <app-offline-notice
+        detail="Podés escribir los cambios, pero se guardan recién cuando vuelva."
+      />
+    }
     @if (me(); as user) {
       <form class="grid max-w-[34rem] gap-7" [formRoot]="form" (submit)="save()">
         <fieldset>
@@ -119,6 +126,7 @@ export class EditProfile {
   readonly #toasts = inject(Toasts);
   readonly #session = inject(Session);
   readonly #draft = inject(ProfileDraft);
+  protected readonly connection = inject(Connection);
   protected readonly me = this.#session.me;
   protected readonly nameMax = NAME_MAX;
   protected readonly bioMax = BIO_MAX;

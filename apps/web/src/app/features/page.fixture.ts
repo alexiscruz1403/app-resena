@@ -5,6 +5,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { Me } from '@vynlist/shared';
 import { routes } from '../app.routes';
+import { LocalDb } from '../core/local-db';
 import { me } from '../core/me.fixture';
 
 /** jsdom has no media queries: each test decides if there is room for the score card. */
@@ -24,6 +25,8 @@ export async function openPage(path: string, catalog = true, person: Me | null =
       provideRouter(routes, withComponentInputBinding()),
     ],
   });
+  // The database outlives each test.
+  await (await TestBed.inject(LocalDb).open()).forget();
   const http = TestBed.inject(HttpTestingController);
   const harness = await RouterTestingHarness.create();
   let done = false;

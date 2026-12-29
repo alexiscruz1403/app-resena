@@ -1,6 +1,8 @@
 <div [class]="framed() ? 'min-h-dvh lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]' : ''">
   @if (framed()) {
-  <header class="bg-frame px-4 py-1.5 text-on-violet lg:sticky lg:top-0 lg:h-dvh lg:px-3 lg:py-5">
+  <header
+    class="flex items-center justify-between bg-frame px-4 py-1.5 text-on-violet lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:px-3 lg:py-5"
+  >
     <a
       routerLink="/"
       class="inline-flex min-h-11 items-center text-[1.25rem] font-bold lg:px-3 lg:text-[1.5rem]"
@@ -30,6 +32,14 @@
       </a>
       }
     </nav>
+    @if (catalog()) {
+    <a
+      routerLink="/saved"
+      class="inline-flex min-h-11 items-center gap-2 text-[0.875rem] text-muted lg:mt-auto lg:px-3"
+    >
+      <app-icon [name]="state().icon" [size]="18" /><span role="status">{{ state().text }}</span>
+    </a>
+    }
   </header>
   }
   <main

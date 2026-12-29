@@ -11,16 +11,17 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatScore, type OwnReview, REVIEW_MAX, type ReviewConflict } from '@vynlist/shared';
+import { formatScore, type OwnReview, REVIEW_MAX } from '@vynlist/shared';
 import {
-  conflictIn,
+  type Base,
   type Content,
   keyOf,
-  Reviews,
+  type Outcome,
   sameContent,
   type Target,
-} from '../../core/reviews';
-import { messageOf } from '../../shared/forms';
+} from '../../core/changes';
+import { Reviews } from '../../core/reviews';
+import { Sync } from '../../core/sync';
 import { Icon } from '../../shared/icon';
 import { Toasts } from '../../shared/toasts';
 import { Conflict } from './conflict';
@@ -80,7 +81,7 @@ let next = 0;
     </div>
     <div class="grid gap-3.5 px-4.5 pt-4 pb-4.5">
       @if (conflict(); as data) {
-        <app-conflict [data]="data" [busy]="busy()" (chosen)="resolve($event)" />
+        <app-conflict [change]="data" (chosen)="resolved()" />
       } @else {
         @if (alsoIn().length) {
           <p class="text-[0.9375rem] text-ink-2 wrap-anywhere">{{ elsewhere() }}</p>
@@ -131,33 +132,34 @@ export class RatingCard implements OnDestroy {
   readonly closed = output();
   /** Saved with the button, so the page can go on with the next song. */
   readonly done = output();
-  /** The review on the server is not the one on the page. */
-  readonly stale = output();
 
   protected readonly id = `comment-${next++}`;
   protected readonly max = REVIEW_MAX;
   protected readonly format = formatScore;
   readonly #reviews = inject(Reviews);
+  readonly #sync = inject(Sync);
   readonly #toasts = inject(Toasts);
   private readonly ruler = viewChild.required(Ruler);
   #gone = false;
 
-  /** Starts again with another song, or when this one is saved. */
+  /**
+   * Starts again with another song, or when this one is saved. A new version of the same thing, as
+   * when a change gets to the server, does not touch what is being written.
+   */
   readonly #start = computed(
     () => {
       const target = this.target();
-      const { version, score, body } = this.current();
+      const { score, body } = this.current();
       const draft = this.#reviews.drafts.get(keyOf(target));
-      return { key: `${keyOf(target)} ${version}`, ...(draft ?? { score, body }) };
+      const key = JSON.stringify([keyOf(target), score, body]);
+      return { key, ...(draft ?? { score, body }) };
     },
     { equal: (a, b) => a.key === b.key },
   );
   protected readonly score = linkedSignal(() => this.#start().score);
   protected readonly body = linkedSignal(() => this.#start().body ?? '');
   protected readonly problem = linkedSignal(() => (this.#start(), ''));
-  protected readonly conflict = linkedSignal<ReviewConflict | undefined>(
-    () => (this.#start(), undefined),
-  );
+  protected readonly conflict = computed(() => this.#sync.conflictOf(this.target()));
   protected readonly busy = signal(false);
   protected readonly elsewhere = computed(() => {
     const names = this.alsoIn().map((title) => `“${title}”`);
@@ -193,53 +195,51 @@ export class RatingCard implements OnDestroy {
   protected async clear(): Promise<void> {
     const target = this.target();
     const before = this.current();
-    const saved = await this.#send({ score: null, body: before.body }, true);
-    if (!saved) return;
+    const base = await this.#send({ score: null, body: before.body }, true);
+    if (!base) return;
     this.#toasts.show(`Quitaste el puntaje de “${target.name}”`, () =>
-      this.#undo(target, { ...before, version: saved.version, score: null }, before),
+      this.#undo(target, base, before),
     );
     if (this.closable()) this.closed.emit();
   }
 
-  protected async resolve(mine: boolean): Promise<void> {
-    const { current, sent } = this.conflict()!;
-    if (mine) {
-      await this.#send(sent, false, current);
-    } else {
-      this.#reviews.drafts.delete(keyOf(this.target()));
-      this.score.set(current.score);
-      this.body.set(current.body ?? '');
-      this.conflict.set(undefined);
-      this.stale.emit();
-    }
+  /** The page shows what was chosen, also when it was already there. */
+  protected resolved(): void {
+    this.#reviews.drafts.delete(keyOf(this.target()));
+    const { score, body } = this.current();
+    this.score.set(score);
+    this.body.set(body ?? '');
   }
 
-  async #send(content: Content, quiet = false, base: OwnReview = this.current()) {
+  /** What is there now, to go on or to undo it. Undefined when it could not be saved. */
+  async #send(content: Content, quiet = false): Promise<Base | undefined> {
     if (this.busy()) return undefined;
     const target = this.target();
+    const before = this.current();
     this.busy.set(true);
     this.problem.set('');
     try {
-      const saved = await this.#reviews.save(target, base, content);
-      if (!quiet) this.#toasts.show(this.#message(target, base, content));
-      return saved;
-    } catch (error) {
-      const conflict = conflictIn(error);
+      const outcome = await this.#reviews.save(target, before, content);
+      if (outcome.status === 'saved' || outcome.status === 'pending') {
+        if (!quiet) this.#toasts.show(this.#message(target, before, content, outcome));
+        return baseOf(content, outcome, before);
+      }
       // The person is already somewhere else.
-      if (this.#gone || keyOf(this.target()) !== keyOf(target)) this.#keep(target, content, error);
-      else if (conflict) this.conflict.set(conflict);
-      else this.problem.set(messageOf(error));
+      if (this.#gone || keyOf(this.target()) !== keyOf(target))
+        this.#left(target, content, outcome);
+      else if (outcome.status === 'rejected') this.problem.set(outcome.message);
       return undefined;
     } finally {
       this.busy.set(false);
     }
   }
 
-  #message(target: Target, before: Content, { score, body }: Content): string {
-    if (score === null && body === null) return `Borraste tu reseña de “${target.name}”`;
-    if (score === null || score === before.score) return 'Comentario guardado';
+  #message(target: Target, before: Content, { score, body }: Content, outcome: Outcome): string {
+    const waits = outcome.status === 'pending' ? '. Se envía cuando vuelva la conexión' : '';
+    if (score === null && body === null) return `Borraste tu reseña de “${target.name}”${waits}`;
+    if (score === null || score === before.score) return `Comentario guardado${waits}`;
     const everywhere = this.alsoIn().length ? '. Vale en todos sus discos' : '';
-    return `“${target.name}”: ${formatScore(score)}${everywhere}`;
+    return `“${target.name}”: ${formatScore(score)}${waits || everywhere}`;
   }
 
   /**
@@ -251,27 +251,27 @@ export class RatingCard implements OnDestroy {
     if (!content) return;
     const target = untracked(this.target);
     const before = untracked(this.current);
-    try {
-      const saved = await this.#reviews.save(target, before, content);
-      this.#toasts.show(this.#message(target, before, content), () =>
-        this.#undo(target, { ...content, version: saved.version }, before),
+    const outcome = await this.#reviews.save(target, before, content);
+    if (outcome.status === 'saved' || outcome.status === 'pending') {
+      this.#toasts.show(this.#message(target, before, content, outcome), () =>
+        this.#undo(target, baseOf(content, outcome, before), before),
       );
-    } catch (error) {
-      this.#keep(target, content, error);
+    } else this.#left(target, content, outcome);
+  }
+
+  /** Nobody was looking when it did not work. */
+  #left(target: Target, content: Content, outcome: Outcome): void {
+    if (outcome.status === 'rejected') {
+      this.#reviews.drafts.set(keyOf(target), content);
+      this.#toasts.show(`No guardamos “${target.name}”. ${outcome.message}`);
+    } else {
+      this.#toasts.show(`“${target.name}” tiene dos versiones. Elegí una en Guardados`);
     }
   }
 
-  #keep(target: Target, content: Content, error: unknown): void {
-    this.#reviews.drafts.set(keyOf(target), content);
-    this.#toasts.show(`No guardamos “${target.name}”. ${messageOf(error)}`);
-  }
-
-  async #undo(target: Target, base: Content & { version: number }, before: Content) {
-    try {
-      await this.#reviews.save(target, base, before);
-    } catch (error) {
-      this.#toasts.show(messageOf(error));
-    }
+  async #undo(target: Target, base: Base, before: Content): Promise<void> {
+    const outcome = await this.#reviews.save(target, base, before);
+    if (outcome.status === 'rejected') this.#toasts.show(outcome.message);
   }
 
   ngOnDestroy(): void {
@@ -279,3 +279,9 @@ export class RatingCard implements OnDestroy {
     if (!this.closable()) void this.flush();
   }
 }
+
+const baseOf = ({ score, body }: Content, outcome: Outcome, before: Base): Base => ({
+  score,
+  body,
+  version: outcome.status === 'saved' ? outcome.version : before.version,
+});

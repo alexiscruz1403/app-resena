@@ -2,6 +2,6 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "types": [] },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.spec.ts", "src/**/*.fixture.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.fixture.ts", "src/test-setup.ts"],
   "references": []
 }
