@@ -34,8 +34,9 @@ test('from the invitation to a private profile that others can not read', async 
   const dialog = admin.page.getByRole('dialog');
   await dialog.getByLabel('Nota').fill(lu.username);
   await dialog.getByRole('button', { name: 'Crear invitación' }).click();
+  // The dialog opens a moment before the link is in the field.
+  await expect(dialog.getByLabel('Enlace')).toHaveValue(/\/invite#/);
   const link = await dialog.getByLabel('Enlace').inputValue();
-  expect(link).toContain('/invite#');
   await dialog.getByRole('button', { name: 'Listo' }).click();
   await expect(admin.page.getByText(lu.username)).toBeVisible();
 
