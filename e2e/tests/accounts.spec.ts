@@ -194,7 +194,7 @@ test('the administrator adds, corrects and finds a record of their own', async (
     .first()
     .click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await expect(page.getByText('EP, 2024')).toBeVisible();
+  await expect(page.locator('app-resource-facts')).toHaveText(/EP\s*2024/);
   await expect(page.getByText('Spotify', { exact: false })).toHaveCount(0);
 
   // Opening a result leaves it in the recent searches.

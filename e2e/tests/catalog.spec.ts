@@ -92,6 +92,42 @@ test('loads more results while going down, and keeps the place when going back',
   await expectReturns(page, releases, page.getByText('Sencillo 20', { exact: true }));
 });
 
+/** Presses a filter further down than the top of the page, and expects not to move. */
+async function expectStays(page: Page, filter: Locator, address: RegExp) {
+  await filter.evaluate((button) => scrollBy(0, button.getBoundingClientRect().top - 120));
+  const before = await page.evaluate(() => scrollY);
+  expect(before).toBeGreaterThan(40);
+  await filter.click();
+  await expect(page).toHaveURL(address);
+  await expect(page.locator('main [aria-busy=true]')).toHaveCount(0);
+  await expect(page.locator('main a[href^="/release/"]').first()).toBeVisible();
+  // The router moves the page a bit after the navigation.
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBeCloseTo(before, -1);
+}
+
+test('filtering a discography keeps the place', async ({ page }) => {
+  await prepare(page);
+  await page.goto(`/artist/${id('costa')}`);
+  const filter = (name: RegExp) => page.getByRole('button', { name });
+  await expect(filter(/^Sencillos/)).toBeVisible();
+  // On a wide screen the filters are near the top.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 });
+  await expectStays(page, filter(/^Sencillos/), /kind=single/);
+  // Only three records.
+  await expectStays(page, filter(/^Álbumes/), /kind=album/);
+});
+
+test('filtering a search keeps the place', async ({ page }) => {
+  await prepare(page);
+  await page.goto('/search?q=costa');
+  const filter = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(page.locator('main a[href^="/release/"]').first()).toBeVisible();
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 });
+  await expectStays(page, filter('Sencillos'), /kind=singles/);
+  await expectStays(page, filter('Álbumes'), /kind=albums/);
+});
+
 test('a record opened twice comes from Redis', async ({ request }) => {
   const path = `/api/resources/release/${id('mareadeluxe')}`;
   expect((await request.get(path)).status()).toBe(200);
