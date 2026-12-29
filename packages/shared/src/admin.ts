@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { releaseKindSchema } from './catalog.js';
-import { NOTE_MAX } from './limits.js';
+import { NOTE_MAX, RESOLUTION_MAX } from './limits.js';
+import { reportKindSchema, reportReasonSchema } from './reports.js';
+import { personCardSchema } from './social.js';
 
 export const invitationSchema = z.object({
   id: z.uuid(),
@@ -83,3 +85,78 @@ export const adminRecordingSchema = z.object({
 export type AdminRecording = z.infer<typeof adminRecordingSchema>;
 export const adminRecordingsSchema = z.object({ recordings: z.array(adminRecordingSchema) });
 export type AdminRecordings = z.infer<typeof adminRecordingsSchema>;
+
+export const reportStatusSchema = z.enum(['open', 'hidden', 'dismissed']);
+export type ReportStatus = z.infer<typeof reportStatusSchema>;
+
+export const reportsQuerySchema = z.object({
+  status: z.enum(['open', 'resolved']).default('open'),
+  kind: reportKindSchema.optional(),
+  offset: z.coerce.number().int().min(0).max(100_000).default(0),
+});
+
+export const adminReportSchema = z.object({
+  id: z.uuid(),
+  kind: reportKindSchema,
+  status: reportStatusSchema,
+  reason: reportReasonSchema,
+  details: z.string().nullable(),
+  /** Null when the account no longer exists. */
+  reporter: personCardSchema.nullable(),
+  createdAt: z.iso.datetime(),
+  resolution: z.string().nullable(),
+  resolvedAt: z.iso.datetime().nullable(),
+  /** Of the reported content, as it is now. */
+  author: personCardSchema,
+  text: z.string().nullable(),
+  score: z.number().nullable(),
+  /** Where it is: the review, or the one that was commented. Null for a profile. */
+  review: z.object({ author: z.string(), title: z.string().nullable() }).nullable(),
+});
+export type AdminReport = z.infer<typeof adminReportSchema>;
+
+export const adminReportsSchema = z.object({
+  counts: z.object({ open: z.number().int(), resolved: z.number().int() }),
+  reports: z.array(adminReportSchema),
+  nextOffset: z.number().int().nullable(),
+});
+export type AdminReports = z.infer<typeof adminReportsSchema>;
+
+const resolutionSchema = z.string().trim().min(1).max(RESOLUTION_MAX);
+export const resolveReportSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('hide'), resolution: resolutionSchema }),
+  z.object({ action: z.literal('dismiss'), resolution: resolutionSchema }),
+  /** Shows again what was hidden. */
+  z.object({ action: z.literal('restore') }),
+]);
+export type ResolveReport = z.input<typeof resolveReportSchema>;
+
+export const adminActionKindSchema = z.enum([
+  'registration_opened',
+  'registration_closed',
+  'invitation_created',
+  'invitation_revoked',
+  'release_created',
+  'release_edited',
+  'recordings_merged',
+  'content_hidden',
+  'report_dismissed',
+  'content_restored',
+]);
+export type AdminActionKind = z.infer<typeof adminActionKindSchema>;
+
+export const adminActionsSchema = z.object({
+  actions: z.array(
+    z.object({
+      id: z.uuid(),
+      action: adminActionKindSchema,
+      createdAt: z.iso.datetime(),
+      /** Of a report: what it was about, and whose. Null when the account no longer exists. */
+      content: reportKindSchema.nullable(),
+      username: z.string().nullable(),
+      /** Of a record or a song, if it is still there. */
+      title: z.string().nullable(),
+    }),
+  ),
+});
+export type AdminActions = z.infer<typeof adminActionsSchema>;

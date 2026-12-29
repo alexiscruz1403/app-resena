@@ -34,12 +34,14 @@ export const artistSummarySchema = z.object({
 });
 export type ArtistSummary = z.infer<typeof artistSummarySchema>;
 
-export const searchKindSchema = z.enum(['all', 'albums', 'singles', 'artists']);
+const catalogKindSchema = z.enum(['all', 'albums', 'singles', 'artists']);
+/** People are not in the catalog: they have their own route. */
+export const searchKindSchema = z.enum([...catalogKindSchema.options, 'people']);
 export type SearchKind = z.infer<typeof searchKindSchema>;
 
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(1).max(100),
-  kind: searchKindSchema.default('all'),
+  kind: catalogKindSchema.default('all'),
   artist: z.string().trim().max(100).optional(),
   offset: z.coerce.number().int().min(0).max(990).default(0),
 });

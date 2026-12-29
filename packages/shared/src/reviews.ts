@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { releaseKindSchema, resourceIdSchema } from './catalog.js';
-import { REVIEW_MAX } from './limits.js';
+import { COMMENT_MAX, REVIEW_MAX } from './limits.js';
 import { SCORE_MAX, SCORE_MIN } from './scores.js';
+import { personCardSchema } from './social.js';
 
 export const reviewKindSchema = z.enum(['recording', 'release', 'artist']);
 export type ReviewKind = z.infer<typeof reviewKindSchema>;
@@ -102,6 +103,8 @@ export type ReviewConflict = z.infer<typeof reviewConflictSchema>;
 const reviewSongSchema = z.object({
   disc: z.number().int(),
   position: z.number().int(),
+  /** Its own review, when it has a text to open. */
+  id: z.uuid().nullable(),
   /** Null when it is not known, or while Spotify does not answer. */
   title: z.string().nullable(),
   score: z.number().nullable(),
@@ -116,12 +119,18 @@ export const reviewSchema = z.object({
   score: z.number().nullable(),
   body: z.string().nullable(),
   version: z.number().int(),
-  createdAt: z.iso.datetime(),
+  /** Since when it is in the feed or, if it is not there, since when it exists. */
+  date: z.iso.datetime(),
+  /** Hidden by the administration: only its author gets it. */
+  hidden: z.boolean(),
+  likes: z.number().int(),
+  liked: z.boolean(),
+  commentCount: z.number().int(),
   /** Only in a record. */
   tracks: z.object({ rated: z.number().int(), total: z.number().int() }).nullable(),
-  /** Only in a record: all of them, rated or not. */
+  /** Only in a record opened on its own: all of them, rated or not. */
   songs: z.array(reviewSongSchema).nullable(),
-  author: z.object({ username: z.string(), name: z.string(), photo: z.string().nullable() }),
+  author: personCardSchema,
   isMine: z.boolean(),
   resource: z.object({
     /** What the address of the review uses: of a song, its own. */
@@ -140,3 +149,43 @@ export const reviewSchema = z.object({
   }),
 });
 export type Review = z.infer<typeof reviewSchema>;
+
+export const commentSchema = z.object({
+  id: z.uuid(),
+  author: personCardSchema,
+  isMine: z.boolean(),
+  body: z.string(),
+  createdAt: z.iso.datetime(),
+  edited: z.boolean(),
+  hidden: z.boolean(),
+});
+export type Comment = z.infer<typeof commentSchema>;
+
+export const reviewPageSchema = reviewSchema.extend({ comments: z.array(commentSchema) });
+export type ReviewPage = z.infer<typeof reviewPageSchema>;
+
+export const newCommentSchema = z.object({ body: z.string().trim().min(1).max(COMMENT_MAX) });
+
+export const likesSchema = z.object({ likes: z.number().int(), liked: z.boolean() });
+export type Likes = z.infer<typeof likesSchema>;
+
+/** The place of the last review received: when it was published, to the microsecond, and its id. */
+const cursorSchema = z
+  .string()
+  .regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
+  .refine((cursor) => !Number.isNaN(Date.parse(cursor.slice(0, 27))));
+export const reviewListQuerySchema = z.object({ after: cursorSchema.optional() });
+export const reviewListSchema = z.object({
+  reviews: z.array(reviewSchema),
+  /** Value of `after` for the next ones. Null when there are no more. */
+  next: z.string().nullable(),
+});
+export type ReviewList = z.infer<typeof reviewListSchema>;
+
+/** What the others think of a record or an artist. */
+export const resourceReviewsSchema = z.object({
+  /** Of everyone who rated it, also with a private profile. Null when nobody did. */
+  average: z.object({ score: z.number(), count: z.number().int() }).nullable(),
+  top: z.array(reviewSchema),
+});
+export type ResourceReviews = z.infer<typeof resourceReviewsSchema>;

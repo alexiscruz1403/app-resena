@@ -3,7 +3,7 @@
  */
 
 /** Changes only when the terms or the privacy policy change in a way people must accept again. */
-export const TERMS_VERSION = '1';
+export const TERMS_VERSION = '2';
 
 export const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 export const USERNAME_MAX = 20;
@@ -17,6 +17,19 @@ export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const RECENT_SEARCHES = 8;
 export const REVIEW_MAX = 5000;
+export const COMMENT_MAX = 1000;
+export const REPORT_DETAILS_MAX = 500;
+/** What the administrator writes, and the author of the content reads. */
+export const RESOLUTION_MAX = 200;
+export const FEED_PAGE = 10;
+
+const CONTENT_REASONS = ['disrespect', 'personal_data', 'copied', 'spam', 'other'] as const;
+/** Why each kind of content can be reported (SPEC 4.7). */
+export const REPORT_REASONS = {
+  review: CONTENT_REASONS,
+  comment: CONTENT_REASONS,
+  profile: ['impersonation', 'offensive_profile', 'personal_data', 'harassment', 'spam', 'other'],
+} as const;
 
 /** `/profile/edit` is a page, so nobody can be called like that. */
 export const RESERVED_USERNAMES: readonly string[] = ['edit'];
