@@ -9,6 +9,8 @@ x-env: &env
   SPOTIFY_CLIENT_SECRET: e2e
   SPOTIFY_API_URL: http://spotify:4100/v1
   SPOTIFY_ACCOUNTS_URL: http://spotify:4100
+  MUSICBRAINZ_URL: http://musicbrainz:4102/ws/2
+  COVERART_URL: http://musicbrainz:4102
   PUBLIC_URL: http://localhost:8083
   BETTER_AUTH_SECRET: only-for-the-end-to-end-tests-0000
   RESEND_API_KEY: e2e
@@ -52,6 +54,27 @@ services:
       timeout: 3s
       retries: 20
 
+  # Records can only be kept in a device with its data.
+  musicbrainz:
+    build:
+      context: ./fakes
+      dockerfile_inline: |
+        FROM node:24-bookworm-slim
+        COPY musicbrainz.ts /fakes/
+        CMD ["node", "/fakes/musicbrainz.ts"]
+    environment: { PORT: '4102' }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4102/').then(() => {}, () => process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
   # Also simulated: the tests read here the codes and the links.
   resend:
     build:
@@ -88,6 +111,25 @@ services:
       migrate: { condition: service_completed_successfully }
       spotify: { condition: service_healthy }
       resend: { condition: service_healthy }
+
+  # Brings the data of MusicBrainz.
+  worker:
+    build: { context: .., target: api }
+    command: ['node', 'dist/worker.js']
+    environment: *env
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - process.exit(Date.now()-require('fs').statSync('/tmp/worker-heartbeat').mtimeMs<45000?0:1)
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      musicbrainz: { condition: service_healthy }
 
   web:
     build: { context: .., target: web }

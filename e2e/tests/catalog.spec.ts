@@ -50,7 +50,7 @@ test('search, open a record, listen and go back', async ({ page }) => {
     .first()
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Marea Baja' })).toBeVisible();
-  await expect(page.getByRole('listitem')).toHaveCount(12);
+  await expect(page.locator('button.song')).toHaveCount(12);
   await expect(page.getByRole('link', { name: 'Abrir en Spotify' })).toBeVisible();
   expect(spotifyRequests).toEqual([]);
 

@@ -88,6 +88,8 @@ test('review a record, edit it and delete it with its scores', async ({ page }) 
   await ruler(page).fill('90');
   await save(page).click();
   await expect(mine(page)).toContainText('9.0');
+  // The score is there at once, and the sheet of the phone closes a moment later.
+  await expect(page.getByText('“Texto de Spotify 1”: 9.0')).toBeVisible();
 
   const text = page.getByLabel('Tu reseña del disco');
   await text.fill('Corto y perfecto');
@@ -104,7 +106,7 @@ test('review a record, edit it and delete it with its scores', async ({ page }) 
   await page.getByRole('link', { name: 'Editar' }).click();
   await text.fill('Corto y casi perfecto');
   // The notice of the first time can still be there.
-  const edited = page.waitForResponse((response) => response.request().method() === 'PUT');
+  const edited = page.waitForResponse((response) => response.url().endsWith('/api/sync'));
   await page.getByRole('button', { name: 'Guardar reseña' }).click();
   expect((await edited).status()).toBe(200);
 
