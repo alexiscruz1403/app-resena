@@ -86,6 +86,22 @@ describe('record page', () => {
     expect(element.querySelector('iframe')?.src).toBe(release.player!.embedUrl);
   });
 
+  it.each([
+    [1, '352px'],
+    [5, '454px'],
+    [12, '520px'],
+  ])('gives the player of %i songs room on a phone', async (songs, height) => {
+    const { element, respond, press } = await openPage('/release/marea');
+    const tracks = Array.from({ length: songs }, (_, i) => ({
+      ...release.tracks[0]!,
+      position: i + 1,
+    }));
+    await respond('/api/resources/release/marea', { ...release, tracks });
+    await press('Escuchar 30 segundos');
+    const frame = element.querySelector('iframe')!;
+    expect(frame.style.getPropertyValue('--player-height')).toBe(height);
+  });
+
   it('says that Spotify is down, and keeps the rest', async () => {
     const { element, respond } = await openPage('/release/marea');
     await respond('/api/resources/release/marea', { ...release, spotify: 'down' });

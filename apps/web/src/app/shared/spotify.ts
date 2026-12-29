@@ -46,8 +46,8 @@ export class SpotifyCredit {
   template: `@if (data().embedUrl) {
       @if (open()) {
         <iframe
-          class="w-full rounded-[12px]"
-          height="352"
+          class="player"
+          [style.--player-height.px]="height()"
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
           [title]="'Reproductor de Spotify: ' + title()"
           [src]="src()"
@@ -74,6 +74,10 @@ export class Player {
   readonly data = input.required<PlayerData>();
   readonly title = input.required<string>();
   readonly available = input(true);
+  /** How many songs the list of the player has. */
+  readonly songs = input(1);
+  /** On a phone, its cover and buttons take 204 px and each song 50: the rest scrolls inside. */
+  protected readonly height = computed(() => Math.min(520, Math.max(352, 204 + this.songs() * 50)));
   /** Another record closes it. */
   protected readonly open = linkedSignal({
     source: () => this.data().url,
