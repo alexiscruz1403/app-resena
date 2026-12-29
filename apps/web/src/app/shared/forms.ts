@@ -1,3 +1,4 @@
+import type { WritableSignal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   type FieldTree,
@@ -40,11 +41,13 @@ function toErrors<T>(tree: FieldTree<T>, error: unknown): ValidationError.WithOp
  * Validates and sends. What the person wrote always stays, and the focus goes to the first field
  * to correct. True when it worked.
  */
-export async function send<T>(
+export async function send<T extends object>(
   tree: FieldTree<T>,
   action: () => Promise<unknown>,
 ): Promise<boolean> {
   if (tree().submitting()) return false;
+  // What failed last time blocks the form until its value changes, and trying again is fine.
+  (tree().value as WritableSignal<T>).update((value) => ({ ...value }));
   const done = await submit(tree, async () => {
     try {
       await action();

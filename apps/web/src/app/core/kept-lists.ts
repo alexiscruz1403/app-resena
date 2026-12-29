@@ -32,6 +32,23 @@ export class KeptLists {
     return this.#lists.get(key) as T | undefined;
   }
 
+  /** Someone the person can no longer see could be in any of them. */
+  clear(): void {
+    this.#lists.clear();
+  }
+
+  drop(...prefixes: string[]): void {
+    for (const key of this.#lists.keys()) {
+      if (prefixes.some((prefix) => key.startsWith(prefix))) this.#lists.delete(key);
+    }
+  }
+
+  update<T>(prefix: string, change: (list: T) => T): void {
+    for (const [key, list] of this.#lists) {
+      if (key.startsWith(prefix)) this.#lists.set(key, change(list as T));
+    }
+  }
+
   keep(key: string, list: unknown): void {
     if (!untracked(this.#session.me)) return;
     this.#lists.delete(key);

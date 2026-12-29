@@ -3,7 +3,7 @@ import type {
   OwnRelease,
   OwnSong,
   Release,
-  Review,
+  ReviewPage,
   ReviewConflict,
   SavedReview,
 } from '@vynlist/shared';
@@ -323,13 +323,18 @@ it('rates an artist apart from the songs', async () => {
 });
 
 describe('review page', () => {
-  const review: Review = {
+  const review: ReviewPage = {
     id: REVIEW,
     kind: 'recording',
     score: 8,
     body: 'Temazo',
     version: 2,
-    createdAt: '2026-03-04T12:00:00.000Z',
+    date: '2026-03-04T12:00:00.000Z',
+    hidden: false,
+    likes: 0,
+    liked: false,
+    commentCount: 0,
+    comments: [],
     tracks: null,
     songs: null,
     author: { username: 'ana', name: 'Ana', photo: null },
@@ -345,7 +350,7 @@ describe('review page', () => {
       fromSpotify: true,
     },
   };
-  const open = async (data: Review) => {
+  const open = async (data: ReviewPage) => {
     const page = await openPage(`/review/${REVIEW}`);
     await page.respond(`/api/reviews/${REVIEW}`, data);
     return page;
@@ -375,12 +380,12 @@ describe('review page', () => {
   });
 
   it('shows the songs of a record', async () => {
-    const song = { disc: 1, position: 1, title: 'Orilla', score: 8.5, body: 'Abre bien' };
-    const ofRelease: Review = {
+    const song = { disc: 1, position: 1, id: null, title: 'Orilla', score: 8.5, body: 'Abre bien' };
+    const ofRelease: ReviewPage = {
       ...review,
       kind: 'release',
       tracks: { rated: 1, total: 2 },
-      songs: [song, { disc: 1, position: 2, title: null, score: null, body: null }],
+      songs: [song, { disc: 1, position: 2, id: null, title: null, score: null, body: null }],
     };
     const { element } = await open(ofRelease);
     expect(element.querySelector('details')!.open).toBe(false);
@@ -392,7 +397,7 @@ describe('review page', () => {
   });
 
   it('does not repeat the only song of a single', async () => {
-    const song = { disc: 1, position: 1, title: 'Orilla', score: 8, body: null };
+    const song = { disc: 1, position: 1, id: null, title: 'Orilla', score: 8, body: null };
     const { element } = await open({
       ...review,
       kind: 'release',

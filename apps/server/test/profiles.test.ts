@@ -53,6 +53,8 @@ describe('profile', () => {
       username: 'ana',
       name: 'Nombre de ana',
       photo: null,
+      follow: 'none',
+      followsMe: false,
     });
     expect((await ana.get('/api/profiles/ana')).json()).toMatchObject({
       access: 'full',
@@ -71,6 +73,12 @@ describe('profile', () => {
       bio: 'Escucho de todo',
       isPublic: true,
       isMe: false,
+      hidden: false,
+      follow: 'none',
+      followsMe: false,
+      counts: { reviews: 0, followers: 0, following: 0 },
+      best: [],
+      worst: [],
     });
   });
 

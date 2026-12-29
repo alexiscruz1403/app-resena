@@ -4,10 +4,9 @@ import { formatScore, type Review } from '@vynlist/shared';
 import { Avatar } from '../../shared/avatar';
 import { Cover } from '../../shared/cover';
 import { ResourceFacts } from '../../shared/resource-facts';
-import { KIND_NAME, pluralize } from '../../shared/text';
+import { formatDate } from '../../shared/text';
 import { ReviewSongs } from './review-songs';
-
-const DATE = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
+import { kindOf, linkOf, progressOf, titleOf } from './review-text';
 
 /** Everything a review shows (RES-5). What is not known does not appear. */
 @Component({
@@ -54,7 +53,7 @@ const DATE = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
           />
           <span class="min-w-0">
             <b class="block font-semibold wrap-anywhere">{{ r.author.name }}</b>
-            <time class="block text-[0.875rem] text-ink-2" [attr.datetime]="r.createdAt">{{
+            <time class="block text-[0.875rem] text-ink-2" [attr.datetime]="r.date">{{
               date()
             }}</time>
           </span>
@@ -82,37 +81,8 @@ export class ReviewCard {
   readonly review = input.required<Review>();
   protected readonly format = formatScore;
   protected readonly title = computed(() => titleOf(this.review()));
-  protected readonly date = computed(() => DATE.format(new Date(this.review().createdAt)));
-  protected readonly kind = computed(() => {
-    const { kind, resource } = this.review();
-    const release = resource.release?.kind;
-    if (kind === 'recording') return 'Canción';
-    if (kind === 'artist') return 'Artista';
-    return release ? KIND_NAME[release] : undefined;
-  });
-  /** A record without all its scores is still a partial one. */
-  protected readonly progress = computed(() => {
-    const { tracks } = this.review();
-    if (!tracks || tracks.rated === tracks.total) return '';
-    const songs = pluralize(tracks.total, 'canción', 'canciones');
-    return `Puntuó ${tracks.rated} de ${songs}${tracks.rated ? ', puntaje parcial' : ''}`;
-  });
+  protected readonly date = computed(() => formatDate(this.review().date));
+  protected readonly kind = computed(() => kindOf(this.review()));
+  protected readonly progress = computed(() => progressOf(this.review()));
   protected readonly link = computed(() => linkOf(this.review()));
-}
-
-/** Without a title of ours, it is missing while Spotify does not answer. */
-export const titleOf = ({ kind, resource }: Review): string =>
-  resource.title ??
-  { recording: 'Canción sin título', release: 'Disco sin título', artist: 'Artista sin nombre' }[
-    kind
-  ];
-
-/** Where it is rated. */
-export function linkOf({ kind, resource }: Review): {
-  path: string[];
-  query: Record<string, string>;
-} {
-  if (kind === 'artist') return { path: ['/artist', resource.id], query: {} };
-  const path = resource.release ? ['/release', resource.release.id] : ['/search'];
-  return { path, query: kind === 'recording' ? { song: resource.id } : {} };
 }

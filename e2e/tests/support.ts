@@ -13,12 +13,20 @@ export const ADMIN = {
 };
 const RESEND = process.env['RESEND_URL'] ?? 'http://localhost:8084';
 
-/** A link that works once, as in the first deploy. */
-export const adminLink = () =>
-  execFileSync('docker', ['compose', 'exec', '-T', 'api', 'node', 'dist/cli/invite-admin.js'], {
+const inStack = (service: string, ...command: string[]) =>
+  execFileSync('docker', ['compose', 'exec', '-T', service, ...command], {
     cwd: fileURLToPath(new URL('..', import.meta.url)),
     encoding: 'utf8',
   }).trim();
+
+/** Everyone in the tests registers from the same address, which has a limit. */
+function forgetRegistrations(): void {
+  const keys = inStack('redis', 'redis-cli', '--scan', '--pattern', '*:register:*');
+  if (keys) inStack('redis', 'redis-cli', 'del', ...keys.split(/\s+/));
+}
+
+/** A link that works once, as in the first deploy. */
+export const adminLink = () => inStack('api', 'node', 'dist/cli/invite-admin.js');
 
 /** The last email to someone that has what is looked for. */
 export async function fromEmail(to: string, pattern: RegExp): Promise<string> {
@@ -51,6 +59,7 @@ export async function register(page: Page, link: string, person: Person): Promis
   await page.getByRole('textbox', { name: 'Email' }).fill(person.email);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill(person.password);
   await page.getByRole('checkbox').check();
+  forgetRegistrations();
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByRole('heading', { name: 'Confirmá tu email' })).toBeVisible();
 }
@@ -87,7 +96,7 @@ export const expectNoOverflow = async (page: Page) =>
   ).toBe(0);
 
 /** A new account without going through the administration. */
-export async function join(browser: Browser, page: Page, name: string): Promise<void> {
+export async function join(browser: Browser, page: Page, name: string): Promise<Person> {
   const admin = await browser.newContext({ storageState: ADMIN_STATE });
   const person = newPerson(name);
   const response = await admin.request.post('/api/admin/platform/invitations', {
@@ -98,4 +107,5 @@ export async function join(browser: Browser, page: Page, name: string): Promise<
   await admin.close();
   await register(page, url, person);
   await confirm(page, person);
+  return person;
 }

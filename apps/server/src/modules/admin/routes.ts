@@ -1,4 +1,5 @@
 import {
+  adminActionsSchema,
   adminRecordingsSchema,
   adminReleaseDetailSchema,
   adminReleasesSchema,
@@ -12,7 +13,9 @@ import {
 } from '@vynlist/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import type { Db } from '../../db/client.js';
 import type { Accounts } from '../auth/accounts.js';
+import { lastActions } from './actions.js';
 import type { Invitations } from './invitations.js';
 import type { AdminResources } from './resources.js';
 
@@ -21,10 +24,11 @@ const errors = { 400: errorSchema, 404: errorSchema };
 
 /** Behind `requireUser` and `requireAdmin`. */
 export const adminRoutes: FastifyPluginAsyncZod<{
+  db: Db;
   accounts: Accounts;
   invitations: Invitations;
   resources: AdminResources;
-}> = async (app, { accounts, invitations, resources }) => {
+}> = async (app, { db, accounts, invitations, resources }) => {
   app.get(
     '/platform/registration',
     {
@@ -46,7 +50,7 @@ export const adminRoutes: FastifyPluginAsyncZod<{
       },
     },
     async (request) => {
-      await accounts.setOpen(request.body.open);
+      await accounts.setOpen(request.user.id, request.body.open);
       return invitations.registration();
     },
   );
@@ -76,9 +80,20 @@ export const adminRoutes: FastifyPluginAsyncZod<{
       },
     },
     async (request, reply) => {
-      await invitations.revoke(request.params.id);
+      await invitations.revoke(request.user.id, request.params.id);
       return reply.code(204).send(null);
     },
+  );
+
+  app.get(
+    '/platform/actions',
+    {
+      schema: {
+        summary: 'The last things the administrator did',
+        response: { 200: adminActionsSchema },
+      },
+    },
+    () => lastActions(db),
   );
 
   app.get(
@@ -102,7 +117,8 @@ export const adminRoutes: FastifyPluginAsyncZod<{
         response: { 201: adminReleaseDetailSchema, 400: errorSchema },
       },
     },
-    async (request, reply) => reply.code(201).send(await resources.create(request.body)),
+    async (request, reply) =>
+      reply.code(201).send(await resources.create(request.user.id, request.body)),
   );
 
   app.get(
@@ -127,7 +143,7 @@ export const adminRoutes: FastifyPluginAsyncZod<{
         response: { 200: adminReleaseDetailSchema, ...errors },
       },
     },
-    (request) => resources.edit(request.params.id, request.body),
+    (request) => resources.edit(request.user.id, request.params.id, request.body),
   );
 
   app.get(
@@ -157,7 +173,7 @@ export const adminRoutes: FastifyPluginAsyncZod<{
       },
     },
     async (request, reply) => {
-      await resources.merge(request.body.keep, request.body.remove);
+      await resources.merge(request.user.id, request.body.keep, request.body.remove);
       return reply.code(204).send(null);
     },
   );

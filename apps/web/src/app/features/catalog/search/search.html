@@ -3,7 +3,7 @@
 
   <form class="grid gap-4" role="search" (submit)="$event.preventDefault(); submit(); remember()">
     <div class="grid gap-1.5">
-      <label class="font-semibold" for="q">Disco o artista</label>
+      <label class="font-semibold" for="q">Disco, artista o persona</label>
       <input
         #field
         id="q"
@@ -62,7 +62,7 @@
       </button>
       }
     </div>
-    @if (query().kind !== 'artists') {
+    @if (query().kind !== 'artists' && !onlyPeople()) {
     <div class="grid max-w-[24rem] gap-1.5">
       <label class="font-semibold" for="artist">Solo de este artista</label>
       <input
@@ -82,7 +82,26 @@
   <p class="sr-only" role="status">{{ announcement() }}</p>
 
   <div class="grid content-start gap-5" [class.min-h-dvh]="filtered()">
-    @if (spotifyDown() && !outdated()) {
+    @if (people().length) {
+    <section aria-labelledby="people">
+      <h2 id="people" class="mb-3 text-[1.125rem] font-bold">Personas</h2>
+      <app-people-list [people]="people()" (click)="remember()" />
+    </section>
+    } @else if (onlyPeople() && query().q) { @if (peopleFound.isLoading()) {
+    <app-skeleton-rows [coverSize]="2.75" [count]="3" />
+    } @else if (peopleFound.error()) {
+    <app-load-error
+      heading="No pudimos buscar"
+      detail="Lo que escribiste sigue en el campo."
+      (retry)="peopleFound.reload()"
+    />
+    } @else {
+    <div class="empty">
+      <app-icon class="text-ink-2" name="search" [size]="32" />
+      <h2 class="title-2">No encontramos a nadie</h2>
+      <p>Probá con su nombre o con su usuario.</p>
+    </div>
+    } } @if (spotifyDown() && !outdated()) {
     <app-spotify-notice
       detail="Buscamos solo entre los discos que ya están en la app. Puede faltar alguno."
       [busy]="loading()"
@@ -172,16 +191,17 @@
     />
     } @else if (last()) { @if (nextOffset(); as offset) {
     <app-load-more (reached)="search(offset)" />
-    } @else if (count() === 0) {
+    } @else if (count() === 0 && !people().length && !peopleFound.isLoading()) {
     <div class="empty">
       <app-icon class="text-ink-2" name="search" [size]="32" />
       <h2 class="title-2">Sin resultados</h2>
       <p>Probá con otro nombre o con otro tipo.</p>
       <button type="button" class="btn btn-primary" (click)="clear()">Empezar de nuevo</button>
     </div>
-    } } @else {
+    } } @else if (!query().q) {
     <p class="max-w-[65ch] text-ink-2">
-      Escribí el nombre de un disco, un sencillo o un artista para ver sus versiones y canciones.
+      Escribí el nombre de un disco, un sencillo o un artista para ver sus versiones y canciones, o
+      el de una persona de la app.
     </p>
     }
   </div>

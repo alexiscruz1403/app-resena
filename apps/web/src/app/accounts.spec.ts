@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { Me } from '@vynlist/shared';
+import { type Me, TERMS_VERSION } from '@vynlist/shared';
 import { routes } from './app.routes';
 import { me } from './core/me.fixture';
 import { sessionInterceptor } from './core/session';
@@ -125,7 +125,11 @@ describe('register', () => {
       },
       409,
     );
-    expect(sent.body).toMatchObject({ invitation: token, username: 'tomi', termsVersion: '1' });
+    expect(sent.body).toMatchObject({
+      invitation: token,
+      username: 'tomi',
+      termsVersion: TERMS_VERSION,
+    });
     expect(sent.body).not.toHaveProperty('terms');
     expect(element.textContent).toContain('Ya hay alguien con @tomi.');
     expect(field('Contraseña').value).toBe('una frase larga');
@@ -181,7 +185,14 @@ describe('edit profile', () => {
 
 it('a private profile only shows the card', async () => {
   const { element, respond } = await openPage('/profile/lu', me);
-  await respond('/api/profiles/lu', { access: 'limited', username: 'lu', name: 'Lu', photo: null });
+  await respond('/api/profiles/lu', {
+    access: 'limited',
+    username: 'lu',
+    name: 'Lu',
+    photo: null,
+    follow: 'none',
+    followsMe: false,
+  });
   expect(element.textContent).toContain('@lu, perfil privado');
   expect(element.textContent).toContain('Este perfil es privado');
   expect(element.textContent).not.toContain('Editar perfil');

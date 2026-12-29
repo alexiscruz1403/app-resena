@@ -3,12 +3,13 @@ import {
   errorSchema,
   type Me,
   meSchema,
+  personCardSchema,
   PHOTO_MAX_BYTES,
   PHOTO_TYPES,
   profileSchema,
   usernameSchema,
 } from '@vynlist/shared';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { FastifyError } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -16,27 +17,20 @@ import type { Db } from '../../db/client.js';
 import { appUser } from '../../db/schema.js';
 import { AppError, notFound } from '../../lib/app-error.js';
 import type { Limiter } from '../../lib/limiter.js';
-import { photoUrl, type Row, toMe } from './me.js';
+import { unavailable } from '../social/service.js';
+import { type Row, toMe } from './me.js';
 import type { Photos } from './photos.js';
-import { canSee } from './visibility.js';
+import type { Profiles } from './service.js';
 
 const PHOTO_LIMIT = { name: 'photo', max: 10, seconds: 60 };
 
 /** Behind `requireUser`. */
 export const profileRoutes: FastifyPluginAsyncZod<{
   db: Db;
+  profiles: Profiles;
   photos: Photos;
   limiter: Limiter;
-}> = async (app, { db, photos, limiter }) => {
-  const update = async (id: string, changes: Partial<typeof appUser.$inferInsert>) => {
-    const [user] = await db
-      .update(appUser)
-      .set({ ...changes, updatedAt: new Date() })
-      .where(eq(appUser.id, id))
-      .returning();
-    return toMe(user!);
-  };
-
+}> = async (app, { db, profiles, photos, limiter }) => {
   app.get(
     '/me',
     {
@@ -52,12 +46,12 @@ export const profileRoutes: FastifyPluginAsyncZod<{
       schema: {
         summary: 'Change the name, the description or the privacy',
         body: editMeSchema,
-        response: { 200: meSchema, 400: errorSchema, 401: errorSchema },
+        response: { 200: meSchema, 400: errorSchema, 401: errorSchema, 409: errorSchema },
       },
     },
     (request) => {
       const { bio, ...changes } = request.body;
-      return update(request.user.id, {
+      return profiles.update(request.user.id, {
         ...changes,
         ...(bio !== undefined && { bio: bio || null }),
       });
@@ -70,7 +64,7 @@ export const profileRoutes: FastifyPluginAsyncZod<{
       .select({ image: appUser.image })
       .from(appUser)
       .where(eq(appUser.id, id));
-    const me = await update(id, { image });
+    const me = await profiles.update(id, { image });
     if (before?.image) await photos.remove(before.image);
     return me;
   }
@@ -125,7 +119,8 @@ export const profileRoutes: FastifyPluginAsyncZod<{
     '/photos/:name',
     { schema: { summary: 'A profile photo', params: z.object({ name: z.string().max(50) }) } },
     async (request, reply) => {
-      const photo = await photos.read(request.params.name);
+      const { name } = request.params;
+      const photo = (await profiles.canOpenPhoto(request.user, name)) && (await photos.read(name));
       if (!photo) throw notFound('No encontramos esa foto.');
       return (
         reply
@@ -141,38 +136,47 @@ export const profileRoutes: FastifyPluginAsyncZod<{
     '/profiles/:username',
     {
       schema: {
-        summary: 'A profile, or only its card when it is private',
+        summary: 'A profile, or only its card when it is private or blocked',
         params: z.object({ username: usernameSchema }),
         response: { 200: profileSchema, 404: errorSchema },
       },
     },
-    async (request) => {
-      const { username } = request.params;
-      const card = { username: appUser.username, name: appUser.name, image: appUser.image };
-      const byName = and(eq(appUser.username, username), eq(appUser.emailVerified, true));
-      const [full] = await db
-        .select({ ...card, id: appUser.id, bio: appUser.bio, isPublic: appUser.isPublic })
-        .from(appUser)
-        .where(and(byName, canSee(request.user.id)));
-      if (full) {
-        return {
-          access: 'full' as const,
-          username: full.username,
-          name: full.name,
-          photo: photoUrl(full.image),
-          bio: full.bio,
-          isPublic: full.isPublic,
-          isMe: full.id === request.user.id,
-        };
-      }
-      const [limited] = await db.select(card).from(appUser).where(byName);
-      if (!limited) throw notFound('Este perfil no está disponible.');
-      return {
-        access: 'limited' as const,
-        username: limited.username,
-        name: limited.name,
-        photo: photoUrl(limited.image),
-      };
+    (request) => profiles.one(request.user.id, request.params.username),
+  );
+};
+
+/** For whoever opens a shared link without a session. */
+export const publicProfileRoutes: FastifyPluginAsyncZod<{
+  profiles: Profiles;
+  photos: Photos;
+}> = async (app, { profiles, photos }) => {
+  const params = z.object({ username: usernameSchema });
+
+  app.get(
+    '/public/profiles/:username',
+    {
+      schema: {
+        summary: 'The card of a public profile, without a session',
+        params,
+        response: { 200: personCardSchema, 404: errorSchema },
+      },
+    },
+    async (request, reply) => {
+      const found = await profiles.public(request.params.username);
+      if (!found) throw unavailable();
+      reply.header('Cache-Control', 'no-store');
+      return found.card;
+    },
+  );
+
+  app.get(
+    '/public/profiles/:username/photo',
+    { schema: { summary: 'The photo of a public profile, for the preview of its link', params } },
+    async (request, reply) => {
+      const found = await profiles.public(request.params.username);
+      const photo = found?.image && (await photos.readJpeg(found.image));
+      if (!photo) throw notFound('No encontramos esa foto.');
+      return reply.header('Cache-Control', 'public, max-age=300').type('image/jpeg').send(photo);
     },
   );
 };

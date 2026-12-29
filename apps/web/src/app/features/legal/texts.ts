@@ -11,7 +11,7 @@ export interface LegalText {
  * They only describe what the app does today. A change that people must accept again also changes
  * TERMS_VERSION.
  */
-export const UPDATED = 'Versión 1, del 28 de diciembre de 2026.';
+export const UPDATED = 'Versión 2, del 29 de diciembre de 2026.';
 
 export const TERMS: LegalText = {
   title: 'Términos de uso',
@@ -21,7 +21,7 @@ export const TERMS: LegalText = {
     {
       heading: 'Qué es esta app',
       content: [
-        'Es un espacio sobre música para un grupo chico: un administrador y hasta cinco invitados. Hoy permite buscar discos y artistas y tener un perfil. Puntuar y reseñar se suma más adelante. No es comercial y no tiene publicidad.',
+        'Es un espacio sobre música para un grupo chico: un administrador y hasta cinco invitados. Permite puntuar y reseñar música, seguir a otras personas, y comentar sus reseñas. No es comercial y no tiene publicidad.',
         'Se ofrece como está. Puede fallar o dejar de funcionar. Si se cierra, avisamos antes para que pidas tus datos.',
       ],
     },
@@ -35,9 +35,9 @@ export const TERMS: LegalText = {
     {
       heading: 'Normas de convivencia',
       content: [
-        'Valen para tu nombre, tu usuario, tu foto y tu descripción:',
+        'Valen para tus reseñas, tus comentarios, tu nombre, tu usuario, tu foto y tu descripción:',
         [
-          'No agredas a nadie ni publiques sus datos personales.',
+          'Criticá la música, no a las personas. No agredas a nadie ni publiques sus datos personales.',
           'No te hagas pasar por otra persona.',
           'No copies letras completas, reseñas ni fotos de otros.',
           'No publiques spam.',
@@ -47,7 +47,16 @@ export const TERMS: LegalText = {
     {
       heading: 'Lo que subís',
       content: [
-        'Tu foto y lo que escribís son tuyos. Nos autorizás a guardarlos y a mostrarlos dentro de la app, según la privacidad que elijas. Esa autorización termina cuando los borrás.',
+        'Tu foto y lo que escribís, como tus reseñas y tus comentarios, son tuyos. Nos autorizás a guardarlos y a mostrarlos dentro de la app, según la privacidad que elijas. Esa autorización termina cuando los borrás.',
+        'Tus puntajes cuentan en el promedio general de la app, sin tu nombre, también con el perfil privado.',
+      ],
+    },
+    {
+      heading: 'Denuncias y contenido oculto',
+      content: [
+        'Podés denunciar una reseña, un comentario o un perfil. La administración puede ocultar lo que no cumpla estas normas. Si oculta algo tuyo, la app te muestra qué fue y por qué. Lo seguís viendo solo vos, y podés corregirlo o borrarlo.',
+        `Hay una sola persona a cargo de la administración, y también recibe las denuncias sobre lo que publica. También podés escribir a ${CONTACT_EMAIL}.`,
+        'También podés bloquear a otra persona. Ninguna de las dos ve lo que publica la otra.',
       ],
     },
     {
@@ -89,6 +98,9 @@ export const PRIVACY: LegalText = {
       content: [
         [
           'Tu nombre, tu usuario, tu email, tu foto y tu descripción. A la foto le quitamos los datos ocultos, como el lugar donde se sacó.',
+          'Tus puntajes, tus reseñas, tus comentarios y tus “me gusta”.',
+          'A quién seguís, quién te sigue, las solicitudes pendientes y a quién bloqueaste.',
+          'Las denuncias que hacés, con tu usuario, y lo que decide la administración.',
           'Tus últimas 8 búsquedas. Podés borrarlas desde Buscar.',
           'Cuándo creaste la cuenta y qué versión de estos textos aceptaste.',
           'Un código que sale de tu dirección IP, por un minuto, para limitar los intentos de ingreso y registro.',
@@ -105,7 +117,11 @@ export const PRIVACY: LegalText = {
     {
       heading: 'Quién ve tus datos',
       content: [
-        'Tu perfil empieza privado: los demás usuarios ven solo tu foto, tu nombre y tu usuario. Si lo hacés público, también ven tu descripción.',
+        'Tu perfil empieza privado: los demás usuarios ven tu foto, tu nombre y tu usuario, y solo los seguidores que aceptás ven el resto. Si lo hacés público, lo ven todos los usuarios de la app.',
+        'Un comentario o un “me gusta” lo ve cualquiera que pueda ver esa reseña, aunque tu perfil sea privado.',
+        'Con el perfil público, quien tenga su enlace ve tu foto, tu nombre y tu usuario sin tener cuenta. Las apps de mensajes también, para armar la vista previa, y pueden conservarla.',
+        'Tus puntajes cuentan en el promedio general, sin tu nombre. Con pocas reseñas, el promedio puede delatar el tuyo.',
+        'La lista de personas que bloqueaste la ves solo vos, y no les avisamos. Las denuncias las lee solo la administración. Como el grupo es chico, un bloqueo o una denuncia se pueden deducir.',
         'Nadie más ve tus búsquedas ni tu email en la app. Quien la administra tiene acceso a la base de datos para mantenerla.',
       ],
     },
@@ -115,7 +131,7 @@ export const PRIVACY: LegalText = {
         'El servidor está en Estados Unidos, así que tus datos se guardan allá. Al crear la cuenta aceptás esa transferencia.',
         'Los emails para confirmar tu cuenta y los de tu contraseña los envía Resend, una empresa de Estados Unidos. Recibe tu dirección y guarda cada email durante 30 días, aunque elimines tu cuenta antes. No mandamos novedades ni publicidad.',
         'Las copias de respaldo se guardan cifradas en Cloudflare, dentro de la Unión Europea.',
-        'Spotify recibe tu dirección IP cuando se muestra una portada o tocás el reproductor. No le mandamos tu nombre ni tu email.',
+        'Spotify recibe tu dirección IP cuando se muestra una portada o tocás el reproductor. No le mandamos tu nombre, tu email ni tus puntajes.',
         'No vendemos tus datos ni usamos servicios de publicidad o seguimiento.',
       ],
     },
@@ -123,6 +139,7 @@ export const PRIVACY: LegalText = {
       heading: 'Cuánto tiempo los guardamos',
       content: [
         'Hasta que los borres o pidas que borremos tu cuenta. En las copias de respaldo desaparecen a los 30 días. Un registro sin confirmar se borra a las 24 horas.',
+        'Una denuncia resuelta y el registro de lo que hace la administración se borran al año. Si el contenido sigue oculto, su denuncia se conserva para poder revisar la decisión.',
       ],
     },
     {

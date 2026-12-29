@@ -28,6 +28,8 @@ const envSchema = z.object({
   MAX_GUESTS: z.coerce.number().int().min(0).default(5),
   /** Profile photos. */
   FILES_DIR: z.string().min(1).default('./files'),
+  /** Page of the web app, to add to it what a shared profile shows. The Docker image has it. */
+  INDEX_HTML: optionalKey,
   // Only the tests and the development change these.
   RESEND_URL: z.url().default('https://api.resend.com'),
   SPOTIFY_API_URL: z.url().default('https://api.spotify.com/v1'),

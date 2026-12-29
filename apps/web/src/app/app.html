@@ -18,7 +18,15 @@
         [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
         class="grid flex-1 justify-items-center gap-0.5 rounded-base py-2 text-[0.8125rem] font-semibold text-muted lg:flex lg:min-h-11.5 lg:items-center lg:gap-3 lg:px-3 lg:py-0 lg:text-[1.0625rem]"
       >
-        <app-icon [name]="section.icon" [size]="22" />{{ section.name }}
+        <span class="relative inline-flex">
+          <app-icon [name]="section.icon" [size]="22" />
+          @if (section.pending) {<i class="dot"></i>}
+        </span>
+        <span
+          >{{ section.name }}@if (section.pending) {<span class="sr-only"
+            >. {{ section.pending }}</span
+          >}</span
+        >
       </a>
       }
     </nav>
@@ -33,4 +41,8 @@
     <router-outlet />
   </main>
   <app-toasts />
+  <app-confirm />
+  @defer (when reporting.target()) {
+  <app-report-dialog />
+  }
 </div>

@@ -12,7 +12,13 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import type { Artist as ArtistData, Discography, OwnArtist, ReleaseKind } from '@vynlist/shared';
+import type {
+  Artist as ArtistData,
+  Discography,
+  OwnArtist,
+  ReleaseKind,
+  ResourceReviews,
+} from '@vynlist/shared';
 import { KeptLists } from '../../../core/kept-lists';
 import { Reviews, type Target } from '../../../core/reviews';
 import { LoadMore } from '../../../shared/load-more';
@@ -24,6 +30,8 @@ import { Icon } from '../../../shared/icon';
 import { SpotifyCredit, Player } from '../../../shared/spotify';
 import { Cover } from '../../../shared/cover';
 import { facts } from '../../../shared/text';
+import { BestReviews } from '../../reviews/best-reviews';
+import { GroupScore } from '../../reviews/group-score';
 import { MyScore } from '../../reviews/my-score';
 import { RatingCard } from '../../reviews/rating-card';
 import { OwnError } from '../../reviews/own-error';
@@ -39,6 +47,8 @@ const FILTERS: { kind: ReleaseKind | undefined; name: string }[] = [
 @Component({
   selector: 'app-artist',
   imports: [
+    BestReviews,
+    GroupScore,
     SpotifyNotice,
     SpotifyCredit,
     LoadError,
@@ -77,6 +87,10 @@ export class Artist {
   /** Apart from the details, which are the same for everybody. */
   protected readonly own = httpResource<OwnArtist>(
     () => `/api/reviews/artist/${encodeURIComponent(this.id())}`,
+  );
+  /** What the others think. */
+  protected readonly reviews = httpResource<ResourceReviews>(
+    () => `/api/resources/artist/${encodeURIComponent(this.id())}/reviews`,
   );
   /** Undefined while it loads or when it fails. */
   protected readonly mine = computed(() => (this.own.hasValue() ? this.own.value() : undefined));
@@ -136,11 +150,16 @@ export class Artist {
       .subscribe(({ target, result }) => {
         if (target.kind === 'artist' && target.id === this.id() && result.artist) {
           this.own.set(result.artist);
+          this.reviews.reload();
         }
       });
     const title = inject(Title);
     // The resource is already empty when the page is destroyed.
     let artist: ArtistData | undefined;
+    let reviews: ResourceReviews | undefined;
+    effect(() => {
+      reviews = this.reviews.hasValue() ? this.reviews.value() : undefined;
+    });
     effect(() => {
       artist = this.data();
       if (artist) title.setTitle(`${artist.name} · Vynlist`);
@@ -157,6 +176,12 @@ export class Artist {
         returning = false;
         if (kept) {
           this.list.reset(kept);
+          const reviews = this.#lists.get<ResourceReviews>(`top:${id}`);
+          if (reviews) {
+            // They take the place they had, and then get up to date.
+            this.reviews.set(reviews);
+            this.reviews.reload();
+          }
         } else {
           // Another filter keeps the list until the answer arrives. Another artist does not.
           if (shown !== id) this.list.reset();
@@ -170,6 +195,7 @@ export class Artist {
       if (artist?.id === this.id() && artist.spotify !== 'down') {
         this.#lists.keep(`artist:${artist.id}`, artist);
       }
+      if (reviews) this.#lists.keep(`top:${this.id()}`, reviews);
       const pages = this.list.pages();
       if (this.list.settled() && pages.every((p) => p.spotify !== 'down' && !p.partial)) {
         this.#lists.keep(key(), pages);

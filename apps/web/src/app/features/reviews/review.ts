@@ -1,8 +1,10 @@
 import { httpResource } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import type { Review as ReviewData } from '@vynlist/shared';
+import type { Comment, ReviewPage } from '@vynlist/shared';
+import { Reactions } from '../../core/reactions';
 import { conflictIn, Reviews, type Target } from '../../core/reviews';
 import { messageOf } from '../../shared/forms';
 import { Icon } from '../../shared/icon';
@@ -11,15 +13,22 @@ import { SkeletonRows } from '../../shared/skeleton';
 import { SpotifyCredit } from '../../shared/spotify';
 import { Toasts } from '../../shared/toasts';
 import { DeleteRelease } from './delete-release';
-import { linkOf, ReviewCard, titleOf } from './review-card';
+import { Comments } from './comments';
+import { OnlyYou } from './only-you';
+import { ReactionBar } from './reaction-bar';
+import { ReviewCard } from './review-card';
+import { linkOf, titleOf } from './review-text';
 
 @Component({
   selector: 'app-review',
   imports: [
+    Comments,
     DeleteRelease,
     Icon,
     LoadError,
     NotFound,
+    OnlyYou,
+    ReactionBar,
     ReviewCard,
     RouterLink,
     SkeletonRows,
@@ -30,6 +39,11 @@ import { linkOf, ReviewCard, titleOf } from './review-card';
       @let r = review.value();
       <h1 class="title-1" tabindex="-1">Reseña</h1>
       <app-review-card [review]="r" />
+      @if (r.hidden) {
+        <app-only-you text="Reseña oculta. Solo vos la ves" />
+      } @else {
+        <app-reaction-bar [review]="r" [alone]="true" />
+      }
       @if (r.isMine) {
         <p class="font-semibold text-error empty:hidden" role="alert">{{ problem() }}</p>
         <div class="flex flex-wrap gap-2.5">
@@ -55,6 +69,7 @@ import { linkOf, ReviewCard, titleOf } from './review-card';
           [musicbrainz]="r.resource.genres.length > 0"
         />
       }
+      <app-comments [review]="r" (changed)="commented($event)" />
     } @else if (review.isLoading()) {
       <h1 class="sr-only" tabindex="-1">Cargando la reseña</h1>
       <app-skeleton-rows class="after-200ms" [count]="2" />
@@ -71,7 +86,7 @@ import { linkOf, ReviewCard, titleOf } from './review-card';
 })
 export class Review {
   readonly id = input.required<string>();
-  protected readonly review = httpResource<ReviewData>(
+  protected readonly review = httpResource<ReviewPage>(
     () => `/api/reviews/${encodeURIComponent(this.id())}`,
   );
   protected readonly notFound = computed(() => [400, 404].includes(this.review.statusCode() ?? 0));
@@ -80,6 +95,7 @@ export class Review {
   readonly #reviews = inject(Reviews);
   readonly #toasts = inject(Toasts);
   readonly #router = inject(Router);
+  readonly #reactions = inject(Reactions);
 
   protected readonly target = computed<Target>(() => {
     const review = this.review.value()!;
@@ -95,10 +111,22 @@ export class Review {
 
   constructor() {
     const title = inject(Title);
+    this.#reactions.changed.pipe(takeUntilDestroyed()).subscribe(({ id, change }) => {
+      if (this.review.hasValue() && id === this.review.value().id) {
+        this.review.update((review) => review && { ...review, ...change });
+      }
+    });
     effect(() => {
       if (!this.review.hasValue()) return;
       const review = this.review.value();
       title.setTitle(`${titleOf(review)}, por ${review.author.name} · Vynlist`);
+    });
+  }
+
+  protected commented(comments: Comment[]): void {
+    this.review.update((review) => review && { ...review, comments });
+    this.#reactions.tell(this.review.value()!.id, {
+      commentCount: comments.filter((comment) => !comment.hidden).length,
     });
   }
 

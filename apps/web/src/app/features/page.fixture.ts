@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import type { Me } from '@vynlist/shared';
 import { routes } from '../app.routes';
 import { me } from '../core/me.fixture';
 
@@ -15,7 +16,7 @@ export function stubScreen(wide: boolean) {
   }));
 }
 
-export async function openPage(path: string, catalog = true) {
+export async function openPage(path: string, catalog = true, person: Me | null = me) {
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
@@ -25,16 +26,20 @@ export async function openPage(path: string, catalog = true) {
   });
   const http = TestBed.inject(HttpTestingController);
   const harness = await RouterTestingHarness.create();
-  const navigation = harness.navigateByUrl(path);
+  let done = false;
+  const navigation = harness.navigateByUrl(path).then(() => (done = true));
   await vi.waitFor(() => {
     TestBed.tick();
-    for (const session of http.match('/api/auth/session')) session.flush({ me });
-    http.expectOne('/api/health').flush({
-      status: 'ok',
-      version: 'x',
-      catalog,
-      services: { database: 'ok', cache: 'ok' },
-    });
+    for (const session of http.match('/api/auth/session')) session.flush({ me: person });
+    for (const health of http.match('/api/health')) {
+      health.flush({
+        status: 'ok',
+        version: 'x',
+        catalog,
+        services: { database: 'ok', cache: 'ok' },
+      });
+    }
+    expect(done).toBe(true);
     // The first test also loads the page, which is slow on a busy machine.
   }, 10_000);
   await navigation;
@@ -42,9 +47,12 @@ export async function openPage(path: string, catalog = true) {
   const respond = async (url: string, body: unknown, status = 200) => {
     await vi.waitFor(() => {
       harness.detectChanges();
-      http
-        .expectOne((request) => request.urlWithParams === url)
-        .flush(body as object, { status, statusText: 'x' });
+      // One that was cancelled does not count.
+      const found = http
+        .match((request) => request.urlWithParams === url)
+        .filter((request) => !request.cancelled);
+      expect(found, url).toHaveLength(1);
+      found[0]!.flush(body as object, { status, statusText: 'x' });
     });
     // Not whenStable(): another request can still be waiting.
     await new Promise((resolve) => setTimeout(resolve));

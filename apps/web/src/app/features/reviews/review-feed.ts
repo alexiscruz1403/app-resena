@@ -1,0 +1,112 @@
+import { HttpClient } from '@angular/common/http';
+import { Component, computed, DestroyRef, effect, inject, input, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import type { ReviewList } from '@vynlist/shared';
+import { KeptLists } from '../../core/kept-lists';
+import { applied, listKey, Reactions } from '../../core/reactions';
+import { LoadMore } from '../../shared/load-more';
+import { LoadError } from '../../shared/notices';
+import { Paged } from '../../shared/paged';
+import { SkeletonRows } from '../../shared/skeleton';
+import { SpotifyCredit } from '../../shared/spotify';
+import { pluralize } from '../../shared/text';
+import { ReviewItem } from './review-item';
+
+/** Reviews of `url`, more of them when getting to the end. What goes inside is for none. */
+@Component({
+  selector: 'app-review-feed',
+  imports: [LoadError, LoadMore, ReviewItem, SkeletonRows, SpotifyCredit],
+  template: `<p class="sr-only" role="status">{{ announcement() }}</p>
+    @if (reviews().length) {
+      @if (fromSpotify()) {
+        <app-spotify-credit class="mb-3 text-ink-2" />
+      }
+      <ul class="border-t border-line">
+        @for (review of reviews(); track review.id) {
+          <li class="border-b border-line"><app-review-item [review]="review" /></li>
+        }
+      </ul>
+    }
+    @if (list.loading()) {
+      <app-skeleton-rows [count]="reviews().length ? 2 : 5" />
+    } @else if (list.failed()) {
+      <app-load-error
+        class="mt-6 block"
+        [heading]="
+          list.appending() ? 'No pudimos cargar más reseñas' : 'No pudimos cargar las reseñas'
+        "
+        (retry)="load(list.appending() ? next() : null)"
+      />
+    } @else if (next(); as after) {
+      <app-load-more (reached)="load(after)" />
+    } @else if (reviews().length) {
+      <p class="mt-4 text-[0.875rem] text-ink-2">No hay más reseñas.</p>
+    } @else if (list.last()) {
+      <ng-content />
+    }`,
+})
+export class ReviewFeed {
+  readonly url = input.required<string>();
+  /** The page was opened going back or forward. */
+  readonly returning = input(false);
+  readonly #http = inject(HttpClient);
+  readonly #lists = inject(KeptLists);
+
+  protected readonly list = new Paged<ReviewList>();
+  /** One that changes page while the person reads does not show twice. */
+  protected readonly reviews = computed(() => [
+    ...new Map(
+      this.list.pages().flatMap(({ reviews }) => reviews.map((review) => [review.id, review])),
+    ).values(),
+  ]);
+  protected readonly next = computed(() => this.list.last()?.next ?? null);
+  protected readonly fromSpotify = computed(() =>
+    this.reviews().some(({ resource }) => resource.fromSpotify),
+  );
+  /** There is nothing to show, and it is not a problem. */
+  readonly empty = computed(() => this.list.settled() && !this.reviews().length);
+  protected readonly announcement = computed(() => {
+    if (this.list.loading()) {
+      return this.list.appending() ? 'Cargando más reseñas' : 'Cargando las reseñas';
+    }
+    if (this.list.failed() || this.list.pages().length < 2) return '';
+    const more = this.list.last()!.reviews.length;
+    return more === 1
+      ? 'Se cargó 1 reseña más'
+      : `Se cargaron ${pluralize(more, 'reseña', 'reseñas')} más`;
+  });
+
+  constructor() {
+    let first = true;
+    effect(() => {
+      const url = this.url();
+      untracked(() => {
+        const kept =
+          first && this.returning() ? this.#lists.get<ReviewList[]>(listKey(url)) : undefined;
+        first = false;
+        this.list.reset(kept);
+        if (!kept) this.load();
+      });
+    });
+    inject(Reactions)
+      .changed.pipe(takeUntilDestroyed())
+      .subscribe(({ id, change }) =>
+        this.list.pages.update((pages) =>
+          pages.map((page) => ({ ...page, reviews: applied(page.reviews, id, change) })),
+        ),
+      );
+    inject(DestroyRef).onDestroy(() => {
+      this.list.stop();
+      if (this.list.settled() && this.reviews().length) {
+        this.#lists.keep(listKey(this.url()), this.list.pages());
+      }
+    });
+  }
+
+  protected load(after: string | null = null): void {
+    this.list.load(
+      this.#http.get<ReviewList>(this.url(), { params: after ? { after } : {} }),
+      after !== null,
+    );
+  }
+}
