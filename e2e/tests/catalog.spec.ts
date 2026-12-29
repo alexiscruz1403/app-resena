@@ -1,14 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
 import { id } from '../fakes/spotify.js';
+import { ADMIN_STATE, expectNoOverflow, watchProblems } from './support.js';
 
 /** Covers and players come from Spotify: here they are answered without leaving the computer. */
 async function prepare(page: Page) {
-  const problems: string[] = [];
+  const problems = watchProblems(page);
   const spotifyRequests: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
-  });
-  page.on('pageerror', (error) => problems.push(error.message));
   await page.route(/^https?:\/\/(?!localhost)/, (route) => {
     const url = route.request().url();
     if (!url.startsWith('https://i.scdn.co/')) spotifyRequests.push(url);
@@ -22,12 +19,7 @@ async function prepare(page: Page) {
   return { problems, spotifyRequests };
 }
 
-const expectNoOverflow = async (page: Page) =>
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    ),
-  ).toBe(0);
+test.use({ storageState: ADMIN_STATE });
 
 test('search, open a record, listen and go back', async ({ page }) => {
   const { problems, spotifyRequests } = await prepare(page);
