@@ -2,7 +2,10 @@ import type { SyncConflict } from '@vynlist/shared';
 import { Dexie, type EntityTable, type Table } from 'dexie';
 import type { Content, Target } from './changes';
 
-/** A change that the server does not have yet, or that waits for the person. */
+/**
+ * A change that the server does not have yet, or that waits for the person. Its name is empty when
+ * the record is not saved.
+ */
 export interface QueuedChange extends Target, Content {
   /** The order they were made in. */
   seq: number;

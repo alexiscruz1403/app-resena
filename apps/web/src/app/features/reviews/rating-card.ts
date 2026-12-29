@@ -81,7 +81,7 @@ let next = 0;
     </div>
     <div class="grid gap-3.5 px-4.5 pt-4 pb-4.5">
       @if (conflict(); as data) {
-        <app-conflict [change]="data" (chosen)="resolved()" />
+        <app-conflict [name]="target().name" [change]="data" (chosen)="resolved()" />
       } @else {
         @if (alsoIn().length) {
           <p class="text-[0.9375rem] text-ink-2 wrap-anywhere">{{ elsewhere() }}</p>

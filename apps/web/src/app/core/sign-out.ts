@@ -27,7 +27,7 @@ export class SignOut {
       const go = await this.#confirm.ask({
         heading: 'Falta elegir una versión',
         text: [
-          `“${conflict.name}” tiene dos versiones distintas. Elegí una en Guardados antes de salir.`,
+          `${conflict.name ? `“${conflict.name}”` : 'Una reseña'} tiene dos versiones distintas. Elegí una en Guardados antes de salir.`,
         ],
         action: 'Ir a Guardados',
       });

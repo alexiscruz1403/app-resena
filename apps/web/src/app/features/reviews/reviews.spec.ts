@@ -10,6 +10,7 @@ import type {
 import type { HttpRequest } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
+import { Connection } from '../../core/connection';
 import { Sync as SyncQueue } from '../../core/sync';
 import { openPage, stubScreen } from '../page.fixture';
 
@@ -293,6 +294,11 @@ describe('the text of a record', () => {
       await page.saving()
     ).flush(answer(own([rated(7), song(2), song(3)], { id: REVIEW, version: 1, score: 7 })));
     const text = page.element.querySelector<HTMLTextAreaElement>('#release-text')!;
+    expect(text.value).toBe('A medias');
+
+    // Nor when the connection is back, and everything loads again.
+    TestBed.inject(Connection).back.next();
+    await page.respond('/api/resources/release/marea', { ...release });
     expect(text.value).toBe('A medias');
   });
 });

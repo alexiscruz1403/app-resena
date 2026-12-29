@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { formatScore, REVIEW_MAX } from '@vynlist/shared';
 import type { Outcome } from '../../core/changes';
 import type { QueuedChange } from '../../core/database';
@@ -8,16 +9,35 @@ import { Toasts } from '../../shared/toasts';
 
 let next = 0;
 
+const KINDS = { recording: 'una canción', release: 'un disco', artist: 'un artista' };
+/** Without the name when it is not known, as with a record that is not saved. */
+export const calledOf = ({ kind, name }: Pick<QueuedChange, 'kind' | 'name'>): string =>
+  name ? `“${name}”` : KINDS[kind];
+/** Where it was rated. */
+export const linkOf = ({ kind, id, release }: QueuedChange) => ({
+  path: kind === 'artist' ? ['/artist', id] : ['/release', kind === 'release' ? id : release],
+  query: kind === 'recording' ? { song: id } : {},
+});
+
 /** Two devices changed the same thing. Nothing is thrown away until the person chooses (OFF-5). */
 @Component({
   selector: 'app-conflict',
+  imports: [RouterLink],
   template: `<form
     class="grid gap-4 rounded-base bg-warning p-4 text-on-warning"
     (submit)="$event.preventDefault(); choose()"
   >
     <div class="grid gap-1.5" role="alert">
-      <h2 class="title-2 wrap-anywhere">Elegí una versión de “{{ change().name }}”</h2>
+      <h2 class="title-2 wrap-anywhere">Elegí una versión de {{ called() }}</h2>
       <p>{{ explanation() }}</p>
+      @if (!name() && !change().name) {
+        <a
+          class="inline-flex min-h-11 items-center font-semibold underline"
+          [routerLink]="link().path"
+          [queryParams]="link().query"
+          >Ver de qué se trata</a
+        >
+      }
     </div>
     <fieldset class="grid gap-2.5">
       <legend class="sr-only">Versión</legend>
@@ -28,7 +48,7 @@ let next = 0;
           <input
             type="radio"
             class="size-5 accent-primary outline-none"
-            [name]="name"
+            [name]="group"
             [checked]="mine() === option.mine"
             (change)="mine.set(option.mine)"
           />
@@ -87,11 +107,17 @@ let next = 0;
 })
 export class Conflict {
   readonly change = input.required<QueuedChange>();
+  /** The page that has it on the screen knows how it is called. */
+  readonly name = input('');
   readonly chosen = output();
   readonly #sync = inject(Sync);
   readonly #toasts = inject(Toasts);
 
-  protected readonly name = `version-${next++}`;
+  protected readonly group = `version-${next++}`;
+  protected readonly called = computed(() =>
+    calledOf({ ...this.change(), name: this.name() || this.change().name }),
+  );
+  protected readonly link = computed(() => linkOf(this.change()));
   protected readonly max = REVIEW_MAX;
   protected readonly mine = linkedSignal({
     source: () => this.change().opId,
@@ -149,14 +175,15 @@ export class Conflict {
     const change = this.change();
     const { current, sent } = this.#data();
     const mine = this.mine();
+    const called = this.called();
     const [chosen, other] = mine ? [sent, current] : [current, sent];
     this.busy.set(true);
     try {
       const outcome = await this.#sync.choose(change, mine, this.both());
       this.#toasts.show(
         change.kind === 'release' || chosen.score === null
-          ? `Elegiste una versión de “${change.name}”`
-          : `“${change.name}” quedó en ${formatScore(chosen.score)}`,
+          ? `Elegiste una versión de ${called}`
+          : `${called.charAt(0).toUpperCase()}${called.slice(1)} quedó en ${formatScore(chosen.score)}`,
         this.#undo(change, { ...chosen, version: versionOf(outcome, current.version) }, other),
       );
       this.chosen.emit();

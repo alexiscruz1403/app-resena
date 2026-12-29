@@ -33,12 +33,14 @@
       }
     </nav>
     @if (catalog()) {
-    <a
-      routerLink="/saved"
-      class="inline-flex min-h-11 items-center gap-2 text-[0.875rem] text-muted lg:mt-auto lg:px-3"
-    >
-      <app-icon [name]="state().icon" [size]="18" /><span role="status">{{ state().text }}</span>
-    </a>
+    <div role="status" class="lg:mt-auto">
+      <a
+        routerLink="/saved"
+        class="inline-flex min-h-11 items-center gap-2 text-[0.875rem] text-muted lg:px-3"
+      >
+        <app-icon [name]="state().icon" [size]="18" />{{ state().text }}
+      </a>
+    </div>
     }
   </header>
   }

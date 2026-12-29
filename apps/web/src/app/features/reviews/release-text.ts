@@ -24,7 +24,7 @@ import { DeleteRelease } from './delete-release';
   template: `<section class="grid max-w-[50rem] gap-3.5">
     <h2 class="title-2"><label for="release-text">Tu reseña del disco</label></h2>
     @if (conflict(); as data) {
-      <app-conflict [change]="data" (chosen)="resolved()" />
+      <app-conflict [name]="target().name" [change]="data" (chosen)="resolved()" />
     } @else {
       <textarea
         id="release-text"
@@ -66,11 +66,12 @@ export class ReleaseText implements OnDestroy {
   readonly #toasts = inject(Toasts);
   #gone = false;
 
-  /** The average changes the version too, and that must not touch what is being written. */
+  /** What is being written stays when the average changes the version, or the page loads again. */
   readonly #saved = computed(() => this.current().body ?? '');
+  readonly #key = computed(() => keyOf(this.target()));
   protected readonly body = linkedSignal(() => {
     const saved = this.#saved();
-    return this.#reviews.drafts.get(keyOf(this.target()))?.body ?? saved;
+    return this.#reviews.drafts.get(this.#key())?.body ?? saved;
   });
   protected readonly changed = computed(() => this.body().trim() !== this.#saved());
   protected readonly busy = signal(false);

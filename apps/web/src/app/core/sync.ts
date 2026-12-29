@@ -2,7 +2,9 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import {
   type Me,
+  type OwnRelease,
   type OwnReview,
+  type Release,
   type SavedReview,
   type Sync as SyncRequest,
   SYNC_CHANGES,
@@ -177,14 +179,14 @@ export class Sync {
 
   async #add(what: NewChange, target: Target, base: Base, content: Content): Promise<Outcome> {
     await this.#ready;
-    const { kind, id, name, release } = target;
+    const { kind, id, release } = target;
     const key = keyOf(target);
     const change: Omit<QueuedChange, 'seq'> = {
       ...what,
       ...contentOf(target, content),
       kind,
       id,
-      name,
+      name: target.name,
       release,
       key,
       opId: crypto.randomUUID(),
@@ -198,6 +200,7 @@ export class Sync {
     let state: 'added' | 'undone' | 'conflict';
     try {
       database = await this.#db.open();
+      change.name = await ownName(database, target);
       state = await database.transaction('rw', database.changes, async () => {
         const last = (await database.changes.where({ key }).sortBy('seq')).at(-1);
         if (last?.status === 'conflict') return 'conflict';
@@ -475,6 +478,26 @@ function toRequest(change: QueuedChange): SyncChange {
   const version = change.version ?? 0;
   const what = { kind, id, opId, version, ...(release && { release }) };
   return type === 'save' ? { ...what, type, score, body } : { ...what, type, scores };
+}
+
+/**
+ * How it is called in what was saved. The page can have the name that Spotify gives, which must not
+ * stay in the device (docs/LEGAL.md). Empty when it is not known.
+ */
+async function ownName(database: Database, { kind, id, release }: Target): Promise<string> {
+  const of = kind === 'release' ? id : release;
+  if (!of) return '';
+  const read = async <T>(path: string) =>
+    (await database.copies.where({ url: `/api/${path}/release/${encodeURIComponent(of)}` }).first())
+      ?.body as T | undefined;
+  const record = await read<Release>('resources');
+  if (!record || kind === 'release') return record?.title ?? '';
+  const own = await read<OwnRelease>('reviews');
+  const song = own?.songs.find(({ trackId }) => trackId === id);
+  return (
+    record.tracks.find(({ disc, position }) => disc === song?.disc && position === song.position)
+      ?.title ?? ''
+  );
 }
 
 const locked = (run: () => Promise<void>): Promise<void> =>

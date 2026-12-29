@@ -49,7 +49,7 @@ import { linkOf, titleOf } from './review-text';
         <app-offline-notice [detail]="text" />
       }
       @if (conflict(); as change) {
-        <app-conflict [change]="change" />
+        <app-conflict [name]="target().name" [change]="change" />
       }
       <app-review-card [review]="r" />
       @if (r.hidden) {

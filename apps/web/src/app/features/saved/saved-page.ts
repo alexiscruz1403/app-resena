@@ -12,14 +12,17 @@ import { Icon } from '../../shared/icon';
 import { OfflineNotice } from '../../shared/notices';
 import { formatRecent, pluralize } from '../../shared/text';
 import { Toasts } from '../../shared/toasts';
-import { Conflict } from '../reviews/conflict';
+import { calledOf, Conflict } from '../reviews/conflict';
 
-const nameOf = ({ kind, name, type, score, body, base }: QueuedChange): string => {
-  if (kind === 'release')
-    return type === 'remove' ? `Borrar la reseña de “${name}”` : `Reseña de “${name}”`;
-  if (score === null && body === null) return `Borrar la reseña de “${name}”`;
-  if (score === base.score) return `Comentario en “${name}”`;
-  return score === null ? `Quitar el puntaje de “${name}”` : `Puntaje de “${name}”`;
+const nameOf = (change: QueuedChange): string => {
+  const { kind, type, score, body, base } = change;
+  const called = calledOf(change);
+  if (kind === 'release') {
+    return type === 'remove' ? `Borrar la reseña de ${called}` : `Reseña de ${called}`;
+  }
+  if (score === null && body === null) return `Borrar la reseña de ${called}`;
+  if (score === base.score) return `Comentario en ${called}`;
+  return score === null ? `Quitar el puntaje de ${called}` : `Puntaje de ${called}`;
 };
 const sizeText = (bytes: number) =>
   bytes < 1_000_000
@@ -87,7 +90,9 @@ const sizeText = (bytes: number) =>
       </section>
     }
     <section class="panel">
-      <h2 class="title-2" role="status">{{ pendingTitle() }}</h2>
+      <div role="status">
+        <h2 class="title-2">{{ pendingTitle() }}</h2>
+      </div>
       @if (sync.waiting().length) {
         <ul class="w-full border-t border-line">
           @for (change of sync.waiting(); track change.seq) {
@@ -205,7 +210,7 @@ export class SavedPage {
   protected async discard(change: QueuedChange): Promise<void> {
     const sure = await this.#confirm.ask({
       heading: '¿Descartar el cambio?',
-      text: [`Se pierde lo que escribiste en “${change.name}” desde este dispositivo.`],
+      text: [`Se pierde lo que escribiste en ${calledOf(change)} desde este dispositivo.`],
       action: 'Descartar',
       danger: true,
     });

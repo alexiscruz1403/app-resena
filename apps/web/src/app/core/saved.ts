@@ -73,16 +73,16 @@ export class Saved {
   start(): void {
     const ready = computed(() => this.#sync.owner() !== null && this.#appState.catalog());
     effect(() => {
-      if (ready()) untracked(() => void this.#update());
+      if (ready()) untracked(() => void this.#update(true));
     });
     const visible = () => {
-      if (!document.hidden) void this.#update();
+      if (!document.hidden) void this.#update(false);
     };
     document.addEventListener('visibilitychange', visible);
     this.#destroy.onDestroy(() => document.removeEventListener('visibilitychange', visible));
     this.#connection.back.pipe(takeUntilDestroyed(this.#destroy)).subscribe(() => {
       this.#session.revalidate().catch(() => undefined);
-      void this.#update();
+      void this.#update(true);
     });
     this.#sync.applied
       .pipe(takeUntilDestroyed(this.#destroy))
@@ -95,8 +95,10 @@ export class Saved {
       });
   }
 
-  async #update(): Promise<void> {
+  /** Opening the app and being back always ask: someone may have lost access to what is kept. */
+  async #update(always: boolean): Promise<void> {
     await this.#sync.send();
+    if (always) return this.refresh();
     const owner = this.#sync.owner();
     if (!owner) return;
     try {
