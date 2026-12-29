@@ -28,7 +28,7 @@
     #content
     tabindex="-1"
     class="min-w-0 outline-none"
-    [class]="framed() ? 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-16' : ''"
+    [class]="framed() ? 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-(--main-end) lg:[--main-end:4rem]' : ''"
   >
     <router-outlet />
   </main>

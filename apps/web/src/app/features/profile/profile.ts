@@ -40,7 +40,7 @@ import { SkeletonDetail } from '../../shared/skeleton';
           </div>
         }
       </header>
-      <div class="grid justify-items-start gap-3 px-4 py-8 md:px-6 lg:px-9">
+      <div class="empty px-4 md:px-6 lg:px-9">
         @if (p.access === 'limited') {
           <app-icon class="text-ink-2" name="lock" [size]="32" />
           <h2 class="title-2">Este perfil es privado</h2>
