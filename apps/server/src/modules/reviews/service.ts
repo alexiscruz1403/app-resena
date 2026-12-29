@@ -16,7 +16,7 @@ import { AppError, notFound } from '../../lib/app-error.js';
 import { isOwnId } from '../catalog/own-catalog.js';
 import { holdCatalog, type Tx } from '../catalog/recordings.js';
 import { registerArtist, registerRelease, type ReleaseIdentifiers } from '../catalog/register.js';
-import type { Catalog } from '../catalog/service.js';
+import type { Catalog, ReviewCatalog } from '../catalog/service.js';
 import { recalculate, uuids } from './recalculate.js';
 
 type Row = typeof review.$inferSelect;
@@ -27,11 +27,13 @@ type Change = { opId: string; version: number; release?: string | undefined };
 export class VersionConflict extends Error {
   readonly current: OwnReview;
   readonly sent: Content;
+  readonly changedAt: Date | null;
 
-  constructor(current: OwnReview, sent: Content) {
+  constructor(current: OwnReview, sent: Content, changedAt: Date | null) {
     super('version conflict');
     this.current = current;
     this.sent = sent;
+    this.changedAt = changedAt;
   }
 }
 
@@ -70,7 +72,10 @@ export async function findResource(
 }
 
 /** Of a record nobody registered yet. */
-export async function identifiersOf(catalog: Catalog, id: string): Promise<ReleaseIdentifiers> {
+export async function identifiersOf(
+  catalog: Pick<ReviewCatalog, 'identifiers'>,
+  id: string,
+): Promise<ReleaseIdentifiers> {
   const release = isOwnId(id) ? null : await catalog.identifiers(id);
   if (!release) throw notFound(MISSING.release);
   return release;
@@ -194,6 +199,32 @@ export class Reviews {
     return { ...own(undefined), ...totals([...scores.values()]), songs };
   }
 
+  /** Each record that has a song, with the average each of two scores would leave (OFF-5). */
+  async releasesWithSong(
+    userId: string,
+    id: string,
+    options: { current: number | null; sent: number | null },
+  ): Promise<{ title: string | null; current: number | null; sent: number | null }[]> {
+    const recordingId = await this.#find('recording', id);
+    if (!recordingId) return [];
+    const { rows } = await this.#db.execute<{ title: string | null; scores: string[] }>(sql`
+      SELECT g.title, ARRAY(
+        SELECT r.score FROM review r
+        WHERE r.user_id = ${userId} AND r.deleted_at IS NULL AND r.score IS NOT NULL
+          AND r.recording_id <> ${recordingId}
+          AND r.recording_id IN (SELECT o.recording_id FROM track o WHERE o.release_group_id = g.id)
+      )::text[] AS scores
+      FROM release_group g
+      WHERE g.id IN (SELECT t.release_group_id FROM track t WHERE t.recording_id = ${recordingId})
+      ORDER BY g.title NULLS LAST, g.id`);
+    return rows.map(({ title, scores }) => {
+      const others = scores.map(Number);
+      const withSong = (score: number | null) =>
+        average(score === null ? others : [...others, score]);
+      return { title, current: withSong(options.current), sent: withSong(options.sent) };
+    });
+  }
+
   async artist(userId: string, id: string): Promise<OwnArtist> {
     const artistId = await this.#find('artist', id);
     if (!artistId) return { ...own(undefined), songs: { average: null, count: 0 } };
@@ -267,14 +298,17 @@ export class Reviews {
       const target = await this.#find(kind, id, tx);
       const row = target ? await this.#row(userId, kind, target, tx) : undefined;
       const [applied] = await tx
-        .select({ userId: syncOp.userId })
+        .select({ userId: syncOp.userId, result: syncOp.result })
         .from(syncOp)
         .where(eq(syncOp.opId, change.opId));
       if (applied && applied.userId !== userId) {
         throw new AppError(400, 'invalid_data', 'Revisá los datos enviados.');
       }
-      if (applied) return row?.version ?? 0;
-      if ((row?.version ?? 0) !== change.version) throw new VersionConflict(own(row), content);
+      // Not the one of now: another device can have changed it since, and that is a conflict.
+      if (applied) return (applied.result as { version: number }).version;
+      if ((row?.version ?? 0) !== change.version) {
+        throw new VersionConflict(own(row), content, row?.updatedAt ?? null);
+      }
 
       const empty = content.score === null && content.body === null;
       if (!target && !empty) throw notFound(MISSING[kind]);

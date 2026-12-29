@@ -20,7 +20,10 @@ import type {
   ResourceReviews,
 } from '@vynlist/shared';
 import { KeptLists } from '../../../core/kept-lists';
-import { Reviews, type Target } from '../../../core/reviews';
+import type { Target } from '../../../core/changes';
+import { onBack } from '../../../core/on-back';
+import { Reviews } from '../../../core/reviews';
+import { Sync } from '../../../core/sync';
 import { LoadMore } from '../../../shared/load-more';
 import { SpotifyNotice, LoadError, NotFound } from '../../../shared/notices';
 import { Paged } from '../../../shared/paged';
@@ -93,7 +96,12 @@ export class Artist {
     () => `/api/resources/artist/${encodeURIComponent(this.id())}/reviews`,
   );
   /** Undefined while it loads or when it fails. */
-  protected readonly mine = computed(() => (this.own.hasValue() ? this.own.value() : undefined));
+  protected readonly mine = computed(() =>
+    this.own.hasValue()
+      ? this.#sync.withPending({ kind: 'artist', id: this.id() }, this.own.value())
+      : undefined,
+  );
+  readonly #sync = inject(Sync);
   protected readonly target = computed<Target>(() => ({
     kind: 'artist',
     id: this.id(),
@@ -153,6 +161,11 @@ export class Artist {
           this.reviews.reload();
         }
       });
+    this.#sync.dropped.pipe(takeUntilDestroyed()).subscribe(() => this.own.reload());
+    onBack(() => {
+      this.own.reload();
+      this.reviews.reload();
+    });
     const title = inject(Title);
     // The resource is already empty when the page is destroyed.
     let artist: ArtistData | undefined;

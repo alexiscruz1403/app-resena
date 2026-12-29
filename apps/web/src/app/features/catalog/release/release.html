@@ -1,6 +1,8 @@
 @if (release.hasValue()) { @let d = release.value();
 <article>
-  @if (d.spotify === 'down') {
+  @if (offline(); as text) {
+  <div class="px-4 py-5 md:px-6 lg:px-9"><app-offline-notice [detail]="text" /></div>
+  } @if (d.spotify === 'down') {
   <div class="px-4 py-5 md:px-6 lg:px-9">
     <app-spotify-notice
       detail="Mostramos lo que ya tenemos. Faltan la portada y el audio."
@@ -13,8 +15,8 @@
     <div class="flex items-center gap-4">
       <app-cover
         class="w-26 md:w-36"
-        [class]="d.cover ? '' : 'bg-highlight text-muted'"
-        [url]="d.cover"
+        [class]="cover() ? '' : 'bg-highlight text-muted'"
+        [url]="cover()"
         [alt]="'Portada de ' + d.title"
       />
       <div class="min-w-0 flex-1">
@@ -39,6 +41,7 @@
       <app-my-score name="Tu puntaje" [score]="mine()?.score" [detail]="progress()" />
       <app-group-score [reviews]="reviews" [mine]="comparable()" />
     </div>
+    <app-save-button [id]="id()" [release]="d" />
     @if (d.player) {
     <app-player
       [data]="d.player"
@@ -113,7 +116,6 @@
       [alsoIn]="r.song.alsoIn"
       [hasNext]="hasNext()"
       (done)="done()"
-      (stale)="own.reload()"
     />
     } } @else {
     <app-rating-sheet #sheet (closed)="closed()" (hidden)="sheetOpen.set(false)">
@@ -128,12 +130,11 @@
         [closable]="true"
         (closed)="sheet.close()"
         (done)="done()"
-        (stale)="own.reload()"
       />
       } }
     </app-rating-sheet>
     }
-    <app-release-text [target]="target()" [current]="current" (stale)="own.reload()" />
+    <app-release-text [target]="target()" [current]="current" />
     } @else if (own.error()) {
     <app-own-error class="side-card" (retry)="own.reload()" />
     }
@@ -148,7 +149,12 @@
   <app-not-found heading="No encontramos este disco" />
   } @else {
   <h1 class="sr-only">Disco</h1>
-  <app-load-error heading="No pudimos cargar el disco" (retry)="release.reload()" />
+  <app-load-error
+    heading="No pudimos cargar el disco"
+    offlineHeading="Este disco no está en el dispositivo"
+    offlineDetail="Sin conexión solo se abren los discos que guardaste. Cuando vuelva, lo vas a poder ver."
+    (retry)="release.reload()"
+  />
   }
 </div>
 }

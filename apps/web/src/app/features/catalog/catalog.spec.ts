@@ -23,6 +23,7 @@ const release: Release = {
     embedUrl: 'https://open.spotify.com/embed/album/marea',
     url: 'https://open.spotify.com/album/marea',
   },
+  savable: true,
 };
 const list = (page: number): Discography => ({
   spotify: 'ok',

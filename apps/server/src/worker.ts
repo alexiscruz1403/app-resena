@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { PgBoss } from 'pg-boss';
 import { pino } from 'pino';
 import { createDb } from './db/client.js';
-import { loadEnv } from './env.js';
+import { loadEnv, userAgent } from './env.js';
 import { Enricher } from './jobs/enrich.js';
 import { MusicBrainz } from './jobs/musicbrainz.js';
 import { ENRICH_QUEUE, createEnrichQueue, type EnrichJob } from './jobs/queue.js';
@@ -42,7 +42,7 @@ if (env.CATALOG_ENABLED) {
     db,
     mb: new MusicBrainz({
       url: env.MUSICBRAINZ_URL,
-      userAgent: `Vynlist/${env.APP_VERSION} (${env.PUBLIC_URL})`,
+      userAgent: userAgent(env),
       log,
     }),
     cache: new Cache(redis, log),

@@ -5,7 +5,9 @@ import type { Me, Notices as NoticesData } from '@vynlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { KeptLists } from '../../core/kept-lists';
 import { Notices } from '../../core/notices';
+import { Install } from '../../core/install';
 import { Session } from '../../core/session';
+import { SignOut } from '../../core/sign-out';
 import { Confirm } from '../../shared/confirm';
 import { CONTACT_EMAIL } from '../../shared/contact';
 import { messageOf } from '../../shared/forms';
@@ -73,8 +75,22 @@ import { BlockedPeople } from './blocked-people';
         </p>
       </section>
       <section class="panel">
+        <h2 class="title-2">{{ install.installed() ? 'App instalada' : 'Instalar la app' }}</h2>
+        @if (install.installed()) {
+          <p>Tus descargas se conservan en este dispositivo.</p>
+        } @else {
+          <p>Se abre desde su ícono y conserva tus descargas.</p>
+          <a class="btn" routerLink="/install"
+            ><app-icon name="download" [size]="18" />Ver cómo instalarla</a
+          >
+        }
+      </section>
+      <section class="panel">
         <h2 class="title-2">Sesión</h2>
-        <p>Entraste como &#64;{{ user.username }}.</p>
+        <p>
+          Entraste como &#64;{{ user.username }}. Al salir se borran las descargas de este
+          dispositivo.
+        </p>
         <button type="button" class="btn" [disabled]="busy()" (click)="signOut()">
           <app-icon name="exit" [size]="18" />Cerrar sesión
         </button>
@@ -107,7 +123,9 @@ import { BlockedPeople } from './blocked-people';
 export class Account {
   readonly #http = inject(HttpClient);
   readonly #session = inject(Session);
+  readonly #signOut = inject(SignOut);
   readonly #toasts = inject(Toasts);
+  protected readonly install = inject(Install);
   readonly #confirm = inject(Confirm);
   readonly #lists = inject(KeptLists);
   protected readonly notices = inject(Notices);
@@ -165,8 +183,7 @@ export class Account {
   protected async signOut(): Promise<void> {
     this.busy.set(true);
     try {
-      await this.#session.signOut();
-      this.#toasts.show('Cerraste la sesión');
+      if (await this.#signOut.ask()) this.#toasts.show('Cerraste la sesión');
     } catch (error) {
       this.#toasts.show(messageOf(error));
     } finally {

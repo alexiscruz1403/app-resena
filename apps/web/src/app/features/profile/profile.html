@@ -8,7 +8,9 @@
     Desbloquear
   </button>
 </div>
-} @else {
+} @else { @if (offline(); as text) {
+<div class="px-4 py-5 md:px-6 lg:px-9"><app-offline-notice [detail]="text" /></div>
+}
 <header class="hero">
   <div class="flex items-center gap-4">
     <app-avatar
@@ -152,7 +154,12 @@
   />
   } @else {
   <h1 class="sr-only">Perfil</h1>
-  <app-load-error heading="No pudimos cargar el perfil" (retry)="profile.reload()" />
+  <app-load-error
+    heading="No pudimos cargar el perfil"
+    offlineHeading="Este perfil necesita conexión"
+    offlineDetail="Sin conexión solo se ven el tuyo y los que seguís, como estaban la última vez."
+    (retry)="profile.reload()"
+  />
   }
 </div>
 }

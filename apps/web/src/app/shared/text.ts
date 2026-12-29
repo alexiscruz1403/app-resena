@@ -24,6 +24,21 @@ const SHORT_DATE_TIME = new Intl.DateTimeFormat('es-AR', {
 export const formatShortDateTime = (date: string) =>
   SHORT_DATE_TIME.format(new Date(date)).replace(/,\s*/, ' ');
 
+const TIME = new Intl.DateTimeFormat('es-AR', {
+  hour: 'numeric',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+/** Of the last days, as in "hoy, 9:40". */
+export function formatRecent(date: string, now = new Date()): string {
+  const when = new Date(date);
+  const midnight = (day: Date) => new Date(day.getFullYear(), day.getMonth(), day.getDate());
+  const days = Math.round((midnight(now).getTime() - midnight(when).getTime()) / 86_400_000);
+  if (days === 0) return `hoy, ${TIME.format(when)}`;
+  if (days === 1) return `ayer, ${TIME.format(when)}`;
+  return formatShortDateTime(date);
+}
+
 export const pluralize = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const artistNames = (release: Pick<ReleaseSummary, 'artists'>) =>

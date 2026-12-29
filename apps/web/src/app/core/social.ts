@@ -4,20 +4,22 @@ import type { FollowResponse, FollowState } from '@vynlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { KeptLists } from './kept-lists';
 import { Notices } from './notices';
+import { Saved } from './saved';
 
-/** Follows and blocks. They change what the person can see, so no kept list is good afterwards. */
+/** Follows and blocks. They change what the person can see, so what is kept is not good afterwards. */
 @Injectable({ providedIn: 'root' })
 export class Social {
   readonly #http = inject(HttpClient);
   readonly #lists = inject(KeptLists);
   readonly #notices = inject(Notices);
+  readonly #saved = inject(Saved);
 
   /** A private profile gets a request instead. */
   async follow(username: string): Promise<FollowState> {
     const { follow } = await firstValueFrom(
       this.#http.put<FollowResponse>(`/api/following/${username}`, null),
     );
-    this.#lists.clear();
+    this.#forget();
     return follow;
   }
   /** Also cancels a request. */
@@ -42,7 +44,12 @@ export class Social {
 
   async #change(method: 'PUT' | 'DELETE', path: string): Promise<void> {
     await firstValueFrom(this.#http.request(method, `/api/${path}`));
-    this.#lists.clear();
+    this.#forget();
     this.#notices.refresh();
+  }
+
+  #forget(): void {
+    this.#lists.clear();
+    void this.#saved.refresh();
   }
 }

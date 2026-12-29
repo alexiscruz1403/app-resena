@@ -4,11 +4,14 @@ import type {
   OwnSong,
   Release,
   ReviewPage,
-  ReviewConflict,
-  SavedReview,
+  Sync,
+  SyncResult,
 } from '@vynlist/shared';
+import type { HttpRequest } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
+import { Connection } from '../../core/connection';
+import { Sync as SyncQueue } from '../../core/sync';
 import { openPage, stubScreen } from '../page.fixture';
 
 const REVIEW = '0190a1b2-0000-7000-8000-000000000001';
@@ -29,6 +32,7 @@ const release: Release = {
     durationMs: 61_000,
   })),
   player: null,
+  savable: true,
 };
 const song = (position: number, extra: Partial<OwnSong> = {}): OwnSong => ({
   disc: 1,
@@ -53,10 +57,22 @@ const own = (songs: OwnSong[], extra: Partial<OwnRelease> = {}): OwnRelease => (
 });
 const EMPTY = own([song(1), song(2), song(3)]);
 const rated = (score: number, version = 1) => song(1, { id: REVIEW, version, score });
-const answer = (state: OwnRelease, version = 1): SavedReview => ({
+type Answer = SyncResult extends infer R ? (R extends SyncResult ? Omit<R, 'opId'> : never) : never;
+const answer = (state: OwnRelease, version = 1): Answer => ({
+  status: 'applied',
   version,
   release: state,
   artist: null,
+});
+const conflict = (
+  current: Pick<OwnSong, 'version' | 'score' | 'body'>,
+  sent: Pick<OwnSong, 'score' | 'body'>,
+): Answer => ({
+  status: 'conflict',
+  current: { id: REVIEW, ...current },
+  changedAt: '2026-03-04T12:00:00.000Z',
+  sent,
+  releases: [{ title: 'Marea', current: 9, sent: 6 }],
 });
 
 beforeEach(() => stubScreen(true));
@@ -68,6 +84,9 @@ afterEach(async () => {
   await new Promise((resolve) => setTimeout(resolve));
   vi.unstubAllGlobals();
 });
+
+const isSync = (request: HttpRequest<unknown>) =>
+  request.method === 'POST' && request.url === '/api/sync';
 
 async function openRelease(state = EMPTY, path = '/release/marea') {
   const page = await openPage(path);
@@ -96,16 +115,18 @@ async function openRelease(state = EMPTY, path = '/release/marea') {
       area.dispatchEvent(new Event('input'));
       harness.detectChanges();
     },
-    saving: async (url: string) => {
-      const request = await vi.waitFor(() =>
-        http.expectOne((r) => r.method === 'PUT' && r.url === url),
-      );
+    saving: async () => {
+      const request = await vi.waitFor(() => http.expectOne(isSync));
+      const [change] = (request.request.body as Sync).changes;
       return {
-        body: request.request.body as Record<string, unknown>,
-        flush: async (body: unknown, status = 200) => {
-          if (status) request.flush(body as object, { status, statusText: 'x' });
-          else request.error(new ProgressEvent('error'));
-          await settle();
+        body: change!,
+        flush: async (result: Answer | null, status = 200) => {
+          if (result) {
+            const results = [{ ...result, opId: change!.opId }];
+            request.flush({ results, saved: [] }, { status, statusText: 'x' });
+          } else request.error(new ProgressEvent('error'));
+          // It goes through the database too.
+          await new Promise((resolve) => setTimeout(resolve, 50));
           await settle();
         },
       };
@@ -123,8 +144,16 @@ describe('rating a song', () => {
     page.move(83);
     expect(page.score()).toBe('8.3');
     await page.press('Guardar y seguir');
-    const saving = await page.saving('/api/reviews/recording/t1');
-    expect(saving.body).toMatchObject({ version: 0, score: 8.3, body: null, release: 'marea' });
+    const saving = await page.saving();
+    expect(saving.body).toMatchObject({
+      type: 'save',
+      kind: 'recording',
+      id: 't1',
+      version: 0,
+      score: 8.3,
+      body: null,
+      release: 'marea',
+    });
     await saving.flush(answer(own([rated(8.3), song(2), song(3)], { score: 8.3 })));
 
     expect(page.element.querySelector('app-my-score')?.textContent).toContain('8.3');
@@ -133,14 +162,14 @@ describe('rating a song', () => {
     expect(page.card().querySelector('h2')?.textContent).toContain('Sal');
     expect(page.score()).toBe('–');
     // Saved once.
-    page.http.expectNone((request) => request.method === 'PUT');
+    page.http.expectNone(isSync);
   });
 
   it('asks for a score when nothing was changed', async () => {
     const page = await openRelease();
     await page.press('Guardar y seguir');
     expect(page.card().textContent).toContain('Mové la regla para elegir un puntaje.');
-    page.http.expectNone((request) => request.method === 'PUT');
+    page.http.expectNone(isSync);
   });
 
   it('moves a tenth at a time, without leaving the scale', async () => {
@@ -160,33 +189,36 @@ describe('rating a song', () => {
     page.harness.detectChanges();
     expect(page.card().querySelector('h2')?.textContent).toContain('Viento');
     expect(page.score()).toBe('–');
-    const saving = await page.saving('/api/reviews/recording/t1');
+    const saving = await page.saving();
     expect(saving.body).toMatchObject({ score: 6 });
     await saving.flush(answer(own([rated(6), song(2), song(3)])));
     expect(page.element.querySelectorAll('button.song')[0]!.textContent).toContain('6.0');
   });
 
-  it('keeps what was written when it fails, and sends the same change again', async () => {
+  it('stays in the device when it can not be sent, and the page goes on', async () => {
     const page = await openRelease();
     page.move(60);
     page.write('app-rating-card textarea', 'Temazo');
     await page.press('Guardar y seguir');
-    const first = await page.saving('/api/reviews/recording/t1');
-    await first.flush(null, 0);
-    expect(page.card().textContent).toContain('No pudimos conectarnos');
-    expect(page.score()).toBe('6.0');
-    await page.press('Guardar y seguir');
-    const second = await page.saving('/api/reviews/recording/t1');
-    expect(second.body).toEqual(first.body);
+    const first = await page.saving();
+    await first.flush(null);
+    expect(page.card().querySelector('h2')?.textContent).toContain('Sal');
+    expect(page.element.querySelectorAll('button.song')[0]!.textContent).toContain('6.0');
+    expect(page.element.querySelector('app-my-score')?.textContent).toContain('6.0');
+    // The same change, with the same id: the server may have it.
+    void TestBed.inject(SyncQueue).send();
+    expect((await page.saving()).body).toEqual(first.body);
   });
 
-  it('keeps the draft of a song that could not be saved on the way out', async () => {
+  it('keeps the draft of a song that was not accepted on the way out', async () => {
     const page = await openRelease();
     const songs = () => page.element.querySelectorAll<HTMLButtonElement>('button.song');
     page.move(60);
     songs()[1]!.click();
     page.harness.detectChanges();
-    await (await page.saving('/api/reviews/recording/t1')).flush(null, 0);
+    await (
+      await page.saving()
+    ).flush({ status: 'rejected', error: 'not_found', message: 'Ya no existe.' });
     songs()[0]!.click();
     page.harness.detectChanges();
     expect(page.score()).toBe('6.0');
@@ -197,21 +229,13 @@ describe('rating a song', () => {
     page.move(60);
     await page.press('Guardar y seguir');
     await (
-      await page.saving('/api/reviews/recording/t1')
-    ).flush(
-      {
-        error: 'version_conflict',
-        message: 'Cambiaste esta reseña en otro lado.',
-        current: { id: REVIEW, version: 4, score: 9, body: 'Otra' },
-        sent: { score: 6, body: null },
-      } satisfies ReviewConflict,
-      409,
-    );
-    const conflict = page.element.querySelector('app-conflict')!;
-    expect(conflict.textContent).toContain('6.0');
-    expect(conflict.textContent).toContain('9.0');
-    conflict.querySelectorAll('button')[0]!.click();
-    const again = await page.saving('/api/reviews/recording/t1');
+      await page.saving()
+    ).flush(conflict({ version: 4, score: 9, body: 'Otra' }, { score: 6, body: null }));
+    const choice = page.element.querySelector('app-conflict')!;
+    expect(choice.textContent).toContain('6.0');
+    expect(choice.textContent).toContain('9.0');
+    choice.querySelector('button')!.click();
+    const again = await page.saving();
     expect(again.body).toMatchObject({ version: 4, score: 6 });
     await again.flush(answer(own([rated(6, 5), song(2), song(3)]), 5));
     expect(page.element.querySelector('app-conflict')).toBeNull();
@@ -224,9 +248,9 @@ describe('rating a song', () => {
     const button = page.element.querySelector<HTMLButtonElement>('button.hold')!;
     // A click with a pointer is not enough. The one of a screen reader is.
     button.dispatchEvent(new MouseEvent('click', { detail: 1 }));
-    page.http.expectNone((request) => request.method === 'PUT');
+    page.http.expectNone(isSync);
     button.click();
-    const saving = await page.saving('/api/reviews/recording/t1');
+    const saving = await page.saving();
     expect(saving.body).toMatchObject({ version: 1, score: null, body: 'Temazo' });
   });
 
@@ -253,19 +277,10 @@ describe('the text of a record', () => {
     const page = await openRelease(own([rated(8), song(2)], { id: REVIEW, version: 1, score: 8 }));
     page.write('#release-text', 'Enorme');
     await page.press('Guardar reseña');
-    const url = '/api/reviews/release/marea';
     await (
-      await page.saving(url)
-    ).flush(
-      {
-        error: 'version_conflict',
-        message: 'x',
-        current: { id: REVIEW, version: 3, score: 9, body: null },
-        sent: { score: null, body: 'Enorme' },
-      } satisfies ReviewConflict,
-      409,
-    );
-    const again = await page.saving(url);
+      await page.saving()
+    ).flush(conflict({ version: 3, score: 9, body: null }, { score: null, body: 'Enorme' }));
+    const again = await page.saving();
     expect(again.body).toMatchObject({ version: 3, score: null, body: 'Enorme' });
     expect(page.element.querySelector('app-conflict')).toBeNull();
   });
@@ -276,9 +291,14 @@ describe('the text of a record', () => {
     page.move(70);
     await page.press('Guardar y seguir');
     await (
-      await page.saving('/api/reviews/recording/t1')
+      await page.saving()
     ).flush(answer(own([rated(7), song(2), song(3)], { id: REVIEW, version: 1, score: 7 })));
     const text = page.element.querySelector<HTMLTextAreaElement>('#release-text')!;
+    expect(text.value).toBe('A medias');
+
+    // Nor when the connection is back, and everything loads again.
+    TestBed.inject(Connection).back.next();
+    await page.respond('/api/resources/release/marea', { ...release });
     expect(text.value).toBe('A medias');
   });
 });

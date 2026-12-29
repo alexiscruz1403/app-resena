@@ -1,18 +1,23 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, viewChild } from '@angular/core';
 import type { Followers, People } from '@vynlist/shared';
+import { Connection } from '../../core/connection';
 import { KeptLists } from '../../core/kept-lists';
 import { Session } from '../../core/session';
-import { LoadError } from '../../shared/notices';
+import { LoadError, OfflineNotice } from '../../shared/notices';
 import { SkeletonRows } from '../../shared/skeleton';
+import { formatRecent } from '../../shared/text';
 import { PeopleList } from '../people/people-list';
 import { ReviewFeed } from '../reviews/review-feed';
 
 @Component({
   selector: 'app-feed',
-  imports: [LoadError, PeopleList, ReviewFeed, SkeletonRows],
+  imports: [LoadError, OfflineNotice, PeopleList, ReviewFeed, SkeletonRows],
   template: `<div class="page">
     <h1 class="title-1" tabindex="-1">Feed</h1>
+    @if (offline(); as text) {
+      <app-offline-notice [detail]="text" />
+    }
     <app-review-feed url="/api/feed" [returning]="returning">
       <p class="max-w-[55ch]">{{ explanation() }}</p>
     </app-review-feed>
@@ -36,6 +41,12 @@ export class Feed {
   readonly #me = inject(Session).me;
   protected readonly returning = inject(KeptLists).returning();
   private readonly reviews = viewChild.required(ReviewFeed);
+  readonly #connection = inject(Connection);
+  protected readonly offline = computed(() => {
+    const date = this.reviews().copied();
+    if (date) return `Estas reseñas se descargaron ${formatRecent(date)}.`;
+    return this.#connection.online() ? '' : 'Puede haber reseñas más nuevas.';
+  });
   protected readonly empty = computed(() => this.reviews().empty());
 
   protected readonly suggestions = httpResource<People>(() =>

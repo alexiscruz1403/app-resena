@@ -51,6 +51,7 @@
 	# Everything else is revalidated. The routes of the app answer index.html.
 	handle {
 		header Cache-Control "public, max-age=0, must-revalidate"
+		header /manifest.webmanifest Content-Type application/manifest+json
 		try_files {path} /index.html
 		file_server
 	}

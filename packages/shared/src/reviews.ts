@@ -16,7 +16,7 @@ const scoreSchema = z
   });
 
 /** What a person has in a resource. Version 0 when there was never anything. */
-const ownReviewSchema = z.object({
+export const ownReviewSchema = z.object({
   /** Null when there is no review now. */
   id: z.uuid().nullable(),
   version: z.number().int(),

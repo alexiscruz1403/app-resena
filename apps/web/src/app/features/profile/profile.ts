@@ -14,17 +14,20 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import type { FollowState, HiddenList, Profile as ProfileData } from '@vynlist/shared';
 import { AppState } from '../../core/app-state';
+import { Connection } from '../../core/connection';
+import { Copies } from '../../core/copies';
 import { KeptLists } from '../../core/kept-lists';
 import { Notices } from '../../core/notices';
+import { onBack } from '../../core/on-back';
 import { Reporting } from '../../core/reporting';
 import { Social } from '../../core/social';
 import { Avatar } from '../../shared/avatar';
 import { Confirm } from '../../shared/confirm';
 import { messageOf } from '../../shared/forms';
 import { Icon } from '../../shared/icon';
-import { LoadError, NotFound } from '../../shared/notices';
+import { LoadError, NotFound, OfflineNotice } from '../../shared/notices';
 import { SkeletonDetail } from '../../shared/skeleton';
-import { pluralize } from '../../shared/text';
+import { formatRecent, pluralize } from '../../shared/text';
 import { Toasts } from '../../shared/toasts';
 import { FollowButton } from '../people/follow-button';
 import { ReviewFeed } from '../reviews/review-feed';
@@ -41,6 +44,7 @@ import { ShareProfile } from './share-profile';
     Icon,
     LoadError,
     NotFound,
+    OfflineNotice,
     RankedList,
     ReviewFeed,
     RouterLink,
@@ -108,11 +112,20 @@ export class Profile {
   protected readonly pluralize = pluralize;
   protected readonly busy = signal(false);
   protected readonly share = viewChild(ShareProfile);
+  readonly #copies = inject(Copies);
+  readonly #connection = inject(Connection);
+  protected readonly offline = computed(() => {
+    const url = `/api/profiles/${encodeURIComponent(this.username())}`;
+    const date = this.#kept() ? undefined : this.#copies.dateOf(url);
+    if (date) return `Este perfil se descargó ${formatRecent(date)}.`;
+    return this.#connection.online() ? '' : 'Puede haber cambios más nuevos.';
+  });
   readonly #social = inject(Social);
   readonly #confirm = inject(Confirm);
   readonly #toasts = inject(Toasts);
 
   constructor() {
+    onBack(() => this.reload());
     const title = inject(Title);
     // The resource is already empty when the page is destroyed.
     let shown: ProfileData | undefined;

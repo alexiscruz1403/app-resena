@@ -2,7 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { Component, computed, DestroyRef, effect, inject, input, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { ReviewList } from '@vynlist/shared';
+import { Connection } from '../../core/connection';
+import { Copies } from '../../core/copies';
 import { KeptLists } from '../../core/kept-lists';
+import { onBack } from '../../core/on-back';
 import { applied, listKey, Reactions } from '../../core/reactions';
 import { LoadMore } from '../../shared/load-more';
 import { LoadError } from '../../shared/notices';
@@ -37,6 +40,8 @@ import { ReviewItem } from './review-item';
         "
         (retry)="load(list.appending() ? next() : null)"
       />
+    } @else if (next() && !connection.online()) {
+      <p class="mt-4 text-[0.875rem] text-ink-2">Las demás se cargan cuando vuelva la conexión.</p>
     } @else if (next(); as after) {
       <app-load-more (reached)="load(after)" />
     } @else if (reviews().length) {
@@ -51,6 +56,11 @@ export class ReviewFeed {
   readonly returning = input(false);
   readonly #http = inject(HttpClient);
   readonly #lists = inject(KeptLists);
+
+  protected readonly connection = inject(Connection);
+  readonly #copies = inject(Copies);
+  /** When it was downloaded, if it came from the device. */
+  readonly copied = computed(() => this.#copies.dateOf(this.url()));
 
   protected readonly list = new Paged<ReviewList>();
   /** One that changes page while the person reads does not show twice. */
@@ -87,6 +97,10 @@ export class ReviewFeed {
         this.list.reset(kept);
         if (!kept) this.load();
       });
+    });
+    // What was read stays, unless it is an old copy.
+    onBack(() => {
+      if (this.copied()) this.load();
     });
     inject(Reactions)
       .changed.pipe(takeUntilDestroyed())

@@ -20,12 +20,13 @@
           "configurations": {
             "production": {
               "outputHashing": "all",
+              "serviceWorker": "ngsw-config.json",
               "optimization": {
                 "scripts": true,
                 "styles": { "minify": true, "inlineCritical": false },
                 "fonts": false
               },
-              "budgets": [{ "type": "initial", "maximumWarning": "380kB", "maximumError": "500kB" }]
+              "budgets": [{ "type": "initial", "maximumWarning": "400kB", "maximumError": "500kB" }]
             },
             "development": { "optimization": false, "sourceMap": true }
           },
@@ -42,7 +43,11 @@
         },
         "test": {
           "builder": "@angular/build:unit-test",
-          "options": { "buildTarget": "web:build:development", "tsConfig": "tsconfig.spec.json" }
+          "options": {
+            "buildTarget": "web:build:development",
+            "tsConfig": "tsconfig.spec.json",
+            "setupFiles": ["src/test-setup.ts"]
+          }
         }
       }
     }

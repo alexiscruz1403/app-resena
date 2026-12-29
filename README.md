@@ -4,7 +4,7 @@ Installable web app to rate and review songs, records and artists within a small
 
 The score of a record is never chosen: it is the average of its songs, and a song keeps its score on every record where it appears.
 
-**Status:** the catalog (search, records and artists) and the accounts (invitations, profiles and a minimal administration) work, and so do the ratings and reviews of songs, records and artists. People can follow each other, comment, like, block and report. The installable part comes next.
+**Status:** the catalog (search, records and artists) and the accounts (invitations, profiles and a minimal administration) work, and so do the ratings and reviews of songs, records and artists. People can follow each other, comment, like, block and report. The app can be installed, and saved records can be rated without a connection. Recommendations come next.
 
 ## Structure
 
@@ -39,6 +39,8 @@ The administrator invites everyone else from `/admin/platform`. There can be up 
 The catalog needs an app from the [Spotify dashboard](https://developer.spotify.com/dashboard). Put its keys in `apps/server/.env`; without them, set `CATALOG_ENABLED=false`.
 
 What comes from Spotify only stays in Redis, with an expiry. PostgreSQL stores identifiers and the data of MusicBrainz, which the worker looks up after a record or an artist is opened.
+
+Every review is written to the device first and then sent to `POST /api/sync`, once each. When two devices changed the same thing, the person chooses. The service worker keeps only the files of the app, and IndexedDB keeps the rest, always with the data of MusicBrainz. The service worker exists only in the production build, so try the app without a connection on the Docker images: `pnpm --filter @vynlist/e2e stack:up`, on http://localhost:8083.
 
 The link of a public profile shows its name and photo when it is shared. Those apps do not run JavaScript, so in the images the web container asks the API for that page.
 

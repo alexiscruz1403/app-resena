@@ -1,4 +1,6 @@
+import type { Release } from '@vynlist/shared';
 import { expect, test } from '@playwright/test';
+import { id } from '../fakes/spotify.js';
 import { ADMIN, ADMIN_STATE, adminLink, confirm, join, memberState, register } from './support.js';
 
 test.describe.configure({ mode: 'serial' });
@@ -24,3 +26,15 @@ for (const project of ['desktop', 'mobile']) {
     await page.context().storageState({ path: memberState(project) });
   });
 }
+
+test('bring the data of the records to save', async ({ browser }) => {
+  const admin = await browser.newContext({ storageState: ADMIN_STATE });
+  // The worker brings one at a time, after someone opens it.
+  for (const name of ['marea', 'mareasingle', 'madera']) {
+    await expect(async () => {
+      const response = await admin.request.get(`/api/resources/release/${id(name)}`);
+      expect(((await response.json()) as Release).savable).toBe(true);
+    }).toPass({ timeout: 25_000 });
+  }
+  await admin.close();
+});

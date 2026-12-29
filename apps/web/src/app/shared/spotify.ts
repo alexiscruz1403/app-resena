@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import type { Player as PlayerData } from '@vynlist/shared';
+import { Connection } from '../core/connection';
 import { Icon } from './icon';
 
 /** Spotify asks for its full logo, in one color over anything that is not black or white. */
@@ -56,13 +57,13 @@ export class SpotifyCredit {
         <button
           type="button"
           class="btn btn-on-hero"
-          [disabled]="!available()"
+          [disabled]="!!problem()"
           (click)="open.set(true)"
         >
           <app-icon name="play" [size]="18" />Escuchar 30 segundos
         </button>
-        @if (!available()) {
-          <small class="text-[0.875rem] text-muted">El audio vuelve cuando responda Spotify</small>
+        @if (problem(); as text) {
+          <small class="text-[0.875rem] text-muted">{{ text }}</small>
         }
       }
     }
@@ -74,6 +75,11 @@ export class Player {
   readonly data = input.required<PlayerData>();
   readonly title = input.required<string>();
   readonly available = input(true);
+  readonly #connection = inject(Connection);
+  protected readonly problem = computed(() => {
+    if (this.#connection.state() === 'offline') return 'El audio necesita conexión';
+    return this.available() ? '' : 'El audio vuelve cuando responda Spotify';
+  });
   /** How many songs the list of the player has. */
   readonly songs = input(1);
   /** On a phone, its cover and buttons take 204 px and each song 50: the rest scrolls inside. */

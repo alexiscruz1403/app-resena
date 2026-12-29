@@ -12,6 +12,7 @@
         enterkeyhint="search"
         class="min-h-11 w-full rounded-base border border-border bg-surface px-3"
         [attr.maxlength]="maxLength"
+        [disabled]="!connection.online()"
         [value]="text()"
         (input)="onInput('text', $event)"
       />
@@ -28,6 +29,7 @@
           <button
             type="button"
             class="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-base py-2.5 text-left"
+            [disabled]="!connection.online()"
             (click)="repeat(search)"
           >
             <app-icon class="text-ink-2" name="clock" [size]="18" />
@@ -49,7 +51,7 @@
         }
       </ul>
     </section>
-    }
+    } @if (connection.online()) {
     <div class="flex flex-wrap gap-2" role="group" aria-label="Tipo">
       @for (option of kinds; track option.kind) {
       <button
@@ -76,11 +78,19 @@
         (input)="onInput('artistText', $event)"
       />
     </div>
-    }
+    } }
   </form>
 
   <p class="sr-only" role="status">{{ announcement() }}</p>
 
+  @if (!connection.online()) {
+  <div class="empty" role="status">
+    <app-icon class="text-ink-2" name="offline" [size]="32" />
+    <h2 class="title-2">Para buscar hace falta conexión</h2>
+    <p>Lo que guardaste sigue disponible.</p>
+    <a class="btn btn-primary" routerLink="/saved">Ver guardados</a>
+  </div>
+  } @else {
   <div class="grid content-start gap-5" [class.min-h-dvh]="filtered()">
     @if (people().length) {
     <section aria-labelledby="people">
@@ -205,4 +215,5 @@
     </p>
     }
   </div>
+  }
 </div>

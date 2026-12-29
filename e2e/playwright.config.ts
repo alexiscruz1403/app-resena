@@ -7,7 +7,12 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   workers: process.env['CI'] ? 2 : 4,
   reporter: process.env['CI'] ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: process.env['BASE_URL'] ?? 'http://localhost:8083', trace: 'retain-on-failure' },
+  use: {
+    baseURL: process.env['BASE_URL'] ?? 'http://localhost:8083',
+    trace: 'retain-on-failure',
+    // Its requests do not go through `page.route`. The offline tests allow it.
+    serviceWorkers: 'block',
+  },
   projects: [
     { name: 'setup', testMatch: '*.setup.ts' },
     { name: 'desktop', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
