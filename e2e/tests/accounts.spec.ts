@@ -78,6 +78,8 @@ test('from the invitation to a private profile that others can not read', async 
     username: lu.username,
     name: 'Lu',
     photo: expect.stringMatching(/^\/api\/photos\//),
+    follow: 'none',
+    followsMe: false,
   });
   // And nothing at all without a session.
   const visitor = await browser.newContext();

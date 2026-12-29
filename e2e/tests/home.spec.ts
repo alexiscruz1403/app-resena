@@ -34,7 +34,7 @@ test('health, routes and cache headers', async ({ request }) => {
   expect(healthSchema.parse(await health.json()).services).toEqual({ database: 'ok', cache: 'ok' });
 
   // A route of the app answers the page; a missing file does not.
-  const route = await request.get('/profile/pepito');
+  const route = await request.get('/search');
   expect(route.status()).toBe(200);
   expect(route.headers()['cache-control']).toContain('must-revalidate');
   const html = await route.text();

@@ -42,7 +42,7 @@ test('search, open a record, listen and go back', async ({ page }) => {
   const { problems, spotifyRequests } = await prepare(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Buscar', exact: true }).click();
-  await page.getByLabel('Disco o artista').fill('marea');
+  await page.getByLabel('Disco, artista o persona').fill('marea');
   await expect(page).toHaveURL(/q=marea/);
 
   await page
@@ -59,7 +59,7 @@ test('search, open a record, listen and go back', async ({ page }) => {
   expect(spotifyRequests).toHaveLength(1);
 
   await page.goBack();
-  await expect(page.getByLabel('Disco o artista')).toHaveValue('marea');
+  await expect(page.getByLabel('Disco, artista o persona')).toHaveValue('marea');
   await expect(page.locator(`a[href="/release/${id('marea')}"]`).first()).toBeVisible();
   // Includes anything the Content-Security-Policy blocks.
   expect(problems).toEqual([]);
