@@ -4,7 +4,7 @@ Installable web app to rate and review songs, records and artists within a small
 
 The score of a record is never chosen: it is the average of its songs, and a song keeps its score on every record where it appears.
 
-**Status:** the catalog (search, records and artists) and the accounts (invitations, profiles and a minimal administration) work. Ratings and reviews come next.
+**Status:** the catalog (search, records and artists) and the accounts (invitations, profiles and a minimal administration) work, and so do the ratings and reviews of songs, records and artists. The social part comes next.
 
 ## Structure
 
