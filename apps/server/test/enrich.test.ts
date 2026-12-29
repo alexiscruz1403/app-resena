@@ -217,11 +217,13 @@ describe('MusicBrainz client', () => {
 
   it('spaces the requests, tries again after a 503 and says who it is', () =>
     withServer([503, 200, 200], async (mb, arrivals) => {
+      // Not from the first arrival: opening the connection delays only that one.
+      const start = performance.now();
       const responses = await Promise.all([mb.get('/a'), mb.get('/b')]);
       expect(responses).toEqual([{ ok: true }, { ok: true }]);
       expect(arrivals).toHaveLength(3);
       expect(arrivals[0]?.agent).toContain('https://example.com');
-      expect(arrivals[2]!.a - arrivals[0]!.a).toBeGreaterThan(180);
+      expect(arrivals[2]!.a - start).toBeGreaterThan(180);
     }));
 
   it('is null for a 404, and fails when it never answers', () =>
