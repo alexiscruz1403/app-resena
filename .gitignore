@@ -12,6 +12,9 @@ dist/
 coverage/
 *.tsbuildinfo
 
+# Photos of the local profiles
+/apps/server/files/
+
 # Environment and keys
 .env
 .env.*
