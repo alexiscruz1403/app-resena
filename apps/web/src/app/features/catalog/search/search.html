@@ -17,8 +17,8 @@
       />
     </div>
     @if (recentShown().length) {
-    <section aria-labelledby="recent">
-      <div class="flex items-center justify-between gap-3">
+    <section class="py-3" aria-labelledby="recent">
+      <div class="mb-4 flex items-center justify-between gap-3">
         <h2 id="recent" class="text-[1.125rem] font-bold">Búsquedas recientes</h2>
         <button type="button" class="link" (click)="forget()">Borrar todo</button>
       </div>
@@ -27,7 +27,7 @@
         <li class="flex items-center gap-2 border-t border-line">
           <button
             type="button"
-            class="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-base text-left"
+            class="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-base py-2.5 text-left"
             (click)="repeat(search)"
           >
             <app-icon class="text-ink-2" name="clock" [size]="18" />
@@ -159,14 +159,12 @@
   <app-load-error
     heading="No pudimos buscar"
     detail="Lo que escribiste sigue en el campo."
-    (retry)="search(last()?.nextOffset ?? 0)"
+    (retry)="search(nextOffset() ?? 0)"
   />
-  } @else if (last(); as page) { @if (page.nextOffset !== null) {
-  <button type="button" class="btn justify-self-start" (click)="search(page.nextOffset)">
-    Ver más
-  </button>
+  } @else if (last()) { @if (nextOffset(); as offset) {
+  <app-load-more (reached)="search(offset)" />
   } @else if (count() === 0) {
-  <div class="grid justify-items-start gap-3">
+  <div class="empty">
     <app-icon class="text-ink-2" name="search" [size]="32" />
     <h2 class="title-2">Sin resultados</h2>
     <p>Probá con otro nombre o con otro tipo.</p>

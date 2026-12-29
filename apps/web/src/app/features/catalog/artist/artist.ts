@@ -1,23 +1,12 @@
-import { httpResource } from '@angular/common/http';
-import {
-  Component,
-  computed,
-  effect,
-  type ElementRef,
-  inject,
-  input,
-  linkedSignal,
-  viewChild,
-} from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Component, computed, DestroyRef, effect, inject, input, untracked } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import {
-  type Artist as ArtistData,
-  type Discography,
-  RELEASES_PER_PAGE,
-  type ReleaseKind,
-} from '@vynlist/shared';
+import type { Artist as ArtistData, Discography, ReleaseKind } from '@vynlist/shared';
+import { KeptLists } from '../../../core/kept-lists';
+import { LoadMore } from '../../../shared/load-more';
 import { SpotifyNotice, LoadError, NotFound } from '../../../shared/notices';
+import { Paged } from '../../../shared/paged';
 import { SkeletonDetail, SkeletonRows } from '../../../shared/skeleton';
 import { Icon } from '../../../shared/icon';
 import { SpotifyCredit, Player } from '../../../shared/spotify';
@@ -38,6 +27,7 @@ const FILTERS: { kind: ReleaseKind | undefined; name: string }[] = [
     SpotifyNotice,
     SpotifyCredit,
     LoadError,
+    LoadMore,
     SkeletonDetail,
     SkeletonRows,
     Icon,
@@ -50,70 +40,110 @@ const FILTERS: { kind: ReleaseKind | undefined; name: string }[] = [
 })
 export class Artist {
   readonly id = input.required<string>();
-  /** The filter and the page are in the address, so going back keeps them. */
+  /** The filter is in the address, so going back keeps it. */
   readonly kind = input<string>();
-  readonly page = input<string>();
 
-  protected readonly artist = httpResource<ArtistData>(
-    () => `/api/resources/artist/${encodeURIComponent(this.id())}`,
+  readonly #lists = inject(KeptLists);
+  readonly #returning = this.#lists.returning();
+  /** What was here before opening a record, when the person goes back. */
+  readonly #keptArtist = computed(() =>
+    this.#returning ? this.#lists.get<ArtistData>(`artist:${this.id()}`) : undefined,
+  );
+  protected readonly artist = httpResource<ArtistData>(() =>
+    this.#keptArtist() ? undefined : `/api/resources/artist/${encodeURIComponent(this.id())}`,
+  );
+  protected readonly data = computed(
+    () => this.#keptArtist() ?? (this.artist.hasValue() ? this.artist.value() : undefined),
   );
   protected readonly chosen = computed(
     () => FILTERS.find((filter) => filter.kind === this.kind())?.kind,
   );
-  protected readonly releases = httpResource<Discography>(() => ({
-    url: `/api/artists/${encodeURIComponent(this.id())}/releases`,
-    params: {
-      ...(this.chosen() && { kind: this.chosen()! }),
-      page: Math.max(1, Math.trunc(Number(this.page())) || 1),
-    },
-  }));
 
-  /** The page before stays while the next one loads, or if it fails. */
-  protected readonly list = linkedSignal<
-    { id: string; data: Discography | undefined },
-    { id: string; data: Discography | undefined }
-  >({
-    source: () => ({
-      id: this.id(),
-      data: this.releases.hasValue() ? this.releases.value() : undefined,
-    }),
-    computation: (next, previous) =>
-      next.data || previous?.value.id !== next.id ? next : previous.value,
+  protected readonly list = new Paged<Discography>();
+  /** A release that changes page while the person reads does not show twice. */
+  protected readonly releases = computed(() => [
+    ...new Map(
+      this.list
+        .pages()
+        .flatMap((page) => page.releases)
+        .map((release) => [release.id, release]),
+    ).values(),
+  ]);
+  protected readonly more = computed(() => {
+    const last = this.list.last();
+    return !!last && last.page < last.pages;
+  });
+  protected readonly progress = computed(() => {
+    const total = this.list.last()?.total ?? 0;
+    return `${this.more() ? this.releases().length : total} de ${total} ${total === 1 ? 'disco' : 'discos'}`;
   });
 
   protected readonly notFound = computed(() => [400, 404].includes(this.artist.statusCode() ?? 0));
   protected readonly filters = computed(() => {
-    const counts = this.list().data?.counts;
+    const counts = this.list.last()?.counts;
     return FILTERS.map(({ kind, name }) => ({
       kind,
       name,
       count: counts?.[kind ?? 'all'] ?? 0,
     })).filter(({ kind, count }) => kind !== 'other' || count > 0);
   });
-  protected readonly range = computed(() => {
-    const data = this.list().data;
-    if (!data) return '';
-    const start = (data.page - 1) * RELEASES_PER_PAGE;
-    return `${start + 1} a ${start + data.releases.length} de ${data.total}`;
-  });
   protected readonly facts = facts;
 
-  private readonly heading = viewChild<ElementRef<HTMLElement>>('discography');
+  readonly #http = inject(HttpClient);
   readonly #router = inject(Router);
 
   constructor() {
     const title = inject(Title);
+    // The resource is already empty when the page is destroyed.
+    let artist: ArtistData | undefined;
     effect(() => {
-      if (this.artist.hasValue()) title.setTitle(`${this.artist.value().name} · Vynlist`);
+      artist = this.data();
+      if (artist) title.setTitle(`${artist.name} · Vynlist`);
+    });
+
+    const key = () => `releases:${this.id()}:${this.chosen() ?? 'all'}`;
+    let returning = this.#returning;
+    let shown: string | undefined;
+    effect(() => {
+      const id = this.id();
+      const current = key();
+      untracked(() => {
+        const kept = returning ? this.#lists.get<Discography[]>(current) : undefined;
+        returning = false;
+        if (kept) {
+          this.list.reset(kept);
+        } else {
+          // Another filter keeps the list until the answer arrives. Another artist does not.
+          if (shown !== id) this.list.reset();
+          this.load();
+        }
+        shown = id;
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.list.stop();
+      if (artist?.id === this.id() && artist.spotify !== 'down') {
+        this.#lists.keep(`artist:${artist.id}`, artist);
+      }
+      const pages = this.list.pages();
+      if (this.list.settled() && pages.every((p) => p.spotify !== 'down' && !p.partial)) {
+        this.#lists.keep(key(), pages);
+      }
     });
   }
 
-  protected async goTo(kind: ReleaseKind | undefined, page: number): Promise<void> {
-    const changesPage = kind === this.chosen();
-    await this.#router.navigate([], {
-      queryParams: { kind, page: page > 1 ? page : null },
-    });
-    // The new page starts at its title, not where the button was.
-    if (changesPage) this.heading()?.nativeElement.focus();
+  /** From the start, or one more page. */
+  protected load(page = 1): void {
+    const kind = this.chosen();
+    this.list.load(
+      this.#http.get<Discography>(`/api/artists/${encodeURIComponent(this.id())}/releases`, {
+        params: { ...(kind && { kind }), page },
+      }),
+      page > 1,
+    );
+  }
+
+  protected choose(kind: ReleaseKind | undefined): void {
+    void this.#router.navigate([], { queryParams: { kind } });
   }
 }

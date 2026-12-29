@@ -63,8 +63,8 @@ Para abrirlo, completar `SPOTIFY_CLIENT_ID` y `SPOTIFY_CLIENT_SECRET`, poner `CA
 
 Sin emails nadie puede confirmar su cuenta, así que esto va antes de crear la primera:
 
-1. En [Resend](https://resend.com), activar la verificación en dos pasos y agregar el dominio `vynlist.alexis-cruz.website`. Cargar en el DNS los registros SPF y DKIM que indica, y uno DMARC. El seguimiento de aperturas y clics queda desactivado.
-2. Crear una clave con permiso solo para enviar, limitada a ese dominio, y ponerla en `RESEND_API_KEY`. `MAIL_FROM` ya viene completo.
+1. En [Resend](https://resend.com), activar la verificación en dos pasos y agregar el dominio `alexis-cruz.website`, el principal: para Resend, un subdominio es otro dominio. Cargar en el DNS los registros SPF y DKIM que indica, y uno DMARC. El seguimiento de aperturas y clics queda desactivado.
+2. Crear una clave con permiso solo para enviar, limitada a ese dominio, y ponerla en `RESEND_API_KEY`. `MAIL_FROM` ya viene completo, con `no-reply@alexis-cruz.website`. Si el dominio no coincide con el verificado, Resend rechaza el envío con un 403 y la API registra `email not sent`.
 3. Crear el alias `contacto@alexis-cruz.website`, que aparece en los términos y en la política de privacidad.
 4. Repetir `bash deploy/deploy.sh` y crear el administrador:
 

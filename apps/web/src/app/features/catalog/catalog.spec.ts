@@ -1,7 +1,8 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { SearchResponse, Release, Discography, ReleaseSummary } from '@vynlist/shared';
 import { routes } from '../../app.routes';
@@ -35,6 +36,33 @@ const list = (page: number): Discography => ({
   total: 11,
   releases: [summary(`d${page}`, `Disco ${page}`)],
 });
+
+/** jsdom has no layout: each test decides when the end of the list is near. */
+const observers = new Set<{ callback: IntersectionObserverCallback }>();
+class FakeObserver {
+  constructor(readonly callback: IntersectionObserverCallback) {}
+  observe() {
+    observers.add(this);
+  }
+  disconnect() {
+    observers.delete(this);
+  }
+}
+beforeEach(() => {
+  observers.clear();
+  vi.stubGlobal('IntersectionObserver', FakeObserver);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+async function reachEnd() {
+  await vi.waitFor(() => expect(observers.size).toBe(1));
+  for (const { callback } of observers) {
+    callback(
+      [{ isIntersecting: true } as IntersectionObserverEntry],
+      null as unknown as IntersectionObserver,
+    );
+  }
+}
 
 async function openPage(path: string, catalog = true) {
   TestBed.configureTestingModule({
@@ -150,34 +178,111 @@ describe('search page', () => {
   });
 
   it('adds the next page to the list', async () => {
-    const { element, respond, press } = await openPage('/search?q=marea');
+    const { element, respond } = await openPage('/search?q=marea');
     await respond(url, search({ nextOffset: 10 }));
-    await press('Ver más');
+    await reachEnd();
     await respond(
       '/api/search?q=marea&kind=all&offset=10',
       search({ releases: [summary('arena', 'Arena')] }),
     );
     // The result, its two versions and the new one.
     expect(element.querySelectorAll('a[href^="/release/"]')).toHaveLength(4);
+    expect(observers.size).toBe(0);
+  });
+
+  it('keeps the results when the next page fails, and retries only when asked', async () => {
+    const { element, respond, press } = await openPage('/search?q=marea');
+    await respond(url, search({ nextOffset: 10 }));
+    await reachEnd();
+    await respond('/api/search?q=marea&kind=all&offset=10', {}, 503);
+    expect(element.textContent).toContain('No pudimos buscar');
+    expect(element.querySelector('a[href="/release/marea"]')).not.toBeNull();
+    expect(observers.size).toBe(0);
+    await press('Reintentar');
+    await respond(
+      '/api/search?q=marea&kind=all&offset=10',
+      search({ releases: [summary('arena', 'Arena')] }),
+    );
+    expect(element.querySelector('a[href="/release/arena"]')).not.toBeNull();
+  });
+
+  it('stops after three pages with nothing new', async () => {
+    const { element, respond } = await openPage('/search?q=marea');
+    await respond(url, search({ releases: [], nextOffset: 10 }));
+    for (const offset of [10, 20]) {
+      await reachEnd();
+      await respond(
+        `/api/search?q=marea&kind=all&offset=${offset}`,
+        search({ releases: [], nextOffset: offset + 10 }),
+      );
+    }
+    expect(observers.size).toBe(0);
+    expect(element.textContent).toContain('Sin resultados');
   });
 });
 
-it('pages the discography of an artist', async () => {
-  const { element, respond, press } = await openPage('/artist/costa');
-  await respond('/api/resources/artist/costa', {
+describe('artist page', () => {
+  const artist = {
     spotify: 'ok',
     id: 'costa',
     name: 'Costa',
     image: null,
     genres: [],
     player: { embedUrl: null, url: 'https://open.spotify.com/artist/costa' },
+  };
+  const page1 = '/api/artists/costa/releases?page=1';
+  const page2 = '/api/artists/costa/releases?page=2';
+  const has = (element: HTMLElement, id: string) =>
+    element.querySelector(`a[href="/release/${id}"]`) !== null;
+
+  it('adds the rest of the discography', async () => {
+    const { element, respond, press } = await openPage('/artist/costa');
+    await respond('/api/resources/artist/costa', artist);
+    await respond(page1, list(1));
+    expect(element.textContent).toContain('Álbumes (11)');
+    expect(element.textContent).toContain('1 de 11 discos');
+
+    await reachEnd();
+    await respond(page2, {}, 503);
+    expect(element.textContent).toContain('No pudimos cargar más discos');
+    expect(has(element, 'd1')).toBe(true);
+    await press('Reintentar');
+    await respond(page2, list(2));
+    expect(has(element, 'd1') && has(element, 'd2')).toBe(true);
+    expect(element.textContent).toContain('11 de 11 discos');
+    expect(observers.size).toBe(0);
   });
-  await respond('/api/artists/costa/releases?page=1', list(1));
-  expect(element.textContent).toContain('Álbumes (11)');
-  expect(element.textContent).toContain('1 a 1 de 11');
-  await press('Siguiente');
-  await respond('/api/artists/costa/releases?page=2', list(2));
-  expect(element.querySelector('a[href="/release/d2"]')).not.toBeNull();
+
+  it('starts again with another filter', async () => {
+    const { element, respond, press } = await openPage('/artist/costa');
+    await respond('/api/resources/artist/costa', artist);
+    await respond(page1, list(1));
+    await press('Álbumes');
+    await respond('/api/artists/costa/releases?kind=album&page=1', {
+      ...list(1),
+      releases: [summary('otro', 'Otro')],
+    });
+    expect(has(element, 'otro')).toBe(true);
+    expect(has(element, 'd1')).toBe(false);
+  });
+
+  it('shows everything at once when going back, without asking again', async () => {
+    const { element, respond, harness } = await openPage('/artist/costa');
+    TestBed.inject(Router).setUpLocationChangeListener();
+    await respond('/api/resources/artist/costa', artist);
+    await respond(page1, list(1));
+    await reachEnd();
+    await respond(page2, list(2));
+    element.querySelector<HTMLAnchorElement>('a[href="/release/d2"]')!.click();
+    await respond('/api/resources/release/d2', release);
+    TestBed.inject(Location).back();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(has(element, 'd2')).toBe(true);
+    });
+    expect(has(element, 'd1')).toBe(true);
+    TestBed.inject(HttpTestingController).verify();
+  });
 });
 
 it('goes home while the catalog is closed', async () => {

@@ -19,8 +19,10 @@ import {
   type SearchKind,
   type SearchResponse,
 } from '@vynlist/shared';
-import type { Subscription } from 'rxjs';
+import { KeptLists } from '../../../core/kept-lists';
+import { LoadMore } from '../../../shared/load-more';
 import { SpotifyNotice, LoadError } from '../../../shared/notices';
+import { Paged } from '../../../shared/paged';
 import { SkeletonRows } from '../../../shared/skeleton';
 import { Icon } from '../../../shared/icon';
 import { SpotifyCredit } from '../../../shared/spotify';
@@ -35,10 +37,21 @@ const KINDS: { kind: SearchKind; name: string }[] = [
 ];
 const DEBOUNCE_MS = 350;
 const MAX_LENGTH = 100;
+/** With a filter, Spotify can answer many pages where nothing matches. */
+const MAX_EMPTY_PAGES = 3;
 
 @Component({
   selector: 'app-search',
-  imports: [SpotifyNotice, SpotifyCredit, LoadError, SkeletonRows, Icon, RouterLink, Cover],
+  imports: [
+    SpotifyNotice,
+    SpotifyCredit,
+    LoadError,
+    LoadMore,
+    SkeletonRows,
+    Icon,
+    RouterLink,
+    Cover,
+  ],
   templateUrl: './search.html',
 })
 export class Search {
@@ -63,10 +76,22 @@ export class Search {
     { equal: (a, b) => a.q === b.q && a.kind === b.kind && a.artist === b.artist },
   );
 
-  protected readonly pages = signal<SearchResponse[]>([]);
-  protected readonly loading = signal(false);
-  protected readonly failed = signal(false);
-  protected readonly last = computed(() => this.pages().at(-1));
+  readonly #results = new Paged<SearchResponse>();
+  protected readonly pages = this.#results.pages;
+  protected readonly loading = this.#results.loading;
+  protected readonly failed = this.#results.failed;
+  protected readonly last = this.#results.last;
+  /** Null when there is nothing else to load. */
+  protected readonly nextOffset = computed(() => {
+    const seen = new Set<string>();
+    let empty = 0;
+    for (const page of this.pages()) {
+      const before = seen.size;
+      for (const { id } of [...page.artists, ...page.releases]) seen.add(id);
+      empty = seen.size > before ? 0 : empty + 1;
+    }
+    return empty < MAX_EMPTY_PAGES ? (this.last()?.nextOffset ?? null) : null;
+  });
   protected readonly spotifyDown = computed(() => this.pages().some((p) => p.spotify === 'down'));
   protected readonly artists = computed(() => [
     ...new Map(this.pages().flatMap((p) => p.artists.map((a) => [a.id, a]))).values(),
@@ -91,12 +116,13 @@ export class Search {
 
   readonly #http = inject(HttpClient);
   readonly #router = inject(Router);
-  #request: Subscription | undefined;
+  readonly #kept = inject(KeptLists);
   #debounce: ReturnType<typeof setTimeout> | undefined;
   /** What this page put in the address, to tell it from going back or forward. */
   #sent: string | undefined;
 
   constructor() {
+    let returning = this.#kept.returning();
     effect(() => {
       const query = this.query();
       untracked(() => {
@@ -105,13 +131,23 @@ export class Search {
           this.text.set(query.q);
           this.artistText.set(query.artist);
         }
-        this.search();
+        const kept = returning && this.#kept.get<SearchResponse[]>(this.#key());
+        returning = false;
+        if (kept) this.#results.reset(kept);
+        else this.search();
       });
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.#debounce);
-      this.#request?.unsubscribe();
+      this.#results.stop();
+      if (this.#results.settled() && !this.spotifyDown()) {
+        this.#kept.keep(this.#key(), this.pages());
+      }
     });
+  }
+
+  #key(): string {
+    return `search:${JSON.stringify(this.query())}`;
   }
 
   protected onInput(field: 'text' | 'artistText', event: Event): void {
@@ -174,34 +210,14 @@ export class Search {
 
   /** From the start, or the next page when there is something already. */
   protected search(offset = 0): void {
-    this.#request?.unsubscribe();
     const { q, kind, artist } = this.query();
-    this.failed.set(false);
-    if (offset === 0 && !this.spotifyDown()) this.pages.set([]);
-    if (!q) {
-      this.pages.set([]);
-      this.loading.set(false);
-      return;
-    }
-    this.loading.set(true);
-    this.#request = this.#http
-      .get<SearchResponse>('/api/search', {
-        params: {
-          q,
-          kind,
-          offset,
-          ...(artist && kind !== 'artists' && { artist }),
-        },
-      })
-      .subscribe({
-        next: (page) => {
-          this.pages.update((previous) => (offset === 0 ? [page] : [...previous, page]));
-          this.loading.set(false);
-        },
-        error: () => {
-          this.failed.set(true);
-          this.loading.set(false);
-        },
-      });
+    if (!q) return this.#results.reset();
+    if (offset === 0 && !this.spotifyDown()) this.#results.reset();
+    this.#results.load(
+      this.#http.get<SearchResponse>('/api/search', {
+        params: { q, kind, offset, ...(artist && kind !== 'artists' && { artist }) },
+      }),
+      offset > 0,
+    );
   }
 }

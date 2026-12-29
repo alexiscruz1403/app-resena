@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { id } from '../fakes/spotify.js';
 import { ADMIN_STATE, expectNoOverflow, watchProblems } from './support.js';
 
@@ -17,6 +17,23 @@ async function prepare(page: Page) {
       : route.fulfill({ contentType: 'text/html', body: '<p>player</p>' });
   });
   return { problems, spotifyRequests };
+}
+
+/** Goes down to the end, opens the last record and comes back to the same place. */
+async function expectReturns(page: Page, releases: Locator, end: Locator) {
+  await expect(async () => {
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect(end).toBeVisible({ timeout: 300 });
+  }).toPass();
+  await releases.last().scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  expect(before).toBeGreaterThan(300);
+  await releases.last().click();
+  await expect(page).toHaveURL(/\/release\//);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.goBack();
+  await expect(releases.last()).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(before, -1);
 }
 
 test.use({ storageState: ADMIN_STATE });
@@ -48,19 +65,14 @@ test('search, open a record, listen and go back', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('pages and filters a discography, and keeps the place when going back', async ({ page }) => {
+test('loads a discography while going down, and keeps the place when going back', async ({
+  page,
+}) => {
   await prepare(page);
   await page.goto(`/artist/${id('costa')}`);
-  await expect(page.getByText('1 a 10 de 25')).toBeVisible();
-  await page.getByRole('button', { name: 'Siguiente' }).click();
-  await expect(page.getByText('11 a 20 de 25')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Discografía' })).toBeFocused();
-
   const releases = page.locator('section a[href^="/release/"]');
-  await releases.first().click();
-  await expect(page).toHaveURL(/\/release\//);
-  await page.goBack();
-  await expect(page.getByText('11 a 20 de 25')).toBeVisible();
+  await expectReturns(page, releases, page.getByText('25 de 25 discos'));
+  await expect(releases).toHaveCount(25);
 
   await page.getByRole('button', { name: /^Álbumes/ }).click();
   await expect(page.getByRole('button', { name: /^Álbumes/ })).toHaveAttribute(
@@ -68,6 +80,16 @@ test('pages and filters a discography, and keeps the place when going back', asy
     'true',
   );
   await expect(page).toHaveURL(/kind=album/);
+});
+
+test('loads more results while going down, and keeps the place when going back', async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.goto('/search?q=costa&kind=singles');
+  const releases = page.locator('section a[href^="/release/"]');
+  await expect(releases.first()).toBeVisible();
+  await expectReturns(page, releases, page.getByText('Sencillo 20', { exact: true }));
 });
 
 test('a record opened twice comes from Redis', async ({ request }) => {

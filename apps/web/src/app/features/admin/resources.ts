@@ -109,7 +109,7 @@ const DEBOUNCE_MS = 350;
               </div>
             </li>
           } @empty {
-            <li class="py-4">
+            <li class="empty">
               {{
                 query()
                   ? 'Ningún disco coincide. Probá con otro nombre.'
