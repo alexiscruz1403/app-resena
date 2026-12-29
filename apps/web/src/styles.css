@@ -425,9 +425,6 @@
   .sheet::backdrop {
     background: rgb(0 0 0 / 0.5);
   }
-  .sheet app-rating-card {
-    border-radius: 0;
-  }
   .sheet .rating-head {
     padding-top: 0.25rem;
   }

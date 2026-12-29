@@ -33,7 +33,7 @@ let next = 0;
 @Component({
   selector: 'app-rating-card',
   imports: [Conflict, HoldButton, Icon, RouterLink, Ruler],
-  host: { class: 'block overflow-hidden rounded-base bg-surface' },
+  host: { class: 'block overflow-hidden bg-surface', '[class.rounded-base]': '!closable()' },
   template: `<div class="rating-head grid gap-3 bg-hero px-4.5 py-4 text-on-violet">
       <header class="flex min-h-11 items-center gap-3">
         <div class="min-w-0 flex-1">

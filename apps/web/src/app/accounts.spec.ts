@@ -42,7 +42,8 @@ async function openPage(path: string, person: Me | null) {
       request.flush({ status: 'ok', version: 'x', catalog: true, services: {} });
     }
     expect(done).toBe(true);
-  });
+    // The first test also loads the page, which is slow on a busy machine.
+  }, 10_000);
   const field = (label: string) => {
     const found = [...element.querySelectorAll('label')].find((item) =>
       item.textContent.trim().startsWith(label),

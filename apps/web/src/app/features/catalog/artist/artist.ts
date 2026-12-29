@@ -13,7 +13,7 @@ import { SkeletonDetail, SkeletonRows } from '../../../shared/skeleton';
 import { Icon } from '../../../shared/icon';
 import { SpotifyCredit, Player } from '../../../shared/spotify';
 import { Cover } from '../../../shared/cover';
-import { facts, pluralize } from '../../../shared/text';
+import { facts } from '../../../shared/text';
 import { MyScore } from '../../reviews/my-score';
 import { RatingCard } from '../../reviews/rating-card';
 import { OwnError } from '../../reviews/own-error';
@@ -76,7 +76,8 @@ export class Artist {
   }));
   protected readonly songs = computed(() => {
     const count = this.mine()?.songs.count;
-    return count ? `Promedio de tus ${pluralize(count, 'canción', 'canciones')}` : 'Sin puntuar';
+    if (!count) return 'Sin puntuar';
+    return count === 1 ? 'Una canción puntuada' : `Promedio de tus ${count} canciones`;
   });
   protected readonly chosen = computed(
     () => FILTERS.find((filter) => filter.kind === this.kind())?.kind,

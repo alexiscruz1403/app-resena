@@ -202,6 +202,10 @@ export class Release {
 
   protected choose(track: Track): void {
     if (this.wide()) void this.card()?.flush();
+    this.#show(track);
+  }
+
+  #show(track: Track): void {
     this.#picked.set(placeOf(track));
     if (!this.wide()) {
       this.sheetOpen.set(true);
@@ -213,7 +217,8 @@ export class Release {
   /** Saved: on to the next one without a score. */
   protected done(): void {
     const next = this.#next();
-    if (next) this.choose(next);
+    // The card still has what was just saved: there is nothing to flush.
+    if (next) this.#show(next);
     else if (!this.wide()) this.sheet()?.close();
   }
 
@@ -228,7 +233,7 @@ export class Release {
   #offerDraft(draft: Content, track: Track, target: Target): void {
     this.#toasts.show(`No guardaste “${target.name}”`, () => {
       this.#reviews.drafts.set(keyOf(target), draft);
-      this.choose(track);
+      this.#show(track);
     });
   }
 }

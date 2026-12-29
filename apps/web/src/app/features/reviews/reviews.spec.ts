@@ -132,6 +132,8 @@ describe('rating a song', () => {
     // The next one, and not the one after it.
     expect(page.card().querySelector('h2')?.textContent).toContain('Sal');
     expect(page.score()).toBe('–');
+    // Saved once.
+    page.http.expectNone((request) => request.method === 'PUT');
   });
 
   it('asks for a score when nothing was changed', async () => {

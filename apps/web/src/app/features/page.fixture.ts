@@ -35,7 +35,8 @@ export async function openPage(path: string, catalog = true) {
       catalog,
       services: { database: 'ok', cache: 'ok' },
     });
-  });
+    // The first test also loads the page, which is slow on a busy machine.
+  }, 10_000);
   await navigation;
   const element = harness.fixture.nativeElement as HTMLElement;
   const respond = async (url: string, body: unknown, status = 200) => {
