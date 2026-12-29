@@ -19,6 +19,7 @@ import {
 } from '../../db/schema.js';
 import { AppError } from '../../lib/app-error.js';
 import { createToken, hashToken } from '../../lib/tokens.js';
+import { logAction } from '../admin/actions.js';
 
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
@@ -108,11 +109,17 @@ export class Accounts {
     return row?.value === true;
   }
 
-  async setOpen(open: boolean): Promise<void> {
-    await this.#db
-      .insert(appSetting)
-      .values({ key: OPEN_KEY, value: open })
-      .onConflictDoUpdate({ target: appSetting.key, set: { value: open, updatedAt: sql`now()` } });
+  async setOpen(adminId: string, open: boolean): Promise<void> {
+    await this.#db.transaction(async (tx) => {
+      await tx
+        .insert(appSetting)
+        .values({ key: OPEN_KEY, value: open })
+        .onConflictDoUpdate({
+          target: appSetting.key,
+          set: { value: open, updatedAt: sql`now()` },
+        });
+      await logAction(tx, adminId, open ? 'registration_opened' : 'registration_closed');
+    });
   }
 
   async registrationStatus(): Promise<RegistrationStatus> {

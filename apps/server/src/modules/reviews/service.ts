@@ -4,25 +4,19 @@ import type {
   OwnRelease,
   OwnReview,
   OwnSong,
-  Review,
   ReviewKind,
-  ReviewSong,
   SavedReview,
   SaveReviewData,
-  Track,
 } from '@vynlist/shared';
 import { average } from '@vynlist/shared';
-import { and, eq, isNull, type SQL, sql } from 'drizzle-orm';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { appUser, review, syncOp } from '../../db/schema.js';
 import { AppError, notFound } from '../../lib/app-error.js';
 import { isOwnId } from '../catalog/own-catalog.js';
-import { ProviderDown } from '../catalog/providers/provider.js';
 import { holdCatalog, type Tx } from '../catalog/recordings.js';
 import { registerArtist, registerRelease, type ReleaseIdentifiers } from '../catalog/register.js';
-import type { Catalog, CatalogResult } from '../catalog/service.js';
-import { photoUrl } from '../profiles/me.js';
-import { canSee } from '../profiles/visibility.js';
+import type { Catalog } from '../catalog/service.js';
 import { recalculate, uuids } from './recalculate.js';
 
 type Row = typeof review.$inferSelect;
@@ -54,10 +48,43 @@ const MISSING = {
 } as const;
 
 /** The id in the address of a page. The same resource can have several ids of Spotify. */
-const publicId = (kind: ReviewKind, id: SQL) => sql`coalesce((
+export const publicId = (kind: ReviewKind, id: SQL) => sql`coalesce((
   SELECT min(x.external_id) FROM external_ref x
   WHERE x.provider = 'spotify' AND x.${sql.identifier(`${REF_KIND[kind]}_id`)} = ${id}
 ), ${id}::text)`;
+
+/** The id of the row of a resource, or undefined when it is not registered. */
+export async function findResource(
+  db: Db | Tx,
+  kind: ReviewKind,
+  id: string,
+): Promise<string | undefined> {
+  const table = sql.identifier(REF_KIND[kind]);
+  const { rows } = await db.execute<{ id: string }>(
+    isOwnId(id)
+      ? sql`SELECT id FROM ${table} WHERE id = ${id}`
+      : sql`SELECT ${sql.identifier(`${REF_KIND[kind]}_id`)} AS id FROM external_ref
+            WHERE provider = 'spotify' AND kind = ${REF_KIND[kind]} AND external_id = ${id}`,
+  );
+  return rows[0]?.id;
+}
+
+/** Of a record nobody registered yet. */
+export async function identifiersOf(catalog: Catalog, id: string): Promise<ReleaseIdentifiers> {
+  const release = isOwnId(id) ? null : await catalog.identifiers(id);
+  if (!release) throw notFound(MISSING.release);
+  return release;
+}
+
+/** The songs of a record of Spotify that are already here: `n` is their place in its list. */
+export const knownSongs = (tracks: ReleaseIdentifiers['tracks']) => sql`(
+  SELECT DISTINCT ON (s.n) s.n::int AS n, c.id
+  FROM jsonb_array_elements(${JSON.stringify(tracks)}::jsonb) WITH ORDINALITY AS s(track, n)
+  LEFT JOIN external_ref e ON e.provider = 'spotify' AND e.kind = 'recording'
+    AND e.external_id = s.track->>'id'
+  JOIN recording c ON c.id = e.recording_id OR c.isrc = s.track->>'isrc'
+  ORDER BY s.n, (c.id = e.recording_id) DESC NULLS LAST
+)`;
 
 const own = (row: Row | undefined): OwnReview => ({
   id: row && !row.deletedAt ? row.id : null,
@@ -75,22 +102,12 @@ export class Reviews {
     this.#catalog = catalog;
   }
 
-  /** The id of the row of a resource, or undefined when it is not registered. */
-  async #find(kind: ReviewKind, id: string, db: Db | Tx = this.#db): Promise<string | undefined> {
-    const table = sql.identifier(REF_KIND[kind]);
-    const { rows } = await db.execute<{ id: string }>(
-      isOwnId(id)
-        ? sql`SELECT id FROM ${table} WHERE id = ${id}`
-        : sql`SELECT ${sql.identifier(`${REF_KIND[kind]}_id`)} AS id FROM external_ref
-              WHERE provider = 'spotify' AND kind = ${REF_KIND[kind]} AND external_id = ${id}`,
-    );
-    return rows[0]?.id;
+  #find(kind: ReviewKind, id: string, db: Db | Tx = this.#db) {
+    return findResource(db, kind, id);
   }
 
-  async #identifiers(id: string): Promise<ReleaseIdentifiers> {
-    const release = isOwnId(id) ? null : await this.#catalog.identifiers(id);
-    if (!release) throw notFound(MISSING.release);
-    return release;
+  #identifiers(id: string) {
+    return identifiersOf(this.#catalog, id);
   }
 
   async #row(userId: string, kind: ReviewKind, id: string, db: Db | Tx = this.#db) {
@@ -148,19 +165,15 @@ export class Reviews {
       body: string | null;
       alsoIn: string[];
     }>(sql`
-      SELECT DISTINCT ON (s.n) s.n::int AS n, c.id AS "recordingId",
+      SELECT c.n, c.id AS "recordingId",
         CASE WHEN r.deleted_at IS NULL THEN r.id END AS id, r.version, r.score, r.body,
         ARRAY(
           SELECT DISTINCT g.title FROM track o
           JOIN release_group g ON g.id = o.release_group_id
           WHERE o.recording_id = c.id AND g.title IS NOT NULL ORDER BY g.title
         ) AS "alsoIn"
-      FROM jsonb_array_elements(${JSON.stringify(tracks)}::jsonb) WITH ORDINALITY AS s(track, n)
-      LEFT JOIN external_ref e ON e.provider = 'spotify' AND e.kind = 'recording'
-        AND e.external_id = s.track->>'id'
-      JOIN recording c ON c.id = e.recording_id OR c.isrc = s.track->>'isrc'
-      LEFT JOIN review r ON r.recording_id = c.id AND r.user_id = ${userId}
-      ORDER BY s.n, (c.id = e.recording_id) DESC NULLS LAST`);
+      FROM ${knownSongs(tracks)} c
+      LEFT JOIN review r ON r.recording_id = c.id AND r.user_id = ${userId}`);
     const known = new Map(rows.map((row) => [row.n, row]));
     const songs = tracks.map(({ id: trackId, disc, position }, i): OwnSong => {
       const row = known.get(i + 1);
@@ -220,7 +233,7 @@ export class Reviews {
   }
 
   async remove(userId: string, kind: ReviewKind, id: string, data: DeleteReview) {
-    return this.#change(userId, kind, id, data, { score: null, body: null }, data.scores);
+    return this.#change(userId, kind, id, data, { score: null, body: null }, data.scores, true);
   }
 
   async #register(kind: ReviewKind, id: string, releaseId: string | undefined): Promise<void> {
@@ -241,6 +254,7 @@ export class Reviews {
     change: Change,
     content: Content,
     alsoScores = false,
+    removing = false,
   ): Promise<SavedReview> {
     const version = await this.#db.transaction(async (tx) => {
       await holdCatalog(tx);
@@ -268,6 +282,8 @@ export class Reviews {
         target && (row || !empty || alsoScores)
           ? await this.#apply(tx, userId, kind, target, row, change.release, content, alsoScores)
           : undefined;
+      // Of a song or an artist they wait, because deleting it can be undone.
+      if (removing && kind === 'release' && row) await clearReactions(tx, sql`id = ${row.id}`);
       const result = { reviewId: changed?.id ?? null, version: changed?.version ?? 0 };
       await tx.insert(syncOp).values({ opId: change.opId, userId, result });
       return result.version;
@@ -345,6 +361,10 @@ export class Reviews {
       await tx.insert(review).values({ userId, [key]: target, ...values });
       return;
     }
+    // Coming back after a while is another review: what the old one received does not count.
+    if (row.deletedAt && !values.deletedAt) {
+      await clearReactions(tx, sql`id = ${row.id} AND ${deletedForGood}`);
+    }
     const now = new Date();
     await tx
       .update(review)
@@ -371,139 +391,23 @@ export class Reviews {
       rows.map((row) => row.id),
     );
   }
-
-  /** Null when it does not exist or the viewer cannot see it: it does not say which. */
-  async one(viewerId: string, id: string): Promise<Review | null> {
-    const [found] = await this.#db
-      .select({
-        row: review,
-        username: appUser.username,
-        name: appUser.name,
-        image: appUser.image,
-      })
-      .from(review)
-      .innerJoin(appUser, eq(appUser.id, review.userId))
-      .where(
-        and(
-          eq(review.id, id),
-          isNull(review.deletedAt),
-          eq(appUser.emailVerified, true),
-          canSee(viewerId),
-        ),
-      );
-    if (!found) return null;
-    const { row } = found;
-    const { resource, tracks } = await this.#resource(row);
-    const kind = row.recordingId ? 'recording' : row.releaseGroupId ? 'release' : 'artist';
-    return {
-      id: row.id,
-      kind,
-      score: row.score,
-      body: row.body,
-      version: row.version,
-      createdAt: row.createdAt.toISOString(),
-      tracks: row.releaseGroupId ? await this.#progress(row.releaseGroupId, row.tracksRated) : null,
-      songs: row.releaseGroupId ? await this.#songs(row.userId, resource.id, tracks) : null,
-      author: { username: found.username, name: found.name, photo: photoUrl(found.image) },
-      isMine: row.userId === viewerId,
-      resource,
-    };
-  }
-
-  async #progress(releaseId: string, rated: number | null) {
-    const { rows } = await this.#db.execute<{ total: number }>(sql`
-      SELECT count(DISTINCT recording_id)::int AS total FROM track
-      WHERE release_group_id = ${releaseId}`);
-    return { rated: rated ?? 0, total: rows[0]!.total };
-  }
-
-  /** What the author has in the songs of a record, with the titles its page shows. */
-  async #songs(authorId: string, releaseId: string, tracks: Track[]): Promise<ReviewSong[]> {
-    const { songs } = await this.release(authorId, releaseId);
-    return songs.map(({ disc, position, score, body }) => ({
-      disc,
-      position,
-      title: tracks.find((t) => t.disc === disc && t.position === position)?.title ?? null,
-      score,
-      body,
-    }));
-  }
-
-  /** With the songs of its record, when they are known. */
-  async #resource(row: Row): Promise<{ resource: Review['resource']; tracks: Track[] }> {
-    if (row.artistId) {
-      const id = await this.#publicId('artist', row.artistId);
-      const data = await available(this.#catalog.artist(id));
-      const resource = {
-        id,
-        title: data?.name ?? null,
-        artists: [],
-        release: null,
-        year: null,
-        genres: data?.genres ?? [],
-        cover: data?.image ?? null,
-        fromSpotify: data?.spotify === 'ok',
-      };
-      return { resource, tracks: [] };
-    }
-    const song = row.recordingId
-      ? await this.#song(row.recordingId, row.viaReleaseGroupId)
-      : undefined;
-    const releaseId = song ? song.releaseId : row.releaseGroupId;
-    const publicRelease = releaseId && (await this.#publicId('release', releaseId));
-    const data = publicRelease ? await available(this.#catalog.release(publicRelease)) : null;
-    const track =
-      song && data?.tracks.find((t) => t.disc === song.disc && t.position === song.position);
-    const resource = {
-      id: song ? await this.#publicId('recording', row.recordingId!) : publicRelease!,
-      title: song ? (song.title ?? track?.title ?? null) : (data?.title ?? null),
-      artists: song?.artists.length
-        ? song.artists
-        : (data?.artists.map((artist) => artist.name).filter(Boolean) ?? []),
-      release: publicRelease
-        ? { id: publicRelease, title: data?.title ?? null, kind: data?.kind ?? null }
-        : null,
-      year: data?.year ?? null,
-      genres: data?.genres ?? [],
-      cover: data?.cover ?? null,
-      fromSpotify: data?.spotify === 'ok',
-    };
-    return { resource, tracks: data?.tracks ?? [] };
-  }
-
-  /** In the record it was rated from or, if it has none, in any that has it. */
-  async #song(recordingId: string, via: string | null) {
-    const { rows } = await this.#db.execute<{
-      title: string | null;
-      artists: string[];
-      releaseId: string | null;
-      disc: number | null;
-      position: number | null;
-    }>(sql`
-      SELECT nullif(c.title, '') AS title, t.release_group_id AS "releaseId", t.disc, t.position,
-        ARRAY(
-          SELECT a.name FROM artist_credit k JOIN artist a ON a.id = k.artist_id
-          WHERE k.recording_id = c.id AND a.name IS NOT NULL ORDER BY k.position
-        ) AS artists
-      FROM recording c LEFT JOIN track t ON t.recording_id = c.id
-      WHERE c.id = ${recordingId}
-      ORDER BY (t.release_group_id = ${via}::uuid) DESC NULLS LAST, t.release_group_id, t.disc,
-        t.position
-      LIMIT 1`);
-    return rows[0]!;
-  }
-
-  async #publicId(kind: ReviewKind, id: string): Promise<string> {
-    const { rows } = await this.#db.execute<{ id: string }>(
-      sql`SELECT ${publicId(kind, sql`${id}::uuid`)} AS id`,
-    );
-    return rows[0]!.id;
-  }
 }
 
 /** node-postgres gives a numeric as text, so it does not lose precision. */
-const numberOrNull = (value: string | number | null | undefined) =>
+export const numberOrNull = (value: string | number | null | undefined) =>
   value === null || value === undefined ? null : Number(value);
+
+/** Longer than the button to undo stays on the screen. */
+export const deletedForGood = sql`deleted_at < now() - interval '5 minutes'`;
+
+/** The likes and the comments of some reviews. */
+export async function clearReactions(db: Db | Tx, which: SQL): Promise<void> {
+  for (const table of ['review_like', 'review_comment']) {
+    await db.execute(sql`
+      DELETE FROM ${sql.identifier(table)}
+      WHERE review_id IN (SELECT id FROM review WHERE ${which})`);
+  }
+}
 
 function totals(scores: (number | null)[]) {
   const rated = scores.filter((score) => score !== null);
@@ -516,14 +420,4 @@ async function releasesWith(tx: Tx, recordings: string[]): Promise<string[]> {
     SELECT DISTINCT release_group_id AS id FROM track
     WHERE recording_id = ANY(${uuids(recordings)})`);
   return rows.map((row) => row.id);
-}
-
-/** A review is still worth reading without the data of Spotify. */
-async function available<T>(response: Promise<CatalogResult<T> | null>): Promise<T | null> {
-  try {
-    return (await response)?.data ?? null;
-  } catch (error) {
-    if (error instanceof ProviderDown) return null;
-    throw error;
-  }
 }

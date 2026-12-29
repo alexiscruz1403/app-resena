@@ -3,7 +3,7 @@ import {
   ownArtistSchema,
   ownReleaseSchema,
   reviewConflictSchema,
-  reviewSchema,
+  reviewPageSchema,
   savedReviewSchema,
 } from '@vynlist/shared';
 import { eq, isNotNull } from 'drizzle-orm';
@@ -259,7 +259,7 @@ describe('page of a review', () => {
 
   it('has everything of a song and of a record', async () => {
     const saved = await rate(2, 8, 0, 'Temazo');
-    const ofSong = reviewSchema.parse((await page(saved.release!.songs[1]!.id!)).json());
+    const ofSong = reviewPageSchema.parse((await page(saved.release!.songs[1]!.id!)).json());
     expect(ofSong).toMatchObject({
       kind: 'recording',
       score: 8,
@@ -276,13 +276,20 @@ describe('page of a review', () => {
         fromSpotify: true,
       },
     });
-    const ofRelease = reviewSchema.parse((await page(saved.release!.id!)).json());
+    const ofRelease = reviewPageSchema.parse((await page(saved.release!.id!)).json());
     expect(ofRelease).toMatchObject({ kind: 'release', tracks: { rated: 1, total: 12 } });
     expect(ofSong.songs).toBeNull();
     expect(ofRelease.songs).toHaveLength(12);
     expect(ofRelease.songs!.slice(0, 2)).toEqual([
-      { disc: 1, position: 1, title: 'Texto de Spotify 1', score: null, body: null },
-      { disc: 1, position: 2, title: 'Texto de Spotify 2', score: 8, body: 'Temazo' },
+      { disc: 1, position: 1, id: null, title: 'Texto de Spotify 1', score: null, body: null },
+      {
+        disc: 1,
+        position: 2,
+        id: ofSong.id,
+        title: 'Texto de Spotify 2',
+        score: 8,
+        body: 'Temazo',
+      },
     ]);
   });
 
@@ -294,7 +301,7 @@ describe('page of a review', () => {
       beto,
     );
     const response = await page(saved.release!.id!);
-    const { songs } = reviewSchema.parse(response.json());
+    const { songs } = reviewPageSchema.parse(response.json());
     expect(songs![0]).toMatchObject({ score: 3, body: 'Meh' });
   });
 
@@ -303,7 +310,7 @@ describe('page of a review', () => {
     expect((await page(mine, beto)).statusCode).toBe(404);
     const saved = await save(`recording/${song(1)}`, { score: 3, release: ALBUM }, beto);
     const response = await page(saved.release!.songs[0]!.id!);
-    expect(reviewSchema.parse(response.json())).toMatchObject({ isMine: false, score: 3 });
+    expect(reviewPageSchema.parse(response.json())).toMatchObject({ isMine: false, score: 3 });
     await remove(`recording/${song(1)}`, 1);
     expect((await page(mine)).statusCode).toBe(404);
     expect((await page(randomUUID())).statusCode).toBe(404);
@@ -314,12 +321,12 @@ describe('page of a review', () => {
     const saved = await rate(1, 8);
     await redis.flushdb();
     fake.state.failure = () => ({ status: 503 });
-    const unknown = reviewSchema.parse((await page(saved.release!.id!)).json());
+    const unknown = reviewPageSchema.parse((await page(saved.release!.id!)).json());
     expect(unknown.resource).toMatchObject({ title: null, cover: null, fromSpotify: false });
     expect(unknown.songs![0]).toMatchObject({ title: null, score: 8 });
 
     const { release: own } = await save(`release/${id('arena')}`, { body: 'Fina' });
-    const known = reviewSchema.parse((await page(own!.id!)).json());
+    const known = reviewPageSchema.parse((await page(own!.id!)).json());
     expect(known.resource).toMatchObject({ title: 'Título propio', year: 1999 });
     expect((await put(`release/${id('madera')}`, { body: 'x' })).statusCode).toBe(503);
   });

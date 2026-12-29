@@ -24,10 +24,17 @@ import { catalogRoutes } from './modules/catalog/routes.js';
 import { Catalog } from './modules/catalog/service.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { Photos } from './modules/profiles/photos.js';
-import { profileRoutes } from './modules/profiles/routes.js';
+import { profileRoutes, publicProfileRoutes } from './modules/profiles/routes.js';
+import { Profiles } from './modules/profiles/service.js';
+import { adminReportRoutes, reportRoutes } from './modules/reports/routes.js';
+import { Reports } from './modules/reports/service.js';
+import { ReviewReader } from './modules/reviews/reader.js';
 import { reviewRoutes } from './modules/reviews/routes.js';
 import { Reviews } from './modules/reviews/service.js';
 import { searchesRoutes } from './modules/searches/routes.js';
+import { shareRoutes } from './modules/share/routes.js';
+import { socialRoutes } from './modules/social/routes.js';
+import { Social } from './modules/social/service.js';
 import { authPlugin } from './plugins/auth.js';
 import { errorsPlugin } from './plugins/errors.js';
 import { redisPlugin } from './plugins/redis.js';
@@ -102,24 +109,39 @@ export async function buildApp(env: Env) {
     });
   }
 
+  const reviews = catalog && new Reviews(db, catalog);
+  const reader = catalog && reviews && new ReviewReader(db, catalog, reviews);
+  const social = new Social(db);
+  const profiles = new Profiles(db, social, reader);
+  const photos = new Photos(env.FILES_DIR);
+  const reports = new Reports(db, reader);
+
+  await app.register(publicProfileRoutes, { prefix: '/api', profiles, photos });
+  if (env.INDEX_HTML) {
+    await app.register(shareRoutes, { profiles, index: env.INDEX_HTML, publicUrl });
+  }
   await app.register(authRoutes, { prefix: '/api', auth, accounts, limiter, mailer, publicUrl });
   await app.register(
     async (members) => {
       members.addHook('onRequest', app.requireUser);
-      await members.register(profileRoutes, { db, photos: new Photos(env.FILES_DIR), limiter });
+      await members.register(profileRoutes, { db, profiles, photos, limiter });
+      await members.register(socialRoutes, { social, limiter });
+      await members.register(reportRoutes, { reports, limiter });
       await members.register(searchesRoutes, { db });
-      if (catalog) {
+      if (catalog && reviews && reader) {
         await members.register(catalogRoutes, { catalog, limiter });
-        await members.register(reviewRoutes, { reviews: new Reviews(db, catalog), limiter });
+        await members.register(reviewRoutes, { reviews, reader, limiter });
       }
       await members.register(
         async (admins) => {
           admins.addHook('onRequest', app.requireAdmin);
           await admins.register(adminRoutes, {
+            db,
             accounts,
             invitations: new Invitations(db, accounts, publicUrl),
             resources: new AdminResources(db),
           });
+          await admins.register(adminReportRoutes, { reports });
         },
         { prefix: '/admin' },
       );

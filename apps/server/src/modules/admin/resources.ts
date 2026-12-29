@@ -20,6 +20,7 @@ import {
 import { notFound } from '../../lib/app-error.js';
 import { contains } from '../catalog/own-catalog.js';
 import { lockCatalog, mergeRecordings, type Tx } from '../catalog/recordings.js';
+import { logAction } from './actions.js';
 
 const LIMIT = 50;
 
@@ -93,7 +94,10 @@ export class AdminResources {
     return { ...release, tracks };
   }
 
-  async create(body: z.output<typeof newReleaseSchema>): Promise<AdminReleaseDetail> {
+  async create(
+    adminId: string,
+    body: z.output<typeof newReleaseSchema>,
+  ): Promise<AdminReleaseDetail> {
     const id = await this.#db.transaction(async (tx) => {
       const artistId = await this.#artist(tx, body.artist);
       const [release] = await tx
@@ -125,12 +129,17 @@ export class AdminResources {
           ...recordings.map(({ id: recordingId }) => ({ artistId, position: 0, recordingId })),
         ]);
       await this.#genres(tx, releaseGroupId, body.genres);
+      await logAction(tx, adminId, 'release_created', { releaseId: releaseGroupId });
       return releaseGroupId;
     });
     return this.release(id);
   }
 
-  async edit(id: string, body: z.output<typeof editReleaseSchema>): Promise<AdminReleaseDetail> {
+  async edit(
+    adminId: string,
+    id: string,
+    body: z.output<typeof editReleaseSchema>,
+  ): Promise<AdminReleaseDetail> {
     const { genres, ...changes } = body;
     await this.#db.transaction(async (tx) => {
       if (Object.keys(changes).length > 0) {
@@ -141,6 +150,7 @@ export class AdminResources {
         .from(releaseGroup)
         .where(eq(releaseGroup.id, id));
       if (found && genres) await this.#genres(tx, id, genres);
+      if (found) await logAction(tx, adminId, 'release_edited', { releaseId: id });
     });
     return this.release(id);
   }
@@ -162,7 +172,7 @@ export class AdminResources {
       .limit(LIMIT);
   }
 
-  async merge(keep: string, remove: string): Promise<void> {
+  async merge(adminId: string, keep: string, remove: string): Promise<void> {
     await this.#db.transaction(async (tx) => {
       await lockCatalog(tx);
       const found = await tx
@@ -173,6 +183,7 @@ export class AdminResources {
         .for('update');
       if (found.length !== 2) throw notFound('Una de las dos canciones ya no está.');
       await mergeRecordings(tx, remove, keep);
+      await logAction(tx, adminId, 'recordings_merged', { recordingId: keep });
     });
   }
 

@@ -58,6 +58,12 @@ export class Photos {
     }
   }
 
+  /** Not every app that previews a link reads WebP. */
+  async readJpeg(name: string): Promise<Buffer | null> {
+    const photo = await this.read(name);
+    return photo && sharp(photo).jpeg({ quality: 82 }).toBuffer();
+  }
+
   async remove(name: string): Promise<void> {
     if (NAME.test(name)) await rm(this.#path(name), { force: true });
   }

@@ -83,6 +83,8 @@ const PUBLIC = [
   'GET /api/health',
   'GET /api/invitations/{token}',
   'GET /api/registration',
+  'GET /api/public/profiles/{username}',
+  'GET /api/public/profiles/{username}/photo',
   'GET /api/auth/pending',
   'GET /api/auth/session',
   'POST /api/auth/confirm-email',

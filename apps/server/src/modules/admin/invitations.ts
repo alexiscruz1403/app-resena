@@ -5,6 +5,7 @@ import { invitation } from '../../db/schema.js';
 import { AppError, notFound } from '../../lib/app-error.js';
 import { createToken, hashToken } from '../../lib/tokens.js';
 import type { Accounts, Tx } from '../auth/accounts.js';
+import { logAction } from './actions.js';
 
 const DAYS = 7;
 
@@ -73,17 +74,21 @@ export class Invitations {
           'No quedan lugares. Anulá una invitación para liberar uno.',
         );
       }
+      await logAction(tx, createdBy, 'invitation_created');
       return createInvitation(tx, this.#publicUrl, { createdBy, note: note || null });
     });
   }
 
   /** The link says that it was cancelled, so the row stays. */
-  async revoke(id: string): Promise<void> {
-    const [row] = await this.#db
-      .update(invitation)
-      .set({ revokedAt: new Date() })
-      .where(and(eq(invitation.id, id), isNull(invitation.usedBy), isNull(invitation.usedAt)))
-      .returning({ id: invitation.id });
-    if (!row) throw notFound('Esa invitación ya se usó.');
+  async revoke(adminId: string, id: string): Promise<void> {
+    await this.#db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(invitation)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(invitation.id, id), isNull(invitation.usedBy), isNull(invitation.usedAt)))
+        .returning({ id: invitation.id });
+      if (!row) throw notFound('Esa invitación ya se usó.');
+      await logAction(tx, adminId, 'invitation_revoked', { invitationId: id });
+    });
   }
 }
