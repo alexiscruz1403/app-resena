@@ -10,7 +10,7 @@ import { Confirm } from '../../shared/confirm';
 import { Field, FormError } from '../../shared/field';
 import { filled, messageOf, send } from '../../shared/forms';
 import { Icon } from '../../shared/icon';
-import { formatDateTime, pluralize } from '../../shared/text';
+import { formatShortDateTime, pluralize } from '../../shared/text';
 import { Toasts } from '../../shared/toasts';
 import { OnlyYou } from './only-you';
 
@@ -121,7 +121,7 @@ export class Comments {
   readonly changed = output<Comment[]>();
 
   protected readonly max = COMMENT_MAX;
-  protected readonly date = formatDateTime;
+  protected readonly date = formatShortDateTime;
   protected readonly reporting = inject(Reporting);
   protected readonly editing = signal<string | null>(null);
   protected readonly busy = signal(false);

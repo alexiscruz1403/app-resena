@@ -193,7 +193,8 @@ it('a private profile only shows the card', async () => {
     follow: 'none',
     followsMe: false,
   });
-  expect(element.textContent).toContain('@lu, perfil privado');
+  expect(element.textContent).toContain('@lu');
+  expect(element.querySelector('h1')?.textContent).toContain('Perfil privado');
   expect(element.textContent).toContain('Este perfil es privado');
   expect(element.textContent).not.toContain('Editar perfil');
 });

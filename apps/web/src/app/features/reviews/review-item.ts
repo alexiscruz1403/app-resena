@@ -54,8 +54,13 @@ const LONG = 400;
           </span>
         </a>
         @if (r.score !== null) {
-          <b class="text-[1.5rem] leading-none font-bold tabular-nums"
-            ><span class="sr-only">Puntaje: </span>{{ format(r.score) }}</b
+          <a
+            class="row-link -mr-2 flex min-h-11 min-w-11 items-center justify-end rounded-base px-2 text-[1.5rem] leading-none font-bold tabular-nums"
+            [routerLink]="['/review', r.id]"
+            [attr.aria-label]="
+              'Puntaje: ' + format(r.score) + '. Ver la reseña de ' + r.author.name
+            "
+            >{{ format(r.score) }}</a
           >
         }
       </header>
@@ -63,15 +68,19 @@ const LONG = 400;
         <p class="text-[0.9375rem] text-ink-2">{{ progress() }}</p>
       }
       @if (r.body) {
-        <p
-          class="max-w-[65ch] whitespace-pre-line wrap-anywhere"
-          [class.line-clamp-6]="r.body.length > long"
+        <a
+          class="row-link -mx-1 grid max-w-[65ch] gap-3 justify-self-start rounded-base p-1"
+          [routerLink]="['/review', r.id]"
         >
-          {{ r.body }}
-        </p>
-        @if (r.body.length > long) {
-          <a class="link justify-self-start" [routerLink]="['/review', r.id]">Leer completa</a>
-        }
+          <span
+            class="whitespace-pre-line wrap-anywhere"
+            [class.line-clamp-6]="r.body.length > long"
+            >{{ r.body }}</span
+          >
+          @if (r.body.length > long) {
+            <span class="link justify-self-start">Leer completa</span>
+          }
+        </a>
       }
       @if (r.hidden) {
         <app-only-you text="Reseña oculta. Solo vos la ves" />

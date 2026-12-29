@@ -75,9 +75,11 @@ export class Profile {
     const p = this.data()!;
     if (p.access === 'blocked') return '';
     const hidden = p.access === 'full' && p.hidden;
-    const isPublic = p.access === 'full' && p.isPublic;
-    const privacy = hidden ? 'perfil oculto' : isPublic ? 'perfil público' : 'perfil privado';
-    return `${privacy}${p.followsMe ? ', te sigue' : ''}`;
+    return `${hidden ? ', perfil oculto' : ''}${p.followsMe ? ', te sigue' : ''}`;
+  });
+  protected readonly isPrivate = computed(() => {
+    const p = this.data();
+    return p?.access === 'limited' || (p?.access === 'full' && !p.isPublic);
   });
   /** What the follow button needs. */
   protected readonly person = computed(() => {

@@ -75,6 +75,14 @@ test('a private profile opens with the request accepted, and reaches the feed', 
   await item.locator('button.like').click();
   await expect(item.locator('button.like')).toHaveAttribute('aria-pressed', 'true');
 
+  // The text and the score open it too.
+  for (const name of ['Una voz enorme', 'Puntaje: 8.5. Ver la reseña de Lola']) {
+    await item.getByRole('link', { name, exact: true }).click();
+    await expect(ana.page).toHaveURL(/\/review\//);
+    await ana.page.goBack();
+    await expect(ana.page).toHaveURL(/\/feed$/);
+  }
+
   await item.getByRole('link', { name: /comentario/ }).click();
   await ana.page.getByRole('textbox').fill('Coincido en todo');
   await ana.page.getByRole('button', { name: 'Comentar', exact: true }).click();

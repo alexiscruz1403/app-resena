@@ -12,6 +12,18 @@ const DATE_TIME = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeStyl
 export const formatDate = (date: string) => DATE.format(new Date(date));
 export const formatDateTime = (date: string) => DATE_TIME.format(new Date(date));
 
+const SHORT_DATE_TIME = new Intl.DateTimeFormat('es-AR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+/** As in 29/12/2026 13:33. The browser would put a comma in the middle. */
+export const formatShortDateTime = (date: string) =>
+  SHORT_DATE_TIME.format(new Date(date)).replace(/,\s*/, ' ');
+
 export const pluralize = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const artistNames = (release: Pick<ReleaseSummary, 'artists'>) =>

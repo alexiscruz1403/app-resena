@@ -125,6 +125,16 @@ describe('feed', () => {
     expect(element.textContent).toContain('No hay más reseñas.');
   });
 
+  it('opens a review from its text and from its score', async () => {
+    const { element, respond } = await openPage('/feed');
+    await respond('/api/feed', { reviews: [review(1)], next: null });
+    const links = [...element.querySelectorAll(`app-review-item a[href="/review/${id(1)}"]`)].map(
+      (link) => link.getAttribute('aria-label') ?? link.textContent.trim(),
+    );
+    expect(links).toContain('Texto 1');
+    expect(links).toContain('Puntaje: 8.0. Ver la reseña de Lola');
+  });
+
   it('shows a like at once, and takes it back if it fails', async () => {
     const { element, respond, harness } = await openPage('/feed');
     await respond('/api/feed', { reviews: [review(1)], next: null });
@@ -142,7 +152,8 @@ describe('profile', () => {
     const { element, respond, press } = await openPage('/profile/lola');
     const card = { username: 'lola', name: 'Lola', photo: null, access: 'limited' };
     await respond('/api/profiles/lola', { ...card, follow: 'none', followsMe: true });
-    expect(element.textContent).toContain('perfil privado, te sigue');
+    expect(element.textContent).toContain('@lola, te sigue');
+    expect(element.querySelector('h1')?.textContent).toContain('Perfil privado');
     await press('Pedir seguir');
     await respond('/api/following/lola', { follow: 'pending' });
     expect(toast()).toBe('Le enviaste una solicitud a Lola');
@@ -167,6 +178,8 @@ describe('profile', () => {
   it('blocks after asking, and only offers to undo it', async () => {
     const { element, respond, press } = await openPage('/profile/lola');
     await respond('/api/profiles/lola', profile);
+    expect(element.querySelector('h1 app-icon')).toBeNull();
+    expect(element.textContent).not.toMatch(/perfil p(úblico|rivado)/i);
     await press('Bloquear');
     TestBed.inject(Confirm).answer(true);
     await respond('/api/blocks/lola', null, 204);
@@ -247,6 +260,10 @@ describe('comments', () => {
 
   it('deletes only after asking', async () => {
     const { element, respond, harness } = await open({ comments: [comment], commentCount: 1 });
+    // In the time of whoever looks, so only the shape is known.
+    expect(element.querySelector('app-comments time')?.textContent).toMatch(
+      /^0[45]\/03\/2026 \d{2}:\d{2}$/,
+    );
     element.querySelector<HTMLButtonElement>('[aria-label="Borrar tu comentario"]')!.click();
     TestBed.inject(Confirm).answer(true);
     await respond(`/api/comments/${id(9)}`, null, 204);
