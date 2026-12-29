@@ -23,7 +23,7 @@ const envSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32),
   /** Without it nobody can confirm an email or recover a password. */
   RESEND_API_KEY: optionalKey,
-  MAIL_FROM: z.string().min(1).default('Vynlist <no-responder@vynlist.alexis-cruz.website>'),
+  MAIL_FROM: z.string().min(1).default('Vynlist <no-reply@alexis-cruz.website>'),
   /** Besides the administrator. Spotify allows the owner and five people (docs/LEGAL.md, 2.1). */
   MAX_GUESTS: z.coerce.number().int().min(0).default(5),
   /** Profile photos. */

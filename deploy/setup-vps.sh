@@ -27,7 +27,7 @@ if [[ ! -f "$API_ENV" ]]; then
     echo "LASTFM_API_KEY="
     echo "# Email (Resend). A key that can only send, limited to this domain:"
     echo "RESEND_API_KEY="
-    echo "MAIL_FROM=Vynlist <no-responder@vynlist.alexis-cruz.website>"
+    echo "MAIL_FROM=Vynlist <no-reply@alexis-cruz.website>"
   } > "$API_ENV"
   echo "✓ Created $API_ENV (DATABASE_URL and BETTER_AUTH_SECRET are added on the first deploy)"
 fi
