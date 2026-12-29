@@ -26,14 +26,25 @@
             >{{ artist.name }}</a
           >} @else {<span>{{ artist.name }}</span>}{{ $last ? '' : ', ' }} }
         </p>
-        <p class="mt-1 text-muted">{{ data() }}</p>
+        <app-resource-facts
+          class="mt-2"
+          [kind]="kindName[d.kind]"
+          [year]="d.year"
+          [genres]="d.genres"
+          [onHero]="true"
+        />
       </div>
     </div>
     <div class="hero-scores">
       <app-my-score name="Tu puntaje" [score]="mine()?.score" [detail]="progress()" />
     </div>
     @if (d.player) {
-    <app-player [data]="d.player" [title]="d.title" [available]="d.spotify === 'ok'" />
+    <app-player
+      [data]="d.player"
+      [title]="d.title"
+      [songs]="d.tracks.length"
+      [available]="d.spotify === 'ok'"
+    />
     } @if (d.spotify === 'ok') {
     <app-spotify-credit
       class="text-muted"

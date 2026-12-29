@@ -3,14 +3,16 @@ import { RouterLink } from '@angular/router';
 import { formatScore, type Review } from '@vynlist/shared';
 import { Avatar } from '../../shared/avatar';
 import { Cover } from '../../shared/cover';
+import { ResourceFacts } from '../../shared/resource-facts';
 import { KIND_NAME, pluralize } from '../../shared/text';
+import { ReviewSongs } from './review-songs';
 
 const DATE = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
 
 /** Everything a review shows (RES-5). What is not known does not appear. */
 @Component({
   selector: 'app-review-card',
-  imports: [Avatar, Cover, RouterLink],
+  imports: [Avatar, Cover, ResourceFacts, ReviewSongs, RouterLink],
   template: `@let r = review();
     <article class="grid gap-4">
       <a
@@ -23,7 +25,7 @@ const DATE = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
           [kind]="r.kind === 'artist' ? 'artist' : 'release'"
           [url]="r.resource.cover"
         />
-        <span class="min-w-0 flex-1">
+        <div class="min-w-0 flex-1">
           <b class="block text-[1.25rem] leading-tight font-bold wrap-anywhere">{{ title() }}</b>
           @if (r.resource.artists.length) {
             <span class="block wrap-anywhere">{{ r.resource.artists.join(', ') }}</span>
@@ -31,8 +33,13 @@ const DATE = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
           @if (r.kind === 'recording' && r.resource.release?.title) {
             <span class="block wrap-anywhere">En “{{ r.resource.release!.title }}”</span>
           }
-          <span class="block text-[0.9375rem] text-ink-2">{{ facts() }}</span>
-        </span>
+          <app-resource-facts
+            class="mt-2"
+            [kind]="kind()"
+            [year]="r.resource.year"
+            [genres]="r.resource.genres"
+          />
+        </div>
       </a>
       <header class="flex items-center gap-3">
         <a
@@ -66,6 +73,9 @@ const DATE = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
       @if (r.body) {
         <p class="max-w-[65ch] whitespace-pre-line wrap-anywhere">{{ r.body }}</p>
       }
+      @if (r.songs && r.songs.length > 1) {
+        <app-review-songs [songs]="r.songs" />
+      }
     </article>`,
 })
 export class ReviewCard {
@@ -73,16 +83,12 @@ export class ReviewCard {
   protected readonly format = formatScore;
   protected readonly title = computed(() => titleOf(this.review()));
   protected readonly date = computed(() => DATE.format(new Date(this.review().createdAt)));
-  protected readonly facts = computed(() => {
+  protected readonly kind = computed(() => {
     const { kind, resource } = this.review();
     const release = resource.release?.kind;
-    const name =
-      kind === 'recording'
-        ? 'Canción'
-        : kind === 'artist'
-          ? 'Artista'
-          : release && KIND_NAME[release];
-    return [name, resource.year, ...resource.genres].filter(Boolean).join(', ');
+    if (kind === 'recording') return 'Canción';
+    if (kind === 'artist') return 'Artista';
+    return release ? KIND_NAME[release] : undefined;
   });
   /** A record without all its scores is still a partial one. */
   protected readonly progress = computed(() => {

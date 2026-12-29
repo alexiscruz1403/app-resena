@@ -117,6 +117,28 @@ test('review a record, edit it and delete it with its scores', async ({ page }) 
   await expect(mine(page)).toContainText('Sin puntuar');
 });
 
+test('the review of a record has what was said of each song', async ({ page }) => {
+  await start(page);
+  // The other tests rate its first songs, from the album.
+  await page.goto(`/release/${id('mareadeluxe')}`);
+  await song(page, 40).click();
+  await ruler(page).fill('77');
+  await page.getByLabel('Comentario').fill('Buen comienzo');
+  await save(page).click();
+  await expect(page.getByText('“Texto de Spotify 40”: 7.7')).toBeVisible();
+  await page.reload();
+  await page.locator('app-release-text').getByRole('link', { name: 'Ver tu reseña' }).click();
+
+  const songs = page.locator('app-review-songs');
+  await expect(songs.getByText('Texto de Spotify 40')).toBeHidden();
+  await songs.getByText('Puntajes por canción').click();
+  await expect(songs.getByRole('listitem')).toHaveCount(60);
+  await expect(songs.getByRole('listitem').nth(39)).toContainText('7.7');
+  await expect(songs.getByText('Buen comienzo')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expectNoOverflow(page);
+});
+
 test('rate with the keyboard, and remove the score by holding', async ({ page }) => {
   await start(page);
   await page.goto(`/artist/${id('vera')}`);

@@ -26,6 +26,7 @@ import { type Content, keyOf, Reviews, type Target } from '../../../core/reviews
 import { Cover } from '../../../shared/cover';
 import { mediaQuery, WIDE } from '../../../shared/media';
 import { LoadError, NotFound, SpotifyNotice } from '../../../shared/notices';
+import { ResourceFacts } from '../../../shared/resource-facts';
 import { SkeletonDetail } from '../../../shared/skeleton';
 import { Player, SpotifyCredit } from '../../../shared/spotify';
 import { formatDuration, KIND_NAME, pluralize } from '../../../shared/text';
@@ -49,6 +50,7 @@ const placeOf = ({ disc, position }: Pick<Track, 'disc' | 'position'>) => `${dis
     RatingCard,
     RatingSheet,
     ReleaseText,
+    ResourceFacts,
     SkeletonDetail,
     NotFound,
     Player,
@@ -83,11 +85,7 @@ export class Release {
   readonly #toasts = inject(Toasts);
   readonly #reviews = inject(Reviews);
 
-  protected readonly data = computed(() => {
-    if (!this.release.hasValue()) return '';
-    const { kind, year, genres } = this.release.value();
-    return [KIND_NAME[kind], year, ...genres].filter(Boolean).join(', ');
-  });
+  protected readonly kindName = KIND_NAME;
   protected readonly progress = computed(() => {
     const mine = this.mine();
     if (!mine) return '';

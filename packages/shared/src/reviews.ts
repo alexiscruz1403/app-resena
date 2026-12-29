@@ -98,6 +98,17 @@ export const reviewConflictSchema = z.object({
 });
 export type ReviewConflict = z.infer<typeof reviewConflictSchema>;
 
+/** What the author of the review of a record has in one of its songs. */
+const reviewSongSchema = z.object({
+  disc: z.number().int(),
+  position: z.number().int(),
+  /** Null when it is not known, or while Spotify does not answer. */
+  title: z.string().nullable(),
+  score: z.number().nullable(),
+  body: z.string().nullable(),
+});
+export type ReviewSong = z.infer<typeof reviewSongSchema>;
+
 /** Everything a review shows on its own (RES-5). What is not known is null. */
 export const reviewSchema = z.object({
   id: z.uuid(),
@@ -108,6 +119,8 @@ export const reviewSchema = z.object({
   createdAt: z.iso.datetime(),
   /** Only in a record. */
   tracks: z.object({ rated: z.number().int(), total: z.number().int() }).nullable(),
+  /** Only in a record: all of them, rated or not. */
+  songs: z.array(reviewSongSchema).nullable(),
   author: z.object({ username: z.string(), name: z.string(), photo: z.string().nullable() }),
   isMine: z.boolean(),
   resource: z.object({

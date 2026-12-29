@@ -278,6 +278,24 @@ describe('page of a review', () => {
     });
     const ofRelease = reviewSchema.parse((await page(saved.release!.id!)).json());
     expect(ofRelease).toMatchObject({ kind: 'release', tracks: { rated: 1, total: 12 } });
+    expect(ofSong.songs).toBeNull();
+    expect(ofRelease.songs).toHaveLength(12);
+    expect(ofRelease.songs!.slice(0, 2)).toEqual([
+      { disc: 1, position: 1, title: 'Texto de Spotify 1', score: null, body: null },
+      { disc: 1, position: 2, title: 'Texto de Spotify 2', score: 8, body: 'Temazo' },
+    ]);
+  });
+
+  it('has the scores of its author, not of who reads it', async () => {
+    await rate(1, 9);
+    const saved = await save(
+      `recording/${song(1)}`,
+      { score: 3, body: 'Meh', release: ALBUM },
+      beto,
+    );
+    const response = await page(saved.release!.id!);
+    const { songs } = reviewSchema.parse(response.json());
+    expect(songs![0]).toMatchObject({ score: 3, body: 'Meh' });
   });
 
   it('is only for who can see the person', async () => {
@@ -298,6 +316,7 @@ describe('page of a review', () => {
     fake.state.failure = () => ({ status: 503 });
     const unknown = reviewSchema.parse((await page(saved.release!.id!)).json());
     expect(unknown.resource).toMatchObject({ title: null, cover: null, fromSpotify: false });
+    expect(unknown.songs![0]).toMatchObject({ title: null, score: 8 });
 
     const { release: own } = await save(`release/${id('arena')}`, { body: 'Fina' });
     const known = reviewSchema.parse((await page(own!.id!)).json());

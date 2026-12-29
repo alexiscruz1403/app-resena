@@ -293,6 +293,30 @@
     background: var(--color-surface-2);
     font-weight: 600;
   }
+  /* Spotify draws what is inside. On a phone it gets almost all the width. */
+  .player {
+    width: calc(100% + 1rem);
+    height: var(--player-height);
+    margin-inline: -0.5rem;
+    border-radius: 12px;
+  }
+  @media (width >= 700px) {
+    .player {
+      width: 100%;
+      height: 352px;
+      margin-inline: 0;
+    }
+  }
+  .songs summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  .songs summary::-webkit-details-marker {
+    display: none;
+  }
+  .songs[open] summary app-icon {
+    transform: rotate(180deg);
+  }
   .text-area {
     display: block;
     max-height: 60dvh;

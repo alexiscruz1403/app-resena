@@ -1,6 +1,15 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Component, computed, DestroyRef, effect, inject, input, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import type { Artist as ArtistData, Discography, OwnArtist, ReleaseKind } from '@vynlist/shared';
@@ -9,6 +18,7 @@ import { Reviews, type Target } from '../../../core/reviews';
 import { LoadMore } from '../../../shared/load-more';
 import { SpotifyNotice, LoadError, NotFound } from '../../../shared/notices';
 import { Paged } from '../../../shared/paged';
+import { ResourceFacts } from '../../../shared/resource-facts';
 import { SkeletonDetail, SkeletonRows } from '../../../shared/skeleton';
 import { Icon } from '../../../shared/icon';
 import { SpotifyCredit, Player } from '../../../shared/spotify';
@@ -36,6 +46,7 @@ const FILTERS: { kind: ReleaseKind | undefined; name: string }[] = [
     MyScore,
     OwnError,
     RatingCard,
+    ResourceFacts,
     SkeletonDetail,
     SkeletonRows,
     Icon,
@@ -82,6 +93,9 @@ export class Artist {
   protected readonly chosen = computed(
     () => FILTERS.find((filter) => filter.kind === this.kind())?.kind,
   );
+
+  /** From then on the list never gets so short that the filters move. */
+  protected readonly filtered = signal(this.#returning);
 
   protected readonly list = new Paged<Discography>();
   /** A release that changes page while the person reads does not show twice. */
@@ -175,6 +189,7 @@ export class Artist {
   }
 
   protected choose(kind: ReleaseKind | undefined): void {
-    void this.#router.navigate([], { queryParams: { kind } });
+    this.filtered.set(true);
+    void this.#router.navigate([], { queryParams: { kind }, scroll: 'manual' });
   }
 }
