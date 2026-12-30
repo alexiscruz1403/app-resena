@@ -18,6 +18,8 @@ x-env: &env
   RESEND_API_KEY: e2e
   RESEND_URL: http://resend:4103
   FILES_DIR: /data
+  # Every test comes from the same address.
+  MAX_REQUESTS_PER_MINUTE: '100000'
   # The tests register a new person each time.
   MAX_GUESTS: '10000'
 

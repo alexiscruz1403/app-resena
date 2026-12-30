@@ -31,7 +31,11 @@ test('fits in 320 px without sideways scroll', async ({ page }) => {
 test('health, routes and cache headers', async ({ request }) => {
   const health = await request.get('/api/health');
   expect(health.status()).toBe(200);
-  expect(healthSchema.parse(await health.json()).services).toEqual({ database: 'ok', cache: 'ok' });
+  expect(healthSchema.parse(await health.json()).services).toEqual({
+    database: 'ok',
+    cache: 'ok',
+    worker: 'ok',
+  });
 
   // A route of the app answers the page; a missing file does not.
   const route = await request.get('/search');
