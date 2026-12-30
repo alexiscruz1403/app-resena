@@ -267,13 +267,9 @@
     aspect-ratio: 1;
     border-radius: 50%;
     background:
-      radial-gradient(
-        circle,
-        var(--disc-hole, transparent) 0 1.4%,
-        var(--disc-label, transparent) 1.5% 17%,
-        transparent 17.2%
-      ),
+      radial-gradient(circle, var(--disc-hole, transparent) 0 1.4%, transparent 1.5%),
       repeating-radial-gradient(circle, transparent 0 5px, var(--disc-line) 5px 6.5px),
+      radial-gradient(circle, var(--disc-label, transparent) 0 17%, transparent 17.2%),
       conic-gradient(
         from 30deg in oklab,
         var(--disc-2),
@@ -294,6 +290,7 @@
   .backdrop-front {
     --disc-hole: var(--color-background);
     --disc-label: var(--disc-3);
+    --disc-line: light-dark(oklch(0.35 0.15 310 / 0.17), oklch(0 0 0 / 0.34));
   }
   .backdrop-front::before {
     top: 8rem;

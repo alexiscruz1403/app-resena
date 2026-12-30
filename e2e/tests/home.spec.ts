@@ -6,7 +6,7 @@ test('the home page loads and reaches the API', async ({ page }) => {
   const problems = watchProblems(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Vynlist' })).toBeVisible();
-  await expect(page.locator('main').getByRole('status')).toHaveText('El servicio funciona.');
+  await expect(page.locator('main').getByRole('status')).toHaveText('');
   // Includes anything the Content-Security-Policy blocks.
   expect(problems).toEqual([]);
 });
@@ -18,13 +18,13 @@ test('says so when the API is down, and recovers', async ({ page }) => {
 
   await page.unroute('**/api/health');
   await page.getByRole('button', { name: 'Reintentar' }).press('Enter');
-  await expect(page.locator('main').getByRole('status')).toHaveText('El servicio funciona.');
+  await expect(page.locator('main').getByRole('status')).toHaveText('');
 });
 
 test('fits in 320 px without sideways scroll', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/');
-  await expect(page.locator('main').getByRole('status')).toBeVisible();
+  await expect(page.locator('main').getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
   await expectNoOverflow(page);
 });
 

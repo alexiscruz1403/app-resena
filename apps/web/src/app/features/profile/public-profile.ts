@@ -15,7 +15,7 @@ import { LegalLinks } from '../legal/legal-links';
     @if (person.hasValue()) {
       @let p = person.value();
       <app-avatar
-        class="size-22 text-[2rem]"
+        class="justify-self-center md:justify-self-start size-22 text-[2rem]"
         [name]="p.name"
         [username]="p.username"
         [photo]="p.photo"
