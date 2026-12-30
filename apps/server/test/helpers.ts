@@ -15,6 +15,8 @@ export const testEnv = (overrides: Record<string, string> = {}) =>
     LOG_LEVEL: process.env['TEST_LOG'] ?? 'silent',
     APP_VERSION: 'test-version',
     PUBLIC_URL: 'http://localhost:4203',
+    // A file of tests makes many requests in a minute, all from the same address.
+    MAX_REQUESTS_PER_MINUTE: '100000',
     BETTER_AUTH_SECRET: 'only-for-the-tests-0123456789abcdef',
     ...overrides,
   });

@@ -1,6 +1,7 @@
 import type { BaseLogger } from 'pino';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Cache } from '../lib/cache.js';
+import type { Report } from '../lib/services.js';
 
 const TIMEOUT_MS = 5_000;
 const DAY = 86_400;
@@ -26,6 +27,7 @@ interface Options {
   log: Pick<BaseLogger, 'debug'>;
   /** Their limit is one request per second. */
   intervalMs?: number;
+  report?: Report;
 }
 
 /** Artists that the same people listen to. Only the worker uses it, one request at a time. */
@@ -88,7 +90,7 @@ export class ListenBrainz {
 
   /** Null for an artist it does not know. */
   async #get<T>(address: string, params: Record<string, string | number>): Promise<T | null> {
-    const { intervalMs = 1_100, userAgent } = this.#options;
+    const { intervalMs = 1_100, userAgent, report } = this.#options;
     const url = new URL(address);
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
     await sleep(Math.max(0, this.#next - Date.now()));
@@ -96,7 +98,11 @@ export class ListenBrainz {
     const response = await fetch(url, {
       headers: { 'user-agent': userAgent, accept: 'application/json' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
+    }).catch((error: unknown) => {
+      report?.(null);
+      throw error;
     });
+    report?.(response.status);
     if (response.ok) return (await response.json()) as T;
     await response.body?.cancel();
     if (response.status === 404 || response.status === 400) return null;

@@ -1,5 +1,6 @@
 import type { SearchQuery, ArtistSummary, ReleaseSummary } from '@vynlist/shared';
 import type { FastifyBaseLogger } from 'fastify';
+import type { Report } from '../../../lib/services.js';
 import {
   type ArtistRelease,
   type ExternalRelease,
@@ -65,6 +66,7 @@ interface Options {
   clientSecret: string | undefined;
   log: Pick<FastifyBaseLogger, 'warn'>;
   timeoutMs?: number;
+  report?: Report;
 }
 
 const isPresent = <T>(value: T | null | undefined): value is T => value != null;
@@ -345,8 +347,11 @@ export class Spotify implements CatalogProvider {
   async #fetch(url: URL, init: RequestInit): Promise<Response> {
     try {
       const signal = AbortSignal.timeout(this.#options.timeoutMs ?? TIMEOUT_MS);
-      return await fetch(url, { ...init, signal });
+      const response = await fetch(url, { ...init, signal });
+      this.#options.report?.(response.status);
+      return response;
     } catch (error) {
+      this.#options.report?.(null);
       throw new ProviderDown('no answer', { cause: error });
     }
   }

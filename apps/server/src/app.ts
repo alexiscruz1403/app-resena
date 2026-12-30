@@ -12,11 +12,16 @@ import { Queue } from './jobs/queue.js';
 import { Cache } from './lib/cache.js';
 import { Limiter } from './lib/limiter.js';
 import { Mailer } from './lib/mailer.js';
+import { Services } from './lib/services.js';
+import { DuplicateFinder } from './modules/admin/duplicates.js';
 import { Invitations } from './modules/admin/invitations.js';
+import { PlatformState } from './modules/admin/platform.js';
 import { AdminResources } from './modules/admin/resources.js';
 import { adminRoutes } from './modules/admin/routes.js';
+import { Summary } from './modules/admin/summary.js';
 import { Accounts } from './modules/auth/accounts.js';
 import { createAuth } from './modules/auth/auth.js';
+import { AccountDeletion } from './modules/auth/deletion.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { OfflineCatalog } from './modules/catalog/offline-catalog.js';
 import { OwnCatalog } from './modules/catalog/own-catalog.js';
@@ -77,11 +82,19 @@ export async function buildApp(env: Env) {
     transform: jsonSchemaTransform,
   });
   const limiter = new Limiter(app.redis, app.log);
+  const all = { name: 'all', max: env.MAX_REQUESTS_PER_MINUTE, seconds: 60 };
+  // Before anything else, so too many requests do not even reach the database.
+  app.addHook('onRequest', async (request) => {
+    // Docker and the monitor ask for this one.
+    if (request.routeOptions.url !== '/api/health') await limiter.use(all, request.ip);
+  });
+  const services = new Services(app.redis);
   const mailer = new Mailer({
     apiKey: env.RESEND_API_KEY,
     url: env.RESEND_URL,
     from: env.MAIL_FROM,
     log: app.log,
+    report: services.reporter('resend'),
   });
   app.addHook('onClose', () => mailer.close());
   const auth = createAuth({ db, env, mailer, log: app.log });
@@ -91,7 +104,7 @@ export async function buildApp(env: Env) {
 
   await app.register(healthRoutes, {
     prefix: '/api',
-    pool,
+    db,
     version: env.APP_VERSION,
     catalog: env.CATALOG_ENABLED,
   });
@@ -99,6 +112,7 @@ export async function buildApp(env: Env) {
   const queue = new Queue(pool, app.log);
   // Runs before the hook that ends the pool: they go from the last one to the first.
   app.addHook('onClose', () => queue.close());
+  const cache = new Cache(app.redis, app.log);
   let catalog: Catalog | undefined;
   if (env.CATALOG_ENABLED) {
     catalog = new Catalog({
@@ -108,9 +122,10 @@ export async function buildApp(env: Env) {
         clientId: env.SPOTIFY_CLIENT_ID,
         clientSecret: env.SPOTIFY_CLIENT_SECRET,
         log: app.log,
+        report: services.reporter('spotify'),
       }),
       own,
-      cache: new Cache(app.redis, app.log),
+      cache,
       queue,
       log: app.log,
     });
@@ -122,8 +137,15 @@ export async function buildApp(env: Env) {
   const profiles = new Profiles(db, social, reader);
   const photos = new Photos(env.FILES_DIR);
   const reports = new Reports(db, reader);
+  const deletion = new AccountDeletion({
+    db,
+    accounts,
+    photos,
+    filesDir: env.FILES_DIR,
+    log: app.log,
+  });
 
-  await app.register(publicProfileRoutes, { prefix: '/api', profiles, photos });
+  await app.register(publicProfileRoutes, { prefix: '/api', profiles, photos, limiter });
   if (env.INDEX_HTML) {
     await app.register(shareRoutes, { profiles, index: env.INDEX_HTML, publicUrl });
   }
@@ -131,7 +153,15 @@ export async function buildApp(env: Env) {
   await app.register(
     async (members) => {
       members.addHook('onRequest', app.requireUser);
-      await members.register(profileRoutes, { db, profiles, photos, limiter });
+      await members.register(profileRoutes, {
+        db,
+        profiles,
+        photos,
+        limiter,
+        auth,
+        deletion,
+        publicUrl,
+      });
       await members.register(socialRoutes, { social, limiter });
       await members.register(reportRoutes, { reports, limiter });
       await members.register(searchesRoutes, { db });
@@ -153,7 +183,12 @@ export async function buildApp(env: Env) {
             recommendations: new Recommendations({ db, catalog: offlineCatalog, reviews, queue }),
             log: app.log,
           }),
-          covers: new Covers(env.COVERART_URL, userAgent(env), app.log),
+          covers: new Covers(
+            env.COVERART_URL,
+            userAgent(env),
+            app.log,
+            services.reporter('coverart'),
+          ),
           limiter,
         });
       }
@@ -165,6 +200,9 @@ export async function buildApp(env: Env) {
             accounts,
             invitations: new Invitations(db, accounts, publicUrl),
             resources: new AdminResources(db),
+            duplicates: new DuplicateFinder(db),
+            platform: new PlatformState(db, app.redis, services),
+            summary: new Summary(db, cache),
           });
           await admins.register(adminReportRoutes, { reports });
         },

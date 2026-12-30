@@ -2,7 +2,9 @@ import { healthSchema } from '@vynlist/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { buildApp } from '../src/app.js';
-import { downDatabaseUrl, downRedisUrl, testEnv } from './helpers.js';
+import { createDb } from '../src/db/client.js';
+import { workerSeen } from '../src/modules/admin/signals.js';
+import { databaseUrl, downDatabaseUrl, downRedisUrl, testEnv } from './helpers.js';
 
 let app: Awaited<ReturnType<typeof buildApp>>;
 const start = async (overrides?: Record<string, string>) => {
@@ -22,8 +24,27 @@ describe('GET /api/health', () => {
       status: 'ok',
       version: 'test-version',
       catalog: false,
-      services: { database: 'ok', cache: 'ok' },
+      services: { database: 'ok', cache: 'ok', worker: 'down' },
     });
+  });
+
+  it('says when the worker was not seen lately', async () => {
+    const { db, pool } = createDb(databaseUrl, 1);
+    try {
+      await start();
+      const worker = async () => (await app.inject('/api/health')).json().services.worker;
+      await workerSeen(db);
+      expect(await worker()).toBe('ok');
+      await pool.query(
+        `UPDATE app_setting SET updated_at = now() - interval '10 minutes' WHERE key = 'worker.seen'`,
+      );
+      const response = await app.inject('/api/health');
+      // Docker would restart the API if this were not a 200.
+      expect([response.statusCode, response.json().services.worker]).toEqual([200, 'down']);
+    } finally {
+      await pool.query(`DELETE FROM app_setting WHERE key = 'worker.seen'`);
+      await pool.end();
+    }
   });
 
   it('keeps working without Redis', async () => {
@@ -42,6 +63,21 @@ describe('GET /api/health', () => {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toMatchObject({ status: 'down', services: { database: 'down' } });
   });
+});
+
+it('stops an address that asks for too much, but never the health check', async () => {
+  // Counted in the process: the other tests share Redis.
+  await start({ MAX_REQUESTS_PER_MINUTE: '2', REDIS_URL: downRedisUrl });
+  const ask = async (url: string, address = '10.0.0.1') =>
+    app.inject({ url, headers: { 'x-forwarded-for': address } });
+  for (const url of ['/api/registration', '/api/unknown']) {
+    expect((await ask(url)).statusCode).not.toBe(429);
+  }
+  const stopped = await ask('/api/registration');
+  expect(stopped.statusCode).toBe(429);
+  expect(Number(stopped.headers['retry-after'])).toBeGreaterThan(0);
+  expect((await ask('/api/registration', '10.0.0.2')).statusCode).toBe(200);
+  expect((await ask('/api/health')).statusCode).toBe(200);
 });
 
 describe('errors', () => {

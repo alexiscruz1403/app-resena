@@ -27,6 +27,7 @@ import { passCookies } from '../../plugins/auth.js';
 import { type Row, toMe } from '../profiles/me.js';
 import { type Accounts, PENDING_HOURS, type PendingUser } from './accounts.js';
 import { type Auth, CODE_SECONDS, notifyPasswordChange } from './auth.js';
+import { PASSWORD_LIMIT } from './deletion.js';
 import { codeEmail } from './emails.js';
 
 const MINUTE = 60;
@@ -45,7 +46,7 @@ const limits = {
   resetsPerDay: { name: 'resets-per-day', max: 10, seconds: DAY },
   resetIp: { name: 'reset-ip', max: 10, seconds: MINUTE },
   newPassword: { name: 'new-password', max: 10, seconds: MINUTE },
-  password: { name: 'password', max: 5, seconds: MINUTE },
+  password: PASSWORD_LIMIT,
 } satisfies Record<string, Limit>;
 
 const codeOf = (error: unknown) => (isAPIError(error) ? error.body?.code : undefined);

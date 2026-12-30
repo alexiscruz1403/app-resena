@@ -26,6 +26,8 @@ const envSchema = z.object({
   MAIL_FROM: z.string().min(1).default('Vynlist <no-reply@alexis-cruz.website>'),
   /** Besides the administrator. Spotify allows the owner and five people (docs/LEGAL.md, 2.1). */
   MAX_GUESTS: z.coerce.number().int().min(0).default(5),
+  /** Of each address, in the whole API. A page asks for several things at once. */
+  MAX_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).default(600),
   /** Profile photos. */
   FILES_DIR: z.string().min(1).default('./files'),
   /** Page of the web app, to add to it what a shared profile shows. The Docker image has it. */

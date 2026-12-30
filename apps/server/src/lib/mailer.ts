@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { BaseLogger } from 'pino';
+import type { Report } from './services.js';
 
 export interface Email {
   subject: string;
@@ -21,6 +22,7 @@ export class Mailer {
   readonly #url: string;
   readonly #from: string;
   readonly #log: Pick<BaseLogger, 'info' | 'warn' | 'error'>;
+  readonly #report: Report;
   readonly #closing = new AbortController();
 
   constructor(parts: {
@@ -28,11 +30,13 @@ export class Mailer {
     url: string;
     from: string;
     log: Pick<BaseLogger, 'info' | 'warn' | 'error'>;
+    report?: Report;
   }) {
     this.#apiKey = parts.apiKey;
     this.#url = parts.url;
     this.#from = parts.from;
     this.#log = parts.log;
+    this.#report = parts.report ?? (() => undefined);
   }
 
   /** Gives up after `seconds`: by then the code or the link no longer works. */
@@ -65,6 +69,7 @@ export class Mailer {
           body,
           signal: AbortSignal.any([this.#closing.signal, AbortSignal.timeout(TIMEOUT_MS)]),
         });
+        this.#report(response.status);
         await response.body?.cancel();
         if (response.ok) {
           this.#log.info({ kind }, 'email sent');
@@ -77,6 +82,7 @@ export class Mailer {
       } catch (error) {
         if (error instanceof Rejected || this.#closing.signal.aborted) throw error;
         reason = error instanceof Error ? error.name : 'unknown';
+        this.#report(null);
       }
       if (Date.now() + wait >= until) throw new Error(reason);
       this.#log.warn({ kind, reason }, 'email will be retried');

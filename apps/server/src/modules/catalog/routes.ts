@@ -18,7 +18,9 @@ import type { Catalog, CatalogResult } from './service.js';
 
 /** Each search can cost a request to Spotify, whose quota is shared. */
 const SEARCH_LIMIT = { name: 'search', max: 60, seconds: 60 };
-const errors = { 404: errorSchema, 503: errorSchema };
+/** What is not in Redis also costs requests to Spotify: a discography, several. */
+const DETAIL_LIMIT = { name: 'detail', max: 120, seconds: 60 };
+const errors = { 404: errorSchema, 429: errorSchema, 503: errorSchema };
 const idParams = z.object({ id: resourceIdSchema });
 
 /** Behind `requireUser`. */
@@ -68,6 +70,7 @@ export const catalogRoutes: FastifyPluginAsyncZod<{
       },
     },
     async (request, reply) => {
+      await limiter.use(DETAIL_LIMIT, request.user.id);
       const response = await catalog.release(request.params.id);
       if (!response) return reply.code(404).send(notFound('No encontramos este disco.'));
       withHeaders(reply, response);
@@ -85,6 +88,7 @@ export const catalogRoutes: FastifyPluginAsyncZod<{
       },
     },
     async (request, reply) => {
+      await limiter.use(DETAIL_LIMIT, request.user.id);
       const response = await catalog.artist(request.params.id);
       if (!response) return reply.code(404).send(notFound('No encontramos este artista.'));
       withHeaders(reply, response);
@@ -106,6 +110,7 @@ export const catalogRoutes: FastifyPluginAsyncZod<{
       },
     },
     async (request, reply) => {
+      await limiter.use(DETAIL_LIMIT, request.user.id);
       const { kind, page } = request.query;
       const response = await catalog.discography(request.params.id, kind, page);
       if (!response) return reply.code(404).send(notFound('No encontramos este artista.'));

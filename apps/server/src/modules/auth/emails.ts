@@ -46,6 +46,16 @@ export function codeEmail(name: string, code: string): Email {
   ]);
 }
 
+/** Only for the administrator. */
+export function alertEmail(name: string, subject: string, text: string, url: string): Email {
+  return compose(`${subject} · Vynlist`, name, [
+    { bold: `${subject}.` },
+    text,
+    { button: 'Ver el estado', url },
+    'Si sigue igual, te volvemos a avisar mañana.',
+  ]);
+}
+
 export function resetEmail(name: string, username: string, url: string): Email {
   return compose('Elegí una contraseña nueva', name, [
     `Pediste recuperar la contraseña de @${username}. Tocá el botón para elegir otra:`,
