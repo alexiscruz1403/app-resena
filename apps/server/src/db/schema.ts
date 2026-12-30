@@ -207,6 +207,25 @@ export const recording = pgTable(
   (t) => [check('recording_identified', sql`num_nonnulls(${t.isrc}, ${t.mbid}, ${t.title}) >= 1`)],
 );
 
+/** Two songs an administrator said are not the same one, so they are not proposed again. */
+export const distinctRecording = pgTable(
+  'distinct_recording',
+  {
+    firstId: uuid('first_id')
+      .notNull()
+      .references(() => recording.id, { onDelete: 'cascade' }),
+    secondId: uuid('second_id')
+      .notNull()
+      .references(() => recording.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.firstId, t.secondId] }),
+    // Each pair has one place.
+    check('distinct_recording_order', sql`${t.firstId} < ${t.secondId}`),
+    index('distinct_recording_second_id_idx').on(t.secondId),
+  ],
+);
+
 export const releaseGroup = pgTable(
   'release_group',
   {
@@ -217,6 +236,9 @@ export const releaseGroup = pgTable(
     kind: text('kind', { enum: ['album', 'ep', 'single', 'other'] }).notNull(),
     year: smallint('year'),
     trackCount: smallint('track_count').notNull(),
+    /** Whether Cover Art Archive has a cover. Null until the worker asks. */
+    hasCover: boolean('has_cover'),
+    coverCheckedAt: timestamp('cover_checked_at', { withTimezone: true }),
   },
   (t) => [
     check('release_group_kind', sql`${t.kind} IN ('album', 'ep', 'single', 'other')`),
