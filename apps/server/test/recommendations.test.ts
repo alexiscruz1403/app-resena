@@ -4,7 +4,7 @@ import {
   type Recommendations,
   recommendationsSchema,
   savedReviewSchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { eq } from 'drizzle-orm';
 import { Redis } from 'ioredis';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

@@ -1,4 +1,4 @@
-import type { PlatformService } from '@vynlist/shared';
+import type { PlatformService } from '@vinlist/shared';
 import type { Redis } from 'ioredis';
 
 export type Provider = Extract<

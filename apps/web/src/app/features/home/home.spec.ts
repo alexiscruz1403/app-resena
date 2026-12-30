@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { me } from '../../core/me.fixture';
-import type { Recommendations } from '@vynlist/shared';
+import type { Recommendations } from '@vinlist/shared';
 import { Connection } from '../../core/connection';
 import { openPage, stubScreen } from '../page.fixture';
 import { Home } from './home';

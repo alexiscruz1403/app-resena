@@ -1,4 +1,4 @@
-import { type Me, TERMS_VERSION } from '@vynlist/shared';
+import { type Me, TERMS_VERSION } from '@vinlist/shared';
 import type { appUser } from '../../db/schema.js';
 
 export const photoUrl = (name: string | null | undefined) => (name ? `/api/photos/${name}` : null);

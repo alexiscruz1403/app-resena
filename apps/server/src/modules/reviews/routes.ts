@@ -19,7 +19,7 @@ import {
   savedReviewSchema,
   saveReviewSchema,
   usernameSchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { Limiter } from '../../lib/limiter.js';

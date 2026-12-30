@@ -1,5 +1,5 @@
-import type { Duplicate, Duplicates } from '@vynlist/shared';
-import { normalize } from '@vynlist/shared';
+import type { Duplicate, Duplicates } from '@vinlist/shared';
+import { normalize } from '@vinlist/shared';
 import { eq, or, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { distinctRecording, recording } from '../../db/schema.js';

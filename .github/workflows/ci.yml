@@ -81,9 +81,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @vynlist/shared build
-      - run: pnpm --filter @vynlist/e2e stack:up
-      - run: pnpm --filter @vynlist/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @vinlist/shared build
+      - run: pnpm --filter @vinlist/e2e stack:up
+      - run: pnpm --filter @vinlist/e2e exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - run: docker compose -f e2e/docker-compose.yml logs
         if: failure()

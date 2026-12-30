@@ -1,5 +1,5 @@
 import { Component, inject, input, output, signal, viewChild } from '@angular/core';
-import type { OwnReview } from '@vynlist/shared';
+import type { OwnReview } from '@vinlist/shared';
 import type { Target } from '../../core/changes';
 import { Reviews } from '../../core/reviews';
 import { Dialog } from '../../shared/dialog';

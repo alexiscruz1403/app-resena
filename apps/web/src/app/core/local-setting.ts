@@ -1,6 +1,6 @@
 /** `localStorage`, for what is not worth a problem: some browsers do not let use it. */
 export const localSetting = (name: string) => {
-  const key = `vynlist.${name}`;
+  const key = `vinlist.${name}`;
   return {
     get(): string | null {
       try {

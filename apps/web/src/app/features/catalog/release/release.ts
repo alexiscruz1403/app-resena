@@ -23,7 +23,7 @@ import {
   type Release as ReleaseData,
   type ResourceReviews,
   type Track,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { type Content, keyOf, type Target } from '../../../core/changes';
 import { Connection } from '../../../core/connection';
 import { Copies } from '../../../core/copies';
@@ -231,7 +231,7 @@ export class Release {
     const title = inject(Title);
     const router = inject(Router);
     effect(() => {
-      if (this.release.hasValue()) title.setTitle(`${this.release.value().title} · Vynlist`);
+      if (this.release.hasValue()) title.setTitle(`${this.release.value().title} · Vinlist`);
     });
     this.#reviews.saved.pipe(takeUntilDestroyed()).subscribe(({ target, result }) => {
       const release = target.kind === 'release' ? target.id : target.release;

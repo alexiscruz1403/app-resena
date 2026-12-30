@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { Review } from '@vynlist/shared';
+import type { Review } from '@vinlist/shared';
 import { Reactions } from '../../core/reactions';
 import { Reporting } from '../../core/reporting';
 import { Icon } from '../../shared/icon';

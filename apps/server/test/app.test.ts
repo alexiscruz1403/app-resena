@@ -1,4 +1,4 @@
-import { healthSchema } from '@vynlist/shared';
+import { healthSchema } from '@vinlist/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { buildApp } from '../src/app.js';

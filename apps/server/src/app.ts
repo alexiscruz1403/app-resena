@@ -78,7 +78,7 @@ export async function buildApp(env: Env) {
   await app.register(errorsPlugin);
   await app.register(redisPlugin, { url: env.REDIS_URL });
   await app.register(swagger, {
-    openapi: { info: { title: 'Vynlist', version: env.APP_VERSION } },
+    openapi: { info: { title: 'Vinlist', version: env.APP_VERSION } },
     transform: jsonSchemaTransform,
   });
   const limiter = new Limiter(app.redis, app.log);

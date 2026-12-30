@@ -1,4 +1,4 @@
-import type { AdminActionKind, AdminActions } from '@vynlist/shared';
+import type { AdminActionKind, AdminActions } from '@vinlist/shared';
 import { sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { type ActionTarget, adminAction } from '../../db/schema.js';

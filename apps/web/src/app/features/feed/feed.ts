@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, viewChild } from '@angular/core';
-import type { Followers, People } from '@vynlist/shared';
+import type { Followers, People } from '@vinlist/shared';
 import { Connection } from '../../core/connection';
 import { KeptLists } from '../../core/kept-lists';
 import { Session } from '../../core/session';

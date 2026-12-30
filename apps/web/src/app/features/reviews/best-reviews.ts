@@ -1,7 +1,7 @@
 import type { HttpResourceRef } from '@angular/common/http';
 import { Component, inject, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import type { ResourceReviews } from '@vynlist/shared';
+import type { ResourceReviews } from '@vinlist/shared';
 import { applied, Reactions } from '../../core/reactions';
 import { LoadError } from '../../shared/notices';
 import { SkeletonReviews } from '../../shared/skeleton';

@@ -5,7 +5,7 @@ import {
   resourceIdSchema,
   syncResponseSchema,
   syncSchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { AppError, notFound } from '../../lib/app-error.js';

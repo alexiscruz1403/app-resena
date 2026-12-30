@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type OwnReview, REVIEW_MAX } from '@vynlist/shared';
+import { type OwnReview, REVIEW_MAX } from '@vinlist/shared';
 import { type Base, keyOf, type Outcome, type Target } from '../../core/changes';
 import { Reviews } from '../../core/reviews';
 import { Sync } from '../../core/sync';

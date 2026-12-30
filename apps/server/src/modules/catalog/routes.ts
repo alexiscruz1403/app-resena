@@ -8,7 +8,7 @@ import {
   type ErrorResponse,
   releaseKindSchema,
   resourceIdSchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import type { FastifyReply } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';

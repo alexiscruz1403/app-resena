@@ -1,4 +1,4 @@
-import type { Followers, FollowState, Person, PersonCard } from '@vynlist/shared';
+import type { Followers, FollowState, Person, PersonCard } from '@vinlist/shared';
 import { and, asc, desc, eq, ne, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from '../../db/client.js';

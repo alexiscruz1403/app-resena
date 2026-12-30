@@ -65,7 +65,7 @@ async function expectNothingOfSpotify(page: Page) {
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
-    const database = await done(indexedDB.open('vynlist'));
+    const database = await done(indexedDB.open('vinlist'));
     const stores = [...database.objectStoreNames];
     const rows = await Promise.all(
       stores.map((name) => done(database.transaction(name).objectStore(name).getAll())),

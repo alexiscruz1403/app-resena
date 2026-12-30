@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import type { Followers as FollowersData, Person } from '@vynlist/shared';
+import type { Followers as FollowersData, Person } from '@vinlist/shared';
 import { Social } from '../../core/social';
 import { Confirm } from '../../shared/confirm';
 import { messageOf } from '../../shared/forms';
@@ -95,7 +95,7 @@ export class Followers {
   constructor() {
     const title = inject(Title);
     effect(() => {
-      if (this.list.hasValue()) title.setTitle(`${this.title()} · Vynlist`);
+      if (this.list.hasValue()) title.setTitle(`${this.title()} · Vinlist`);
     });
   }
 

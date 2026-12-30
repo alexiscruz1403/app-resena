@@ -1,4 +1,4 @@
-import { normalize, RECOMMENDATIONS_MIN } from '@vynlist/shared';
+import { normalize, RECOMMENDATIONS_MIN } from '@vinlist/shared';
 import { eq } from 'drizzle-orm';
 import type { BaseLogger } from 'pino';
 import type { Db } from '../db/client.js';

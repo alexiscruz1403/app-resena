@@ -6,7 +6,7 @@ import type {
   ReviewPage,
   Sync,
   SyncResult,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import type { HttpRequest } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';

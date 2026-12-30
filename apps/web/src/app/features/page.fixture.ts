@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { Me } from '@vynlist/shared';
+import type { Me } from '@vinlist/shared';
 import { routes } from '../app.routes';
 import { LocalDb } from '../core/local-db';
 import { me } from '../core/me.fixture';

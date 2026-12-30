@@ -2,7 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import type { PersonCard } from '@vynlist/shared';
+import type { PersonCard } from '@vinlist/shared';
 import { Avatar } from '../../shared/avatar';
 import { LoadError } from '../../shared/notices';
 import { LegalLinks } from '../legal/legal-links';
@@ -24,7 +24,7 @@ import { LegalLinks } from '../legal/legal-links';
         <h1 class="title-1" tabindex="-1">{{ p.name }}</h1>
         <p>&#64;{{ p.username }}</p>
       </div>
-      <p>Puntúa y reseña música en Vynlist. Para ver sus reseñas hace falta tener una cuenta.</p>
+      <p>Puntúa y reseña música en Vinlist. Para ver sus reseñas hace falta tener una cuenta.</p>
       <a class="btn btn-primary" routerLink="/login" [queryParams]="next()">Iniciar sesión</a>
       <p class="text-[0.875rem] text-ink-2">Las cuentas se crean con invitación.</p>
     } @else if (person.isLoading()) {
@@ -52,7 +52,7 @@ export class PublicProfile {
   constructor() {
     const title = inject(Title);
     effect(() => {
-      if (this.person.hasValue()) title.setTitle(`${this.person.value().name} · Vynlist`);
+      if (this.person.hasValue()) title.setTitle(`${this.person.value().name} · Vinlist`);
     });
   }
 }

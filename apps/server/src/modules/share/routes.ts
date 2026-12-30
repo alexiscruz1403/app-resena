@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { usernameSchema } from '@vynlist/shared';
+import { usernameSchema } from '@vinlist/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import type { Profiles } from '../profiles/service.js';
 
@@ -35,10 +35,10 @@ export const shareRoutes: FastifyPluginAsync<{
       const { card } = found;
       const absolute = (path: string) => new URL(path, publicUrl).href;
       const tags = {
-        'og:site_name': 'Vynlist',
+        'og:site_name': 'Vinlist',
         'og:type': 'profile',
         'og:title': card.name,
-        'og:description': `@${card.username} en Vynlist`,
+        'og:description': `@${card.username} en Vinlist`,
         'og:url': absolute(`/profile/${card.username}`),
         ...(card.photo && { 'og:image': absolute(card.photo) }),
       };

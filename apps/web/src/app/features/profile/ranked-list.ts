@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatScore, type RankedRelease } from '@vynlist/shared';
+import { formatScore, type RankedRelease } from '@vinlist/shared';
 import { Cover } from '../../shared/cover';
 
 /** The best or the worst records of a person (PER-4). */

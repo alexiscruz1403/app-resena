@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { FollowResponse, FollowState } from '@vynlist/shared';
+import type { FollowResponse, FollowState } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { KeptLists } from './kept-lists';
 import { Notices } from './notices';

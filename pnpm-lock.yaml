@@ -53,7 +53,7 @@ importers:
       '@fastify/swagger':
         specifier: 9.10.0
         version: 9.10.0
-      '@vynlist/shared':
+      '@vinlist/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       better-auth:
@@ -141,7 +141,7 @@ importers:
       '@fontsource-variable/figtree':
         specifier: 6.0.1
         version: 6.0.1
-      '@vynlist/shared':
+      '@vinlist/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       dexie:
@@ -196,7 +196,7 @@ importers:
       '@types/node':
         specifier: 24.19.5
         version: 24.19.5
-      '@vynlist/shared':
+      '@vinlist/shared':
         specifier: workspace:*
         version: link:../packages/shared
       typescript:

@@ -12,7 +12,7 @@ import {
   Router,
   type RouterStateSnapshot,
 } from '@angular/router';
-import type { Me, SessionResponse } from '@vynlist/shared';
+import type { Me, SessionResponse } from '@vinlist/shared';
 import { catchError, filter, firstValueFrom, map, take, throwError } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })

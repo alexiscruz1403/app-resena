@@ -8,7 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import type { FollowState, Person } from '@vynlist/shared';
+import type { FollowState, Person } from '@vinlist/shared';
 import { Social } from '../../core/social';
 import { Confirm } from '../../shared/confirm';
 import { messageOf } from '../../shared/forms';

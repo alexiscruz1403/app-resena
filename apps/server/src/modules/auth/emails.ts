@@ -38,7 +38,7 @@ function compose(subject: string, name: string, parts: Part[]): Email {
 
 export function codeEmail(name: string, code: string): Email {
   const shown = `${code.slice(0, 3)} ${code.slice(3)}`;
-  return compose(`${shown} es tu código de Vynlist`, name, [
+  return compose(`${shown} es tu código de Vinlist`, name, [
     'Escribí este código en la app para confirmar tu email:',
     { big: shown },
     'Vence en 15 minutos. No se lo pases a nadie: nunca te lo vamos a pedir por mensaje.',
@@ -48,7 +48,7 @@ export function codeEmail(name: string, code: string): Email {
 
 /** Only for the administrator. */
 export function alertEmail(name: string, subject: string, text: string, url: string): Email {
-  return compose(`${subject} · Vynlist`, name, [
+  return compose(`${subject} · Vinlist`, name, [
     { bold: `${subject}.` },
     text,
     { button: 'Ver el estado', url },

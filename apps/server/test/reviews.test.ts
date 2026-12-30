@@ -6,7 +6,7 @@ import {
   reviewConflictSchema,
   reviewPageSchema,
   savedReviewSchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { eq, isNotNull } from 'drizzle-orm';
 import { Redis } from 'ioredis';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { formatScore, SCORE_MAX, SCORE_MIN } from '@vynlist/shared';
+import { formatScore, SCORE_MAX, SCORE_MIN } from '@vinlist/shared';
 
 /** From the edge to the label, in the units of the drawing. */
 const OUTER = 184;

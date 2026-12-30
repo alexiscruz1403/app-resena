@@ -18,7 +18,7 @@ import type {
   OwnArtist,
   ReleaseKind,
   ResourceReviews,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { KeptLists } from '../../../core/kept-lists';
 import type { Target } from '../../../core/changes';
 import { onBack } from '../../../core/on-back';
@@ -176,7 +176,7 @@ export class Artist {
     });
     effect(() => {
       artist = this.data();
-      if (artist) title.setTitle(`${artist.name} · Vynlist`);
+      if (artist) title.setTitle(`${artist.name} · Vinlist`);
     });
 
     const key = () => `releases:${this.id()}:${this.chosen() ?? 'all'}`;

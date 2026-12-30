@@ -1,4 +1,4 @@
-import type { SearchQuery, Track, Player, ArtistSummary, ReleaseSummary } from '@vynlist/shared';
+import type { SearchQuery, Track, Player, ArtistSummary, ReleaseSummary } from '@vinlist/shared';
 
 export interface ExternalTrack extends Track {
   id: string;

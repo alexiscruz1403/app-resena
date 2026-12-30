@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, inject, input, signal, viewChild } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router } from '@angular/router';
-import type { Me } from '@vynlist/shared';
+import type { Me } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../core/session';
 import { Sync } from '../../core/sync';
@@ -93,7 +93,7 @@ export class OwnData {
       const url = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `vynlist-${this.user().username}.json`;
+      link.download = `vinlist-${this.user().username}.json`;
       link.click();
       // The browser needs it for a moment more.
       setTimeout(() => URL.revokeObjectURL(url), 60_000);

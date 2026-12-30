@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component } from '@angular/core';
-import type { AdminActions } from '@vynlist/shared';
+import type { AdminActions } from '@vinlist/shared';
 import { LoadError } from '../../shared/notices';
 import { SkeletonRows } from '../../shared/skeleton';
 import { formatDateTime } from '../../shared/text';

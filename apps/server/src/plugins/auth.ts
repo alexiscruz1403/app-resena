@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@vynlist/shared';
+import { TERMS_VERSION } from '@vinlist/shared';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyReply } from 'fastify';
 import fp from 'fastify-plugin';

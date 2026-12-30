@@ -3,7 +3,7 @@ import {
   searchResponseSchema,
   discographySchema,
   releaseSchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { Redis } from 'ioredis';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeSpotify, id } from '../../../e2e/fakes/spotify.js';

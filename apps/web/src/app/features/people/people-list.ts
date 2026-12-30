@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import type { Person } from '@vynlist/shared';
+import type { Person } from '@vinlist/shared';
 import { FollowButton } from './follow-button';
 import { PersonRow } from './person-row';
 

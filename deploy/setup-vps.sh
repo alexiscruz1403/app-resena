@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# First time (idempotent) VPS setup for Vynlist. Runs as the deploy user, without sudo.
+# First time (idempotent) VPS setup for Vinlist. Runs as the deploy user, without sudo.
 # It does not touch the shared infrastructure (Caddy + Postgres): bodegon-tano owns it.
 set -euo pipefail
 umask 077
@@ -7,7 +7,7 @@ umask 077
 PORTFOLIO_DIR="${PORTFOLIO_DIR:-$HOME/portfolio}"
 API_ENV="$PORTFOLIO_DIR/vynlist/api.env"
 BACKUP_ENV="$PORTFOLIO_DIR/vynlist/backup.env"
-PUBLIC_URL="${PUBLIC_URL:-https://vynlist.alexis-cruz.website}"
+PUBLIC_URL="${PUBLIC_URL:-https://vinlist.alexis-cruz.website}"
 
 test -d "$PORTFOLIO_DIR/infra/sites" || {
   echo "Missing $PORTFOLIO_DIR/infra/sites: set up the shared infrastructure first (bodegon-tano repo)."
@@ -26,7 +26,7 @@ if [[ ! -f "$API_ENV" ]]; then
     echo "SPOTIFY_CLIENT_SECRET="
     echo "# Email (Resend). A key that can only send, limited to this domain:"
     echo "RESEND_API_KEY="
-    echo "MAIL_FROM=Vynlist <no-reply@alexis-cruz.website>"
+    echo "MAIL_FROM=Vinlist <no-reply@alexis-cruz.website>"
   } > "$API_ENV"
   echo "✓ Created $API_ENV (DATABASE_URL and BETTER_AUTH_SECRET are added on the first deploy)"
 fi

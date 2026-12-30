@@ -20,7 +20,7 @@ import type {
   Missing,
   NewRelease,
   ReleaseKind,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Dialog } from '../../shared/dialog';
 import { Field, FormError } from '../../shared/field';

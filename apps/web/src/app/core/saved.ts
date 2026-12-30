@@ -10,7 +10,7 @@ import {
   SYNC_SAVED,
   type Sync as SyncRequest,
   type SyncResponse,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { firstValueFrom, merge } from 'rxjs';
 import { artistNames } from '../shared/text';
 import { Toasts } from '../shared/toasts';

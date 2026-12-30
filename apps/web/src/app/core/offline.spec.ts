@@ -2,7 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { Bundle, Me, Offline, Sync as SyncRequest, SyncResult } from '@vynlist/shared';
+import type { Bundle, Me, Offline, Sync as SyncRequest, SyncResult } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Confirm } from '../shared/confirm';
 import type { Base, Content, Target } from './changes';

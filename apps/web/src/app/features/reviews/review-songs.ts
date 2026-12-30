@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { formatScore, type ReviewSong } from '@vynlist/shared';
+import { formatScore, type ReviewSong } from '@vinlist/shared';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../../shared/icon';
 

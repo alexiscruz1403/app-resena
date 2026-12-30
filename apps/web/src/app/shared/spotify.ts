@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import type { Player as PlayerData } from '@vynlist/shared';
+import type { Player as PlayerData } from '@vinlist/shared';
 import { Connection } from '../core/connection';
 import { Icon } from './icon';
 

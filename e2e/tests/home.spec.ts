@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { healthSchema } from '@vynlist/shared';
+import { healthSchema } from '@vinlist/shared';
 import { expectNoOverflow, watchProblems } from './support.js';
 
 test('the home page loads and reaches the API', async ({ page }) => {
   const problems = watchProblems(page);
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Vynlist' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Vinlist' })).toBeVisible();
   await expect(page.locator('main').getByRole('status')).toHaveText('');
   // Includes anything the Content-Security-Policy blocks.
   expect(problems).toEqual([]);

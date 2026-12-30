@@ -6,11 +6,11 @@ import type {
   Notices,
   ReportKind,
   ReviewKind,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { and, count, desc, eq, isNotNull, isNull, ne, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { z } from 'zod';
-import type { reportsQuerySchema, resolveReportSchema } from '@vynlist/shared';
+import type { reportsQuerySchema, resolveReportSchema } from '@vinlist/shared';
 import type { Db } from '../../db/client.js';
 import { appUser, contentReport, review, reviewComment, userFollow } from '../../db/schema.js';
 import { AppError, notFound } from '../../lib/app-error.js';

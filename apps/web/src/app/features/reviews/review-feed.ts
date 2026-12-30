@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, DestroyRef, effect, inject, input, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import type { ReviewList } from '@vynlist/shared';
+import type { ReviewList } from '@vinlist/shared';
 import { Connection } from '../../core/connection';
 import { Copies } from '../../core/copies';
 import { KeptLists } from '../../core/kept-lists';

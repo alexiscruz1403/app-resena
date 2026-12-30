@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import type { Release } from '@vynlist/shared';
+import type { Release } from '@vinlist/shared';
 import { Connection } from '../../core/connection';
 import { Install } from '../../core/install';
 import { Saved } from '../../core/saved';

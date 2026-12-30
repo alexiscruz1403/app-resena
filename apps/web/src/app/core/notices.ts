@@ -2,7 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import type { Notices as NoticesData } from '@vynlist/shared';
+import type { Notices as NoticesData } from '@vinlist/shared';
 import { filter } from 'rxjs';
 import { Session } from './session';
 

@@ -5,7 +5,7 @@ import type {
   AdminSummary,
   Duplicates,
   Platform,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { me } from './core/me.fixture';
 import { openPage } from './features/page.fixture';
 import { Confirm } from './shared/confirm';

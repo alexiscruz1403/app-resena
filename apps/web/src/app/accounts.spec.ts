@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { type Me, TERMS_VERSION } from '@vynlist/shared';
+import { type Me, TERMS_VERSION } from '@vinlist/shared';
 import { routes } from './app.routes';
 import { me } from './core/me.fixture';
 import { sessionInterceptor } from './core/session';

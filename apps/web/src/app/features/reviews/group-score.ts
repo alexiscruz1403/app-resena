@@ -1,6 +1,6 @@
 import type { HttpResourceRef } from '@angular/common/http';
 import { Component, computed, input } from '@angular/core';
-import type { ResourceReviews } from '@vynlist/shared';
+import type { ResourceReviews } from '@vinlist/shared';
 import { pluralize } from '../../shared/text';
 import { MyScore } from './my-score';
 

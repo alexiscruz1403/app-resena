@@ -1,4 +1,4 @@
-import { type AdminReleaseDetail, releaseSchema } from '@vynlist/shared';
+import { type AdminReleaseDetail, releaseSchema } from '@vinlist/shared';
 import { Redis } from 'ioredis';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeSpotify, id } from '../../../e2e/fakes/spotify.js';

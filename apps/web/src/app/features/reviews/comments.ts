@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { type Comment, COMMENT_MAX, type ReviewPage } from '@vynlist/shared';
+import { type Comment, COMMENT_MAX, type ReviewPage } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Reporting } from '../../core/reporting';
 import { Avatar } from '../../shared/avatar';

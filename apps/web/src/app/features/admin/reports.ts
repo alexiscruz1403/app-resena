@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { AdminReports, ReportKind, ResolveReport } from '@vynlist/shared';
+import type { AdminReports, ReportKind, ResolveReport } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { KeptLists } from '../../core/kept-lists';
 import { Notices } from '../../core/notices';

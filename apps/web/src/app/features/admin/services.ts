@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed } from '@angular/core';
-import type { Platform, PlatformService } from '@vynlist/shared';
+import type { Platform, PlatformService } from '@vinlist/shared';
 import { Icon } from '../../shared/icon';
 import { LoadError } from '../../shared/notices';
 import { SkeletonRows } from '../../shared/skeleton';

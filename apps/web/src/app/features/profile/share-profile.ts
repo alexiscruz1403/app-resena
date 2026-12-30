@@ -1,5 +1,5 @@
 import { Component, computed, input, viewChild } from '@angular/core';
-import type { PersonCard } from '@vynlist/shared';
+import type { PersonCard } from '@vinlist/shared';
 import { Avatar } from '../../shared/avatar';
 import { CopyLink } from '../../shared/copy-link';
 import { Dialog } from '../../shared/dialog';

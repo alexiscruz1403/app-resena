@@ -1,4 +1,4 @@
-import type { SearchQuery, Track, ArtistSummary, ReleaseKind } from '@vynlist/shared';
+import type { SearchQuery, Track, ArtistSummary, ReleaseKind } from '@vinlist/shared';
 import {
   and,
   asc,

@@ -1,5 +1,5 @@
 {
-  "name": "@vynlist/web",
+  "name": "@vinlist/web",
   "version": "0.0.0",
   "private": true,
   "scripts": {
@@ -18,7 +18,7 @@
     "@angular/service-worker": "22.3.4",
     "@fontsource-variable/bodoni-moda": "6.0.1",
     "@fontsource-variable/figtree": "6.0.1",
-    "@vynlist/shared": "workspace:*",
+    "@vinlist/shared": "workspace:*",
     "dexie": "4.4.7",
     "rxjs": "7.8.2",
     "tslib": "2.8.1"

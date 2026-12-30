@@ -1,4 +1,4 @@
-import type { ReportReason } from '@vynlist/shared';
+import type { ReportReason } from '@vinlist/shared';
 
 export const REASON_NAME: Record<ReportReason, string> = {
   impersonation: 'Suplantación de identidad',

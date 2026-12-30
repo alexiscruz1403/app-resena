@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { PASSWORD_MAX, PASSWORD_MIN } from '@vynlist/shared';
+import { PASSWORD_MAX, PASSWORD_MIN } from '@vinlist/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins';
@@ -104,7 +104,7 @@ export function createAuth({
       }),
     ],
     advanced: {
-      cookiePrefix: 'vynlist',
+      cookiePrefix: 'vinlist',
       useSecureCookies: env.PUBLIC_URL.startsWith('https:'),
       defaultCookieAttributes: { httpOnly: true, sameSite: 'lax' },
       database: { generateId: false },

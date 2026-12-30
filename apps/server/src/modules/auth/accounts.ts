@@ -3,8 +3,8 @@ import {
   type RegistrationStatus,
   RESERVED_USERNAMES,
   TERMS_VERSION,
-} from '@vynlist/shared';
-import type { registerSchema } from '@vynlist/shared';
+} from '@vinlist/shared';
+import type { registerSchema } from '@vinlist/shared';
 import { hashPassword } from 'better-auth/crypto';
 import { and, count, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import type { z } from 'zod';

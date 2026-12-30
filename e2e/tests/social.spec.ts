@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { OwnRelease } from '@vynlist/shared';
+import type { OwnRelease } from '@vinlist/shared';
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { id } from '../fakes/spotify.js';
 import {
@@ -247,7 +247,7 @@ test('the link of a public profile says who it is, and only that one', async ({
   const pageOf = async (path: string) => (await request.get(path)).text();
   const shared = await pageOf(profile(lola.person));
   expect(shared).toContain('<meta property="og:title" content="Lola" />');
-  expect(shared).toContain(`@${lola.person.username} en Vynlist`);
+  expect(shared).toContain(`@${lola.person.username} en Vinlist`);
   const secret = await pageOf(profile(ana.person));
   expect(secret).not.toContain('og:');
   expect(secret).toBe(await pageOf('/profile/nadie_con_este_usuario'));

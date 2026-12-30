@@ -1,4 +1,4 @@
-import type { AdminSummary } from '@vynlist/shared';
+import type { AdminSummary } from '@vinlist/shared';
 import { count, eq, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { appUser, contentReport } from '../../db/schema.js';

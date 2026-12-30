@@ -1,4 +1,4 @@
-import type { SyncConflict } from '@vynlist/shared';
+import type { SyncConflict } from '@vinlist/shared';
 import { Dexie, type EntityTable, type Table } from 'dexie';
 import type { Content, Target } from './changes';
 
@@ -57,7 +57,7 @@ class Database extends Dexie {
   declare settings: EntityTable<{ name: string; value: unknown }, 'name'>;
 
   constructor() {
-    super('vynlist');
+    super('vinlist');
     this.version(1).stores({
       changes: '++seq, key',
       records: 'id, *ids',

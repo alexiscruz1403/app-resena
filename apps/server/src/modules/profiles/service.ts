@@ -1,4 +1,4 @@
-import type { Me, PersonCard, Profile } from '@vynlist/shared';
+import type { Me, PersonCard, Profile } from '@vinlist/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { appUser, userFollow } from '../../db/schema.js';

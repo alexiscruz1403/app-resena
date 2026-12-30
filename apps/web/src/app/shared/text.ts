@@ -1,4 +1,4 @@
-import type { ReleaseSummary, ReleaseKind } from '@vynlist/shared';
+import type { ReleaseSummary, ReleaseKind } from '@vinlist/shared';
 
 export const KIND_NAME: Record<ReleaseKind, string> = {
   album: 'Álbum',

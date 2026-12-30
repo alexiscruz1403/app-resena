@@ -1,7 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type AdminSummary, formatScore, SUMMARY_DAYS } from '@vynlist/shared';
+import { type AdminSummary, formatScore, SUMMARY_DAYS } from '@vinlist/shared';
 import { LoadError } from '../../shared/notices';
 import { SkeletonRows } from '../../shared/skeleton';
 import { Chart, type Point } from './chart';

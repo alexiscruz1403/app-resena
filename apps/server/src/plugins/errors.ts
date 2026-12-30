@@ -1,4 +1,4 @@
-import type { ErrorResponse } from '@vynlist/shared';
+import type { ErrorResponse } from '@vinlist/shared';
 import type { FastifyError } from 'fastify';
 import fp from 'fastify-plugin';
 import { AppError } from '../lib/app-error.js';

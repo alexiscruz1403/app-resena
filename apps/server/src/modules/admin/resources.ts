@@ -7,7 +7,7 @@ import type {
   Missing,
   newReleaseSchema,
   releasesQuerySchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { and, asc, desc, eq, exists, ilike, ne, or, type SQL, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Db } from '../../db/client.js';
