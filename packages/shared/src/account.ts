@@ -38,6 +38,8 @@ export const changePasswordSchema = z
     message: 'Es igual a la actual. Elegí otra.',
   });
 export const resetPasswordSchema = z.object({ token: tokenSchema, password: newPasswordSchema });
+/** Asked again: an open session is not enough to delete everything. */
+export const deleteAccountSchema = z.object({ password: currentPasswordSchema });
 export const acceptTermsSchema = z.object({ termsVersion: z.string().max(20) });
 
 /** Someone who registered and still has to write the code of the email. */
