@@ -26,6 +26,8 @@ async function check(page: Page, path: string) {
 }
 
 test('the pages without a session', async ({ page }) => {
+  // Many pages, each one measured twice.
+  test.slow();
   for (const path of [
     '/',
     '/login',
