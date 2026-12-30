@@ -105,8 +105,9 @@ export const expectNoOverflow = async (page: Page) =>
   ).toBe(0);
 
 /** On a phone the picture goes above the name, in the middle of the screen. */
-export async function expectCenteredPortrait(page: Page): Promise<void> {
-  const name = page.getByRole('heading', { level: 1 });
+export async function expectCenteredPortrait(page: Page, who: string): Promise<void> {
+  // By its text: while it loads there is another title, which goes away.
+  const name = page.getByRole('heading', { level: 1, name: who });
   await expect(name).toBeVisible();
   const portrait = (await page.locator('.portrait').boundingBox())!;
   expect(portrait.y + portrait.height).toBeLessThanOrEqual((await name.boundingBox())!.y);

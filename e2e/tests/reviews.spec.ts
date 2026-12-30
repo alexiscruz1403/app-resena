@@ -188,7 +188,7 @@ test('on a phone, the photo of an artist goes before the name, in the middle', a
   test.skip(!isMobile, 'Next to the name on a computer');
   await start(page);
   await page.goto(`/artist/${id('costa')}`);
-  await expectCenteredPortrait(page);
+  await expectCenteredPortrait(page, 'Costa Fantasma');
 });
 
 test('leaving with a changed score saves it', async ({ page, isMobile }) => {

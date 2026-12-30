@@ -74,7 +74,7 @@ test('a private profile opens with the request accepted, and reaches the feed', 
   await lola.page.getByRole('button', { name: 'Aceptar a Ana' }).click();
   await toast(lola.page, 'Ana ya puede ver tu perfil');
   await expect(lola.page.getByRole('link', { name: '1 Seguidores' })).toBeVisible();
-  if (isMobile) await expectCenteredPortrait(lola.page);
+  if (isMobile) await expectCenteredPortrait(lola.page, 'Lola');
 
   await ana.page.goto('/feed');
   const item = ana.page.locator('app-review-item');
