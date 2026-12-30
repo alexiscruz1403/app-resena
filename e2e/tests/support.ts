@@ -104,6 +104,16 @@ export const expectNoOverflow = async (page: Page) =>
     page.url(),
   ).toBe(0);
 
+/** On a phone the picture goes above the name, in the middle of the screen. */
+export async function expectCenteredPortrait(page: Page): Promise<void> {
+  const name = page.getByRole('heading', { level: 1 });
+  await expect(name).toBeVisible();
+  const portrait = (await page.locator('.portrait').boundingBox())!;
+  expect(portrait.y + portrait.height).toBeLessThanOrEqual((await name.boundingBox())!.y);
+  const middle = await page.evaluate(() => document.documentElement.clientWidth / 2);
+  expect(Math.abs(portrait.x + portrait.width / 2 - middle)).toBeLessThan(2);
+}
+
 /** A new account without going through the administration. */
 export async function join(browser: Browser, page: Page, name: string): Promise<Person> {
   const admin = await browser.newContext({ storageState: ADMIN_STATE });
