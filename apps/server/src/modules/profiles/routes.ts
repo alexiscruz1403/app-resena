@@ -1,4 +1,5 @@
 import {
+  deleteAccountSchema,
   editMeSchema,
   errorSchema,
   type Me,
@@ -9,6 +10,7 @@ import {
   profileSchema,
   usernameSchema,
 } from '@vynlist/shared';
+import { fromNodeHeaders } from 'better-auth/node';
 import { eq } from 'drizzle-orm';
 import type { FastifyError } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -17,12 +19,21 @@ import type { Db } from '../../db/client.js';
 import { appUser } from '../../db/schema.js';
 import { AppError, notFound } from '../../lib/app-error.js';
 import type { Limiter } from '../../lib/limiter.js';
+import { passCookies } from '../../plugins/auth.js';
+import type { Auth } from '../auth/auth.js';
+import { type AccountDeletion, PASSWORD_LIMIT } from '../auth/deletion.js';
 import { unavailable } from '../social/service.js';
+import { ownData } from './data.js';
 import { type Row, toMe } from './me.js';
 import type { Photos } from './photos.js';
 import type { Profiles } from './service.js';
 
 const PHOTO_LIMIT = { name: 'photo', max: 10, seconds: 60 };
+const EDIT_LIMIT = { name: 'edit-profile', max: 30, seconds: 60 };
+/** The whole history of a person, each time. */
+const DATA_LIMIT = { name: 'own-data', max: 5, seconds: 3600 };
+/** By address: whoever opens a shared link has no session. */
+const PUBLIC_LIMIT = { name: 'public-profile', max: 60, seconds: 60 };
 
 /** Behind `requireUser`. */
 export const profileRoutes: FastifyPluginAsyncZod<{
@@ -30,7 +41,10 @@ export const profileRoutes: FastifyPluginAsyncZod<{
   profiles: Profiles;
   photos: Photos;
   limiter: Limiter;
-}> = async (app, { db, profiles, photos, limiter }) => {
+  auth: Auth;
+  deletion: AccountDeletion;
+  publicUrl: string;
+}> = async (app, { db, profiles, photos, limiter, auth, deletion, publicUrl }) => {
   app.get(
     '/me',
     {
@@ -46,15 +60,71 @@ export const profileRoutes: FastifyPluginAsyncZod<{
       schema: {
         summary: 'Change the name, the description or the privacy',
         body: editMeSchema,
-        response: { 200: meSchema, 400: errorSchema, 401: errorSchema, 409: errorSchema },
+        response: {
+          200: meSchema,
+          400: errorSchema,
+          401: errorSchema,
+          409: errorSchema,
+          429: errorSchema,
+        },
       },
     },
-    (request) => {
+    async (request) => {
+      await limiter.use(EDIT_LIMIT, request.user.id);
       const { bio, ...changes } = request.body;
       return profiles.update(request.user.id, {
         ...changes,
         ...(bio !== undefined && { bio: bio || null }),
       });
+    },
+  );
+
+  app.get(
+    '/me/data',
+    {
+      // Whoever does not accept the new terms can still leave with everything.
+      config: { allowOldTerms: true },
+      schema: { summary: 'A copy of everything that is of this person, to download' },
+    },
+    async (request, reply) => {
+      await limiter.use(DATA_LIMIT, request.user.id);
+      const data = await ownData(db, photos, request.user.id, publicUrl);
+      if (!data) throw notFound('Esta cuenta ya no existe.');
+      return reply
+        .type('application/json; charset=utf-8')
+        .header(
+          'Content-Disposition',
+          `attachment; filename="vynlist-${request.user.username}.json"`,
+        )
+        .send(JSON.stringify(data, null, 2));
+    },
+  );
+
+  app.delete(
+    '/me',
+    {
+      config: { allowOldTerms: true },
+      schema: {
+        summary: 'Delete the account and everything in it. Asks for the password',
+        body: deleteAccountSchema,
+        response: {
+          204: z.null(),
+          400: errorSchema,
+          401: errorSchema,
+          403: errorSchema,
+          429: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      await limiter.use(PASSWORD_LIMIT, request.user.id);
+      await deletion.own(request.user, request.body.password);
+      const { headers } = await auth.api.signOut({
+        headers: fromNodeHeaders(request.headers),
+        returnHeaders: true,
+      });
+      passCookies(reply, headers);
+      return reply.code(204).send(null);
     },
   );
 
@@ -149,7 +219,9 @@ export const profileRoutes: FastifyPluginAsyncZod<{
 export const publicProfileRoutes: FastifyPluginAsyncZod<{
   profiles: Profiles;
   photos: Photos;
-}> = async (app, { profiles, photos }) => {
+  limiter: Limiter;
+}> = async (app, { profiles, photos, limiter }) => {
+  app.addHook('onRequest', (request) => limiter.use(PUBLIC_LIMIT, request.ip));
   const params = z.object({ username: usernameSchema });
 
   app.get(
@@ -158,7 +230,7 @@ export const publicProfileRoutes: FastifyPluginAsyncZod<{
       schema: {
         summary: 'The card of a public profile, without a session',
         params,
-        response: { 200: personCardSchema, 404: errorSchema },
+        response: { 200: personCardSchema, 404: errorSchema, 429: errorSchema },
       },
     },
     async (request, reply) => {
