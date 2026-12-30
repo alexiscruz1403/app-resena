@@ -25,9 +25,10 @@ test('five scores bring recommendations, and one with a score goes away', async 
   browser,
   page,
 }) => {
+  // Before joining, because it ends on the home page, which already asks for covers.
+  await stubCovers(page);
   await join(browser, page, 'Reco');
   const problems = watchProblems(page);
-  await stubCovers(page);
   await page.goto('/');
   await expect(page.getByText('Con 5 puntajes te recomendamos música')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Buscar música' })).toBeVisible();
