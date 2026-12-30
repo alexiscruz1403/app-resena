@@ -70,7 +70,7 @@ export const TERMS: LegalText = {
     {
       heading: 'Spotify y las demás fuentes',
       content: [
-        'La app no está afiliada a Spotify ni a MusicBrainz.',
+        'La app no está afiliada a Spotify, MusicBrainz ni ListenBrainz.',
         'Spotify no da ninguna garantía sobre su contenido ni responde por esta app: la responsabilidad es de la app. No se puede modificar su contenido, crear obras derivadas de él, ni descompilar o aplicar ingeniería inversa a su servicio. Spotify es tercero beneficiario de estos términos y puede exigir que se cumplan.',
       ],
     },
@@ -100,6 +100,7 @@ export const PRIVACY: LegalText = {
         [
           'Tu nombre, tu usuario, tu email, tu foto y tu descripción. A la foto le quitamos los datos ocultos, como el lugar donde se sacó.',
           'Tus puntajes, tus reseñas, tus comentarios y tus “me gusta”.',
+          'La música que te recomendamos, que sale de tus puntajes.',
           'A quién seguís, quién te sigue, las solicitudes pendientes y a quién bloqueaste.',
           'Las denuncias que hacés, con tu usuario, y lo que decide la administración.',
           'Tus últimas 8 búsquedas. Podés borrarlas desde Buscar.',
@@ -134,6 +135,7 @@ export const PRIVACY: LegalText = {
         'Las copias de respaldo se guardan cifradas en Cloudflare, dentro de la Unión Europea.',
         'Spotify recibe tu dirección IP cuando se muestra una portada o tocás el reproductor. No le mandamos tu nombre, tu email ni tus puntajes.',
         'Las portadas de los discos que guardás las pide nuestro servidor a Cover Art Archive, de Internet Archive, que no recibe ningún dato tuyo.',
+        'Para recomendarte música, nuestro servidor consulta a ListenBrainz y a MusicBrainz por los artistas que te gustan, sin decirles quién sos.',
         'No vendemos tus datos ni usamos servicios de publicidad o seguimiento.',
       ],
     },

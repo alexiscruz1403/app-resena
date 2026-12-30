@@ -12,6 +12,9 @@ const records = [
   { spotify: 'marea', title: 'Marea Propia', type: 'Album', date: '2022-03-04', tracks: 12 },
   { spotify: 'mareasingle', title: 'Marea Sola', type: 'Single', date: '2022-01-10', tracks: 1 },
   { spotify: 'madera', title: 'Madera Propia', type: 'Album', date: '2024-08-09', tracks: 10 },
+  { spotify: 'norte', title: 'Norte', type: 'Album', date: '2018-03-01', tracks: 6 },
+  { spotify: 'oeste', title: 'Oeste', type: 'Album', date: '2019-03-01', tracks: 6 },
+  { spotify: 'este', title: 'Este', type: 'Album', date: '2020-03-01', tracks: 6 },
 ].map((record, n) => ({ ...record, spotify: record.spotify.padEnd(22, '0'), n }));
 type Record = (typeof records)[number];
 
@@ -21,9 +24,41 @@ const editionId = ({ n }: Record) => uuid(1, n);
 const groupId = ({ n }: Record) => uuid(2, n);
 /** The song of the single is the first one of the album. */
 const recordingId = ({ n }: Record, track: number) => uuid(3, (n === 1 ? 0 : n) * 100 + track);
-const creditOf = ({ n }: Record) => [
-  { artist: { id: uuid(4, n === 2 ? 1 : 0), name: n === 2 ? 'Vera Propia' : 'Costa Propia' } },
+
+interface Artist {
+  id: string;
+  name: string;
+  spotify: string;
+}
+const artist = (n: number, spotify: string, name: string): Artist => ({
+  id: uuid(4, n),
+  name,
+  spotify: spotify.padEnd(22, '0'),
+});
+const artists = [
+  artist(0, 'costa', 'Costa Propia'),
+  artist(1, 'vera', 'Vera Propia'),
+  artist(2, 'nomada', 'Nómada Sur'),
+  // The ones that the fake ListenBrainz answers with.
+  ...Array.from({ length: 14 }, (_, n) => artist(100 + n, `afin${n}n`, `Banda Propia ${n + 1}`)),
+  // Only by looking for their genre.
+  ...Array.from({ length: 12 }, (_, n) =>
+    artist(200 + n, `genero${n}n`, `Banda del Género ${n + 1}`),
+  ),
 ];
+const artistOf = ({ n }: Record) => artists[n < 2 ? 0 : n === 2 ? 1 : 2]!;
+const creditOf = (record: Record) => {
+  const { id, name } = artistOf(record);
+  return [{ artist: { id, name } }];
+};
+const groupOf = (record: Record) => ({
+  id: groupId(record),
+  title: record.title,
+  'primary-type': record.type,
+  'secondary-types': [] as string[],
+  'first-release-date': record.date,
+  genres: [{ name: 'indie rock', count: 3 }],
+});
 
 /** One gray pixel. */
 const COVER = Buffer.from(
@@ -38,16 +73,53 @@ export async function createFakeMusicBrainz(port = 0, host = '127.0.0.1') {
     coverType: 'image/png',
     cover: COVER,
     requests: [] as string[],
+    /** Every request gets a 503. */
+    down: false,
   };
 
   const answer = (url: URL): unknown => {
     const path = url.pathname.replace('/ws/2', '');
     if (path === '/url') {
       const resource = url.searchParams.get('resource') ?? '';
+      const linked = artists.find(({ spotify }) => resource.endsWith(`/artist/${spotify}`));
+      if (linked) return { relations: [{ artist: { id: linked.id, name: linked.name } }] };
       const record = records.find(({ spotify }) => resource.endsWith(`/album/${spotify}`));
       return record && { relations: [{ release: { id: editionId(record) } }] };
     }
-    const [, kind, id] = /^\/(release|release-group)\/([\w-]+)$/.exec(path) ?? [];
+    if (path === '/release-group') {
+      const own = records.filter(
+        (record) =>
+          artistOf(record).id === url.searchParams.get('artist') &&
+          (!url.searchParams.has('type') || record.type === 'Album'),
+      );
+      const groups = own.map(groupOf);
+      // Never recommended.
+      const [first] = groups;
+      if (first) {
+        groups.push({
+          ...first,
+          id: uuid(5, own[0]!.n),
+          title: `${first.title} en vivo`,
+          'secondary-types': ['Live'],
+        });
+      }
+      return { 'release-groups': groups, 'release-group-count': groups.length };
+    }
+    if (path === '/artist') {
+      return { artists: artists.slice(-12).map(({ id, name }) => ({ id, name })) };
+    }
+    const [, kind, id] = /^\/(artist|release|release-group)\/([\w-]+)$/.exec(path) ?? [];
+    if (kind === 'artist') {
+      const found = artists.find((one) => one.id === id);
+      return (
+        found && {
+          id,
+          name: found.name,
+          genres: [{ name: 'indie rock', count: 2 }],
+          relations: [{ url: { resource: `https://open.spotify.com/artist/${found.spotify}` } }],
+        }
+      );
+    }
     if (kind === 'release') {
       const record = records.find((one) => editionId(one) === id);
       return (
@@ -71,16 +143,7 @@ export async function createFakeMusicBrainz(port = 0, host = '127.0.0.1') {
       );
     }
     const record = records.find((one) => groupId(one) === id);
-    return (
-      record && {
-        id,
-        title: record.title,
-        'primary-type': record.type,
-        'first-release-date': record.date,
-        'artist-credit': creditOf(record),
-        genres: [{ name: 'indie rock', count: 3 }],
-      }
-    );
+    return record && { ...groupOf(record), 'artist-credit': creditOf(record) };
   };
 
   const server = createServer((request, response) => {
@@ -92,6 +155,10 @@ export async function createFakeMusicBrainz(port = 0, host = '127.0.0.1') {
     }
     if (url.pathname === '/cover.png') {
       response.writeHead(200, { 'content-type': state.coverType }).end(state.cover);
+      return;
+    }
+    if (state.down) {
+      response.writeHead(503).end();
       return;
     }
     const body = answer(url);

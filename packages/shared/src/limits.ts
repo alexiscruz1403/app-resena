@@ -25,6 +25,11 @@ export const FEED_PAGE = 10;
 /** Of one request: a device with more sends several. */
 export const SYNC_CHANGES = 50;
 export const SYNC_SAVED = 20;
+/** Songs or artists to rate before there are recommendations (REC-1). */
+export const SCORES_TO_RECOMMEND = 5;
+/** There are never less, and the page shows a few more. */
+export const RECOMMENDATIONS_MIN = 10;
+export const RECOMMENDATIONS_SHOWN = 12;
 
 const CONTENT_REASONS = ['disrespect', 'personal_data', 'copied', 'spam', 'other'] as const;
 /** Why each kind of content can be reported (SPEC 4.7). */

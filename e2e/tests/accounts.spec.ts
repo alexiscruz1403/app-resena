@@ -7,6 +7,7 @@ import {
   newPerson,
   register,
   signIn,
+  stubCovers,
   watchProblems,
 } from './support.js';
 
@@ -27,6 +28,7 @@ test('from the invitation to a private profile that others can not read', async 
 }) => {
   const lu = newPerson('Lu');
   const problems = watchProblems(page);
+  await stubCovers(page);
   const admin = await openAsAdmin(browser);
 
   await admin.page.goto('/admin/platform');

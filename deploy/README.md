@@ -47,11 +47,11 @@ La vuelta atrás recupera las imágenes, no la base: las migraciones ya aplicada
 
 ## Archivos en la VPS (fuera de git, `chmod 600`)
 
-| Archivo                          | Contenido                                                                                                  |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `~/portfolio/vynlist/api.env`    | Claves de Spotify, Last.fm y Resend. `DATABASE_URL` y `BETTER_AUTH_SECRET` los agrega el primer despliegue |
-| `~/portfolio/vynlist/backup.env` | Bucket y credencial de R2                                                                                  |
-| `~/portfolio/vynlist/backup.crt` | Certificado para cifrar los respaldos. No sirve para abrirlos                                              |
+| Archivo                          | Contenido                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `~/portfolio/vynlist/api.env`    | Claves de Spotify y Resend. `DATABASE_URL` y `BETTER_AUTH_SECRET` los agrega el primer despliegue |
+| `~/portfolio/vynlist/backup.env` | Bucket y credencial de R2                                                                         |
+| `~/portfolio/vynlist/backup.crt` | Certificado para cifrar los respaldos. No sirve para abrirlos                                     |
 
 ## Catálogo
 

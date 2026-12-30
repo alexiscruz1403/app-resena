@@ -278,8 +278,15 @@ export class Saved {
   }
 }
 
-const offlineCopies = ({ feed, profiles, pages, searches }: Offline): Record<string, unknown> => ({
+const offlineCopies = ({
+  feed,
+  profiles,
+  pages,
+  searches,
+  recommendations,
+}: Offline): Record<string, unknown> => ({
   '/api/feed': feed,
+  '/api/recommendations': recommendations,
   '/api/searches': { searches } satisfies RecentSearches,
   ...Object.fromEntries(
     profiles.flatMap(({ profile, reviews }) => {

@@ -42,7 +42,7 @@ export interface CatalogResult<T> {
 }
 
 /** What the reviews need of the catalog. */
-export type ReviewCatalog = Pick<Catalog, 'release' | 'artist' | 'identifiers'>;
+export type ReviewCatalog = Pick<Catalog, 'release' | 'artist' | 'identifiers' | 'cover'>;
 
 export class Catalog {
   readonly #provider: CatalogProvider;
@@ -164,6 +164,25 @@ export class Catalog {
     );
   }
 
+  /** Only the picture, of something nobody opened: MusicBrainz is not asked about it. */
+  async cover(kind: 'release' | 'artist', id: string): Promise<string | null> {
+    if (isOwnId(id)) return null;
+    const external = await this.#attempt(async () =>
+      kind === 'release'
+        ? (await this.#external(id)).value?.cover
+        : (await this.#externalArtist(id)).value?.image,
+    );
+    return external ?? null;
+  }
+
+  #externalArtist(id: string) {
+    return this.#cache.getOrCompute(
+      keys.resource('artist', id),
+      (artist) => (artist ? HOUR : 5 * MINUTE),
+      () => this.#provider.artist(id),
+    );
+  }
+
   #external(id: string) {
     return this.#cache.getOrCompute(
       keys.resource('release', id),
@@ -177,13 +196,7 @@ export class Catalog {
       const [own, genres] = await Promise.all([this.#own.artist(id), this.#own.artistGenres(id)]);
       return own && { data: { ...own, spotify: 'none', genres, player: null }, hit: false };
     }
-    const external = await this.#attempt(() =>
-      this.#cache.getOrCompute(
-        keys.resource('artist', id),
-        (artist) => (artist ? HOUR : 5 * MINUTE),
-        () => this.#provider.artist(id),
-      ),
-    );
+    const external = await this.#attempt(() => this.#externalArtist(id));
     const player = this.#provider.player('artist', id);
     const genres = await this.#own.artistGenres(id);
     if (!external) {

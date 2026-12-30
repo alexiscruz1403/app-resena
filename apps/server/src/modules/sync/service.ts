@@ -17,6 +17,7 @@ import type { OwnCatalog } from '../catalog/own-catalog.js';
 import { ProviderDown } from '../catalog/providers/provider.js';
 import type { Profiles } from '../profiles/service.js';
 import { canSee } from '../profiles/visibility.js';
+import type { Recommendations } from '../recommendations/service.js';
 import type { ReviewReader } from '../reviews/reader.js';
 import { type Reviews, VersionConflict } from '../reviews/service.js';
 import { recentSearches } from '../searches/service.js';
@@ -31,15 +32,17 @@ export class Synchronizer {
   readonly #reviews: Reviews;
   readonly #reader: ReviewReader;
   readonly #profiles: Profiles;
+  readonly #recommendations: Recommendations;
   readonly #log: Pick<BaseLogger, 'error'>;
 
-  /** `reader` and `profiles` have to be the ones without Spotify. */
+  /** `reader`, `profiles` and `recommendations` have to be the ones without Spotify. */
   constructor(parts: {
     db: Db;
     own: OwnCatalog;
     reviews: Reviews;
     reader: ReviewReader;
     profiles: Profiles;
+    recommendations: Recommendations;
     log: Pick<BaseLogger, 'error'>;
   }) {
     this.#db = parts.db;
@@ -48,6 +51,7 @@ export class Synchronizer {
     this.#reviews = parts.reviews;
     this.#reader = parts.reader;
     this.#profiles = parts.profiles;
+    this.#recommendations = parts.recommendations;
     this.#log = parts.log;
   }
 
@@ -151,6 +155,7 @@ export class Synchronizer {
       profiles,
       pages: await this.#pages(userId, reviews),
       searches,
+      recommendations: await this.#recommendations.of(userId),
     };
   }
 

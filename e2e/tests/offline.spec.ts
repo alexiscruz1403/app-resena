@@ -237,3 +237,42 @@ test('what a person can not see any more leaves the device', async ({ browser })
   await expect(page.getByRole('heading', { name: 'Este perfil necesita conexión' })).toBeVisible();
   await Promise.all([ana.context.close(), lola.context.close()]);
 });
+
+test('the recommendations are there without a connection', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { context, page, person } = await start(browser, 'Reco');
+  const release = id('norte');
+  const changes = [1, 2, 3, 4, 5].map((n) => ({
+    type: 'save',
+    kind: 'recording',
+    id: id(`nortex${n}x`),
+    opId: crypto.randomUUID(),
+    version: 0,
+    score: 9,
+    body: null,
+    release,
+  }));
+  const sent = await page.request.post('/api/sync', {
+    data: { account: person.username, changes, saved: [] },
+  });
+  expect(sent.ok(), await sent.text()).toBe(true);
+  await expect(async () => {
+    const answer = await page.request.get('/api/recommendations');
+    expect(((await answer.json()) as { status: string }).status).toBe('ready');
+  }).toPass({ timeout: 180_000, intervals: [3_000] });
+
+  const kept = page.waitForResponse((r) => r.url().endsWith('/api/me/offline') && r.ok());
+  await page.goto('/');
+  await kept;
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('heading', { name: 'Para escuchar' })).toBeVisible();
+  await cut(context, page);
+  await page.goto('/');
+  await expect(page.getByText(/Esta lista es de: hoy/)).toBeVisible();
+  const list = page.locator('app-recommendations');
+  expect(await list.getByRole('listitem').count()).toBeGreaterThanOrEqual(10);
+  await expect(list).toContainText('Similar a Nómada Sur');
+  await expect(list.locator('img')).toHaveCount(0);
+  await expectNothingOfSpotify(page);
+  await context.close();
+});

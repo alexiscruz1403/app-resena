@@ -27,6 +27,8 @@ import { healthRoutes } from './modules/health/routes.js';
 import { Photos } from './modules/profiles/photos.js';
 import { profileRoutes, publicProfileRoutes } from './modules/profiles/routes.js';
 import { Profiles } from './modules/profiles/service.js';
+import { recommendationRoutes } from './modules/recommendations/routes.js';
+import { Recommendations } from './modules/recommendations/service.js';
 import { adminReportRoutes, reportRoutes } from './modules/reports/routes.js';
 import { Reports } from './modules/reports/service.js';
 import { ReviewReader } from './modules/reviews/reader.js';
@@ -94,11 +96,11 @@ export async function buildApp(env: Env) {
     catalog: env.CATALOG_ENABLED,
   });
   const own = new OwnCatalog(db);
+  const queue = new Queue(pool, app.log);
+  // Runs before the hook that ends the pool: they go from the last one to the first.
+  app.addHook('onClose', () => queue.close());
   let catalog: Catalog | undefined;
   if (env.CATALOG_ENABLED) {
-    const queue = new Queue(pool, app.log);
-    // Runs before the hook that ends the pool: they go from the last one to the first.
-    app.addHook('onClose', () => queue.close());
     catalog = new Catalog({
       provider: new Spotify({
         apiUrl: env.SPOTIFY_API_URL,
@@ -114,7 +116,7 @@ export async function buildApp(env: Env) {
     });
   }
 
-  const reviews = catalog && new Reviews(db, catalog);
+  const reviews = catalog && new Reviews(db, catalog, queue);
   const reader = catalog && reviews && new ReviewReader(db, catalog, reviews);
   const social = new Social(db);
   const profiles = new Profiles(db, social, reader);
@@ -136,7 +138,11 @@ export async function buildApp(env: Env) {
       if (catalog && reviews && reader) {
         await members.register(catalogRoutes, { catalog, limiter });
         await members.register(reviewRoutes, { reviews, reader, limiter });
-        const offlineReader = new ReviewReader(db, new OfflineCatalog(own), reviews);
+        await members.register(recommendationRoutes, {
+          recommendations: new Recommendations({ db, catalog, reviews, queue }),
+        });
+        const offlineCatalog = new OfflineCatalog(own);
+        const offlineReader = new ReviewReader(db, offlineCatalog, reviews);
         await members.register(syncRoutes, {
           synchronizer: new Synchronizer({
             db,
@@ -144,6 +150,7 @@ export async function buildApp(env: Env) {
             reviews,
             reader: offlineReader,
             profiles: new Profiles(db, social, offlineReader),
+            recommendations: new Recommendations({ db, catalog: offlineCatalog, reviews, queue }),
             log: app.log,
           }),
           covers: new Covers(env.COVERART_URL, userAgent(env), app.log),

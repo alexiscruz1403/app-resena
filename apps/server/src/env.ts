@@ -36,11 +36,13 @@ const envSchema = z.object({
   SPOTIFY_ACCOUNTS_URL: z.url().default('https://accounts.spotify.com'),
   COVERART_URL: z.url().default('https://coverartarchive.org'),
   MUSICBRAINZ_URL: z.url().default('https://musicbrainz.org/ws/2'),
+  LISTENBRAINZ_URL: z.url().default('https://api.listenbrainz.org/1'),
+  LISTENBRAINZ_LABS_URL: z.url().default('https://labs.api.listenbrainz.org'),
 });
 
 export type Env = z.infer<typeof envSchema>;
 
-/** MusicBrainz and Cover Art Archive ask for the name of the app and a contact. */
+/** MusicBrainz, ListenBrainz and Cover Art Archive ask for the name of the app and a contact. */
 export const userAgent = (env: Env) => `Vynlist/${env.APP_VERSION} (${env.PUBLIC_URL})`;
 
 /** Fails at startup with the names of the wrong variables, never with their values. */

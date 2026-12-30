@@ -8,10 +8,11 @@ import { Session } from '../../core/session';
 import { OfflineNotice } from '../../shared/notices';
 import { InstallBanner } from '../install/install-banner';
 import { LegalLinks } from '../legal/legal-links';
+import { Recommendations } from '../recommendations/recommendations';
 
 @Component({
   selector: 'app-home',
-  imports: [InstallBanner, LegalLinks, OfflineNotice, RouterLink],
+  imports: [InstallBanner, LegalLinks, OfflineNotice, Recommendations, RouterLink],
   templateUrl: './home.html',
 })
 export class Home {

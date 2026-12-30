@@ -1,4 +1,10 @@
-import type { AdminActionKind, ReportKind, ReportReason, SearchKind } from '@vynlist/shared';
+import type {
+  AdminActionKind,
+  Reason,
+  ReportKind,
+  ReportReason,
+  SearchKind,
+} from '@vynlist/shared';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -377,6 +383,29 @@ export const syncOp = pgTable(
   },
   (t) => [index('sync_op_user_id_idx').on(t.userId)],
 );
+
+/**
+ * The candidates for a person, best first. Always read and replaced as a whole. It does not point to
+ * the catalog: what is recommended is usually not registered yet.
+ */
+export const recommendation = pgTable('recommendation', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => appUser.id, { onDelete: 'cascade' }),
+  items: jsonb('items').$type<StoredRecommendation[]>().notNull(),
+  generatedAt: timestamp('generated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Every text comes from MusicBrainz. Of Spotify there is only the id. */
+export interface StoredRecommendation {
+  kind: 'release' | 'artist';
+  id: string;
+  mbid: string | null;
+  title: string;
+  artists: string[];
+  year: number | null;
+  reason: Reason;
+}
 
 /*
  * Between people.

@@ -12,6 +12,7 @@ import { average } from '@vynlist/shared';
 import { and, eq, type SQL, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { appUser, review, syncOp } from '../../db/schema.js';
+import type { Queue } from '../../jobs/queue.js';
 import { AppError, notFound } from '../../lib/app-error.js';
 import { isOwnId } from '../catalog/own-catalog.js';
 import { holdCatalog, type Tx } from '../catalog/recordings.js';
@@ -101,10 +102,13 @@ const own = (row: Row | undefined): OwnReview => ({
 export class Reviews {
   readonly #db: Db;
   readonly #catalog: Catalog;
+  readonly #queue: Pick<Queue, 'recommend'> | undefined;
 
-  constructor(db: Db, catalog: Catalog) {
+  /** Without a queue it is only to read: each change recalculates the recommendations. */
+  constructor(db: Db, catalog: Catalog, queue?: Pick<Queue, 'recommend'>) {
     this.#db = db;
     this.#catalog = catalog;
+    this.#queue = queue;
   }
 
   #find(kind: ReviewKind, id: string, db: Db | Tx = this.#db) {
@@ -322,6 +326,7 @@ export class Reviews {
       await tx.insert(syncOp).values({ opId: change.opId, userId, result });
       return result.version;
     });
+    await this.#queue?.recommend(userId);
     const release = kind === 'release' ? id : kind === 'recording' ? change.release : undefined;
     return {
       version,

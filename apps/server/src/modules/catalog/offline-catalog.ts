@@ -29,6 +29,10 @@ export class OfflineCatalog implements ReviewCatalog {
     return own && { data: { ...own, spotify: 'none', genres, player: null }, hit: false };
   }
 
+  cover(): Promise<null> {
+    return Promise.resolve(null);
+  }
+
   /** Only Spotify has the ones of a record nobody registered. */
   identifiers(): Promise<null> {
     return Promise.resolve(null);

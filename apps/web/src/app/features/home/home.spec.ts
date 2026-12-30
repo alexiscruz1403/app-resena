@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { me } from '../../core/me.fixture';
+import type { Recommendations } from '@vynlist/shared';
 import { Home } from './home';
 
 describe('Home', () => {
@@ -59,6 +60,12 @@ describe('Home', () => {
     const { fixture, element, http } = setup();
     http.expectOne('/api/auth/session').flush({ me });
     http.expectOne('/api/health').flush(health('ok', open));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const asked = http.match('/api/recommendations');
+      expect(asked).toHaveLength(open ? 1 : 0);
+      asked[0]?.flush({ status: 'locked', rated: 0, group: [] } satisfies Recommendations);
+    });
     await fixture.whenStable();
     expect(element.querySelectorAll('a[href="/search"]')).toHaveLength(links);
   });
