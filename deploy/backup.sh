@@ -34,6 +34,12 @@ for f in "$tmp"/*; do
   echo "$(date -u +%FT%TZ) ✓ ${PREFIX}/$(basename "$f")"
 done
 
+# The administration and the alerts of the worker look at this date. Failing here does not lose the backup.
+docker exec portfolio-postgres psql -U postgres -d vynlist_db -qv ON_ERROR_STOP=1 -c "
+  INSERT INTO app_setting (key, value) VALUES ('backup.last', 'true')
+  ON CONFLICT (key) DO UPDATE SET updated_at = now()" \
+  || echo "$(date -u +%FT%TZ) ✗ the backup is uploaded, but its date was not saved"
+
 cutoff="$(date -u -d "-${RETENTION_DAYS} days" +%Y-%m-%dT%H%M%SZ)"
 aws s3 ls "s3://${bucket}/${PREFIX}/" | awk '{print $4}' | while read -r name; do
   stamp="${name#*-}"; stamp="${stamp%%.*}"
