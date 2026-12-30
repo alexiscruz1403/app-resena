@@ -7,12 +7,13 @@ import { Dialog } from '../../shared/dialog';
 /** The link of a public profile, and how it looks when it is sent (PER-6). */
 @Component({
   selector: 'app-share-profile',
+  host: { class: 'contents' },
   imports: [Avatar, CopyLink, Dialog],
   template: `<app-dialog heading="Compartir tu perfil">
     @let p = person();
     <p>Así se ve el enlace al mandarlo:</p>
     <div class="overflow-hidden rounded-base border border-line">
-      <div class="flex items-center gap-3.5 bg-hero p-4 text-on-violet">
+      <div class="flex items-center gap-3.5 p-4">
         <app-avatar
           class="size-16 text-[1.5rem]"
           [name]="p.name"

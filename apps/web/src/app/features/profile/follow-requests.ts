@@ -23,14 +23,14 @@ import { PersonRow } from '../people/person-row';
   template: `<div #area class="outline-none" tabindex="-1">
     @if (requests.hasValue()) {
       @if (requests.value().people.length) {
-        <section class="grid max-w-[46rem] gap-2">
+        <section class="glass box grid max-w-[46rem] gap-2">
           <h2 class="title-2">{{ title() }}</h2>
           <p class="text-[0.875rem] text-ink-2">
             Si aceptás, van a ver tu perfil completo y tus reseñas.
           </p>
-          <ul class="border-t border-line">
+          <ul>
             @for (person of requests.value().people; track person.username) {
-              <li class="border-b border-line">
+              <li class="border-t border-line first:border-0">
                 <app-person-row [person]="person">
                   <button
                     type="button"

@@ -7,7 +7,7 @@ const HOLD_MS = 1200;
   selector: 'button[appHold]',
   host: {
     type: 'button',
-    class: 'btn hold',
+    class: 'btn',
     '[class.holding]': 'holding()',
     '(pointerdown)': 'press($event)',
     '(pointermove)': 'move($event)',
@@ -20,6 +20,37 @@ const HOLD_MS = 1200;
     '(contextmenu)': '$event.preventDefault()',
     '(click)': 'click($event)',
   },
+  styles: `
+    :host {
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    :host(:not(:disabled)) {
+      color: var(--color-error);
+    }
+    .hold-fill {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: var(--color-error);
+      clip-path: inset(0 100% 0 0);
+      color: var(--color-on-error);
+      transition: clip-path 200ms var(--ease-out);
+    }
+    :host(.holding) .hold-fill {
+      clip-path: inset(0);
+      transition: clip-path 1.2s linear;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hold-fill {
+        transition: none;
+      }
+    }
+  `,
   template: `<span><ng-content /></span>
     <span class="hold-fill" aria-hidden="true">Mantené: borrar</span>`,
 })

@@ -13,7 +13,7 @@ import { Reviews } from '../../core/reviews';
 import { Sync } from '../../core/sync';
 import { Icon } from '../../shared/icon';
 import { LoadError, NotFound, OfflineNotice } from '../../shared/notices';
-import { SkeletonRows } from '../../shared/skeleton';
+import { SkeletonReviews } from '../../shared/skeleton';
 import { SpotifyCredit } from '../../shared/spotify';
 import { formatRecent } from '../../shared/text';
 import { Toasts } from '../../shared/toasts';
@@ -39,7 +39,7 @@ import { linkOf, titleOf } from './review-text';
     ReactionBar,
     ReviewCard,
     RouterLink,
-    SkeletonRows,
+    SkeletonReviews,
     SpotifyCredit,
   ],
   template: `<div class="page">
@@ -51,35 +51,37 @@ import { linkOf, titleOf } from './review-text';
       @if (conflict(); as change) {
         <app-conflict [name]="target().name" [change]="change" />
       }
-      <app-review-card [review]="r" />
-      @if (r.hidden) {
-        <app-only-you text="Reseña oculta. Solo vos la ves" />
-      } @else {
-        <app-reaction-bar [review]="r" [alone]="true" />
-      }
-      @if (r.isMine) {
-        <p class="font-semibold text-error empty:hidden" role="alert">{{ problem() }}</p>
-        <div class="flex flex-wrap gap-2.5">
-          <a class="btn btn-primary" [routerLink]="link().path" [queryParams]="link().query"
-            ><app-icon name="edit" [size]="18" />Editar</a
-          >
-          <button type="button" class="btn" [disabled]="busy()" (click)="remove(dialog)">
-            <app-icon name="trash" [size]="18" />{{ busy() ? 'Borrando…' : 'Borrar' }}
-          </button>
-        </div>
-        <app-delete-release #dialog [target]="target()" [current]="r" (deleted)="leave()" />
-      }
+      <section class="glass box grid gap-4" aria-label="Reseña">
+        <app-review-card [review]="r" />
+        @if (r.hidden) {
+          <app-only-you text="Reseña oculta. Solo vos la ves" />
+        } @else {
+          <app-reaction-bar [review]="r" [alone]="true" />
+        }
+        @if (r.isMine) {
+          <p class="font-semibold text-error empty:hidden" role="alert">{{ problem() }}</p>
+          <div class="flex flex-wrap gap-2.5">
+            <a class="btn btn-primary" [routerLink]="link().path" [queryParams]="link().query"
+              ><app-icon name="edit" [size]="18" />Editar</a
+            >
+            <button type="button" class="btn" [disabled]="busy()" (click)="remove(dialog)">
+              <app-icon name="trash" [size]="18" />{{ busy() ? 'Borrando…' : 'Borrar' }}
+            </button>
+          </div>
+          <app-delete-release #dialog [target]="target()" [current]="r" (deleted)="leave()" />
+        }
+      </section>
       @if (r.resource.fromSpotify) {
         <app-spotify-credit
-          class="border-t border-line pt-3.5 text-ink-2"
+          class="text-ink-2"
           text="Portada y datos:"
           [musicbrainz]="r.resource.genres.length > 0"
         />
       }
-      <app-comments [review]="r" (changed)="commented($event)" />
+      <app-comments class="glass box block" [review]="r" (changed)="commented($event)" />
     } @else if (review.isLoading()) {
       <h1 class="sr-only" tabindex="-1">Cargando la reseña</h1>
-      <app-skeleton-rows class="after-200ms" [count]="2" />
+      <app-skeleton-reviews class="glass box" [count]="1" />
     } @else if (notFound()) {
       <app-not-found
         heading="Esta reseña no está disponible"

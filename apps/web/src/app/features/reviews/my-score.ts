@@ -6,8 +6,8 @@ import { formatScore } from '@vynlist/shared';
   selector: 'app-my-score',
   host: { class: 'grid content-start justify-items-start' },
   template: `<span
-      class="text-[3.25rem] leading-none font-bold tracking-[-0.03em] tabular-nums md:text-[4.5rem]"
-      [class.text-muted]="!text()"
+      class="score text-[3.5rem] tracking-[-0.045em]"
+      [class]="!text() ? 'text-ink-2' : group() ? 'text-accent' : 'text-primary-text'"
     >
       <span [attr.aria-hidden]="text() ? null : true">{{ text() ?? '–' }}</span>
       @if (!text()) {
@@ -15,7 +15,7 @@ import { formatScore } from '@vynlist/shared';
       }
     </span>
     <b class="mt-1.5">{{ name() }}</b>
-    <span class="text-[0.9375rem] text-muted">{{ detail() }}</span>`,
+    <span class="text-[0.9375rem] text-ink-2">{{ detail() }}</span>`,
 })
 export class MyScore {
   readonly name = input.required<string>();
@@ -24,6 +24,8 @@ export class MyScore {
   readonly empty = input('Sin puntuar');
   /** Undefined while it loads. */
   readonly score = input.required<number | null | undefined>();
+  /** What everybody thinks, in another color. */
+  readonly group = input(false);
   protected readonly text = computed(() => {
     const score = this.score();
     return score === null || score === undefined ? undefined : formatScore(score);

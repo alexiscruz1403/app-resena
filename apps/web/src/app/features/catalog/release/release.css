@@ -1,0 +1,21 @@
+.song {
+  display: grid;
+  width: 100%;
+  min-height: 3.25rem;
+  grid-template-columns: 2rem minmax(0, 1fr) 3.25rem 3rem;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.song[aria-current] {
+  border-radius: var(--radius-base);
+  background: var(--color-selected);
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.song:not([aria-current]):hover {
+    border-radius: var(--radius-base);
+    background: color-mix(in oklch, var(--color-surface-2) 55%, transparent);
+  }
+}

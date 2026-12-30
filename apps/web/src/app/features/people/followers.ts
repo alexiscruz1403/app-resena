@@ -45,6 +45,7 @@ import { PeopleList } from './people-list';
       </nav>
       @if (l.people.length) {
         <app-people-list
+          class="glass box block"
           [people]="l.people"
           [removable]="l.isMe && kind() === 'followers'"
           (removed)="remove($event)"

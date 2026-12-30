@@ -5,7 +5,7 @@ import { Component, computed, input } from '@angular/core';
   selector: 'app-skeleton-rows',
   host: { class: 'after-200ms block', 'aria-hidden': 'true' },
   template: `@for (width of widths(); track $index) {
-    <div class="flex items-center gap-4 border-b border-line py-2.5">
+    <div class="flex items-center gap-4 border-t border-line py-2.5 first:border-t-0">
       <i
         class="bone flex-none"
         [style.width.rem]="coverSize()"
@@ -26,24 +26,52 @@ export class SkeletonRows {
   );
 }
 
+/** The shape of the reviews while they load. */
+@Component({
+  selector: 'app-skeleton-reviews',
+  host: { class: 'after-200ms block', 'aria-hidden': 'true' },
+  template: `@for (item of items(); track $index) {
+    <div
+      class="grid gap-4 border-t border-line py-6 first:border-t-0 md:grid-cols-[4rem_minmax(0,1fr)]"
+    >
+      <i class="bone size-16 rounded-full"></i>
+      <span class="grid content-start gap-3">
+        <i class="bone h-5 w-11/12"></i>
+        <i class="bone h-5 w-3/5"></i>
+        <i class="bone h-4 w-2/5"></i>
+      </span>
+    </div>
+  }`,
+})
+export class SkeletonReviews {
+  readonly count = input(3);
+  protected readonly items = computed(() => Array.from({ length: this.count() }));
+}
+
 /** The shape of a detail while it loads. */
 @Component({
   selector: 'app-skeleton-detail',
   imports: [SkeletonRows],
-  template: `<div aria-busy="true">
+  styleUrl: './scene.css',
+  template: `<div class="detail" aria-busy="true">
     <h1 class="sr-only">{{ message() }}</h1>
-    <div class="bg-hero px-4 py-6 md:px-6 lg:px-9" aria-hidden="true">
-      <div class="after-200ms flex items-center gap-4">
-        <i class="bone size-26 flex-none md:size-36"></i>
-        <div class="grid flex-1 gap-3">
-          <i class="bone h-7 w-3/5"></i>
-          <i class="bone h-4 w-2/5"></i>
-        </div>
+    <div class="scene after-200ms" aria-hidden="true">
+      <div class="scene-text">
+        <i class="bone h-14 w-4/5"></i>
+        <i class="bone h-5 w-2/5"></i>
+        <i class="bone h-12 w-3/5"></i>
       </div>
+      @if (portrait()) {
+        <div class="portrait"><i class="bone aspect-square rounded-full"></i></div>
+      } @else {
+        <i class="bone aspect-square w-full max-w-88 justify-self-center rounded-full"></i>
+      }
     </div>
-    <div class="px-4 py-8 md:px-6 lg:px-9"><app-skeleton-rows /></div>
+    <div class="glass box"><app-skeleton-rows /></div>
   </div>`,
 })
 export class SkeletonDetail {
   readonly message = input.required<string>();
+  /** An artist or a person, and not a record. */
+  readonly portrait = input(false);
 }

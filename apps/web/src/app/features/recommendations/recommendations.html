@@ -1,5 +1,5 @@
 @if (answer.hasValue()) { @if (!items().length) { @if (rated() < goal) {
-<div class="mb-8 grid max-w-lg gap-2.5">
+<div class="mb-7 grid max-w-lg gap-2.5">
   <p class="flex justify-between gap-4 tabular-nums">
     <b class="font-semibold">{{ missing() }}</b>
     <span class="whitespace-nowrap text-ink-2">{{ rated() }} de {{ goal }}</span>
@@ -21,29 +21,26 @@
   </div>
 </div>
 } @else {
-<p class="mb-8 flex max-w-[55ch] items-start gap-3" role="status">
+<p class="mb-7 flex max-w-[55ch] items-start gap-3" role="status">
   <app-icon class="mt-0.5 text-primary-text" name="clock" />{{ preparing() }}
 </p>
 } } @if (rows().length) {
-<section aria-labelledby="recommendations">
+<section class="glass box" aria-labelledby="recommendations">
   <h2 id="recommendations" class="title-2">
     {{ items().length ? 'Para escuchar' : 'Lo mejor puntuado del grupo' }}
   </h2>
   @if (copied(); as date) {
   <p class="mt-1.5 text-[0.875rem] text-ink-2">Esta lista es de: {{ date }}.</p>
   }
-  <ul class="mt-3.5 border-t border-line md:grid md:grid-cols-2 md:gap-x-6">
+  <ul class="shelf mt-4">
     @for (row of rows(); track row.key) {
-    <li class="border-b border-line">
-      <a
-        class="row-link flex h-full items-center gap-3.5 rounded-base px-1 py-2.5"
-        [routerLink]="row.link"
-      >
-        <app-cover class="w-16" [url]="row.cover" [kind]="row.kind" />
-        <span class="min-w-0 flex-1">
-          <b class="block font-semibold wrap-anywhere">{{ row.title }}</b>
+    <li>
+      <a class="group grid content-start gap-2.5 rounded-small" [routerLink]="row.link">
+        <app-cover class="w-full" [url]="row.cover" [kind]="row.kind" />
+        <span class="min-w-0">
+          <b class="block font-semibold wrap-anywhere group-hover:underline">{{ row.title }}</b>
           <small class="block text-[0.875rem] text-ink-2 wrap-anywhere">{{ row.detail }}</small>
-          <span class="block text-[0.9375rem] wrap-anywhere tabular-nums">{{ row.note }}</span>
+          <span class="mt-1 block text-[0.9375rem] wrap-anywhere tabular-nums">{{ row.note }}</span>
         </span>
       </a>
     </li>
@@ -79,8 +76,12 @@
 } } @else if (answer.isLoading()) {
 <div aria-busy="true">
   <p class="sr-only">Cargando recomendaciones</p>
-  <app-skeleton-rows [coverSize]="4" />
+  <app-skeleton-rows class="glass box" [coverSize]="4" />
 </div>
 } @else if (connection.online()) {
-<app-load-error heading="No pudimos cargar tus recomendaciones" (retry)="answer.reload()" />
+<app-load-error
+  class="glass box block"
+  heading="No pudimos cargar tus recomendaciones"
+  (retry)="answer.reload()"
+/>
 }

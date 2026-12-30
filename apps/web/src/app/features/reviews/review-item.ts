@@ -15,28 +15,81 @@ const LONG = 400;
 @Component({
   selector: 'app-review-item',
   imports: [Avatar, Cover, OnlyYou, ReactionBar, RouterLink],
-  template: `@let r = review();
-    <article class="grid gap-3 py-4">
-      @if (withResource()) {
-        <a
-          class="row-link -mx-1 flex items-center gap-3.5 rounded-base p-1"
-          [routerLink]="link().path"
-          [queryParams]="link().query"
-        >
-          <app-cover
-            class="w-13"
-            [kind]="r.kind === 'artist' ? 'artist' : 'release'"
-            [url]="r.resource.cover"
-          />
-          <span class="min-w-0 flex-1">
-            <b class="block font-semibold wrap-anywhere">{{ title() }}</b>
-            <small class="block text-[0.875rem] text-ink-2 wrap-anywhere">{{ facts() }}</small>
-          </span>
-        </a>
+  styles: `
+    /* The whole review opens its page: one of its links covers it. The others stay over it. */
+    article {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.875rem;
+      padding-block: 1.75rem 1.25rem;
+      isolation: isolate;
+    }
+    .cover-all::after {
+      position: absolute;
+      inset: 0 -0.75rem;
+      border-radius: var(--radius-base);
+      content: '';
+      transition: background-color 140ms ease;
+    }
+    .cover-all:active::after {
+      background: var(--color-surface-2);
+    }
+    .cover-all:focus-visible {
+      outline: none;
+    }
+    .cover-all:focus-visible::after {
+      outline: 3px solid var(--color-primary-text);
+      outline-offset: -3px;
+    }
+    .over {
+      position: relative;
+      z-index: 1;
+    }
+    @media (width >= 700px) {
+      article {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 1.125rem;
+        padding-block: 1.5rem;
       }
-      <header class="flex items-center gap-3">
+      .only {
+        grid-column: 1 / -1;
+      }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .cover-all:hover::after {
+        background: var(--color-surface-2);
+      }
+    }
+  `,
+  styleUrl: '../../shared/seal.css',
+  template: `@let r = review();
+    <article>
+      @if (r.score !== null) {
         <a
-          class="row-link flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-base"
+          class="seal score"
+          [class]="r.body ? 'over' : 'cover-all'"
+          [routerLink]="['/review', r.id]"
+          [attr.aria-label]="'Puntaje: ' + format(r.score) + '. Ver la reseña de ' + r.author.name"
+          >{{ format(r.score) }}</a
+        >
+      }
+      <div class="grid min-w-0 content-start gap-3" [class.only]="r.score === null">
+        @if (r.body) {
+          <a class="cover-all grid justify-self-start gap-2" [routerLink]="['/review', r.id]">
+            <span class="quote max-w-[65ch]" [class.line-clamp-6]="r.body.length > long">{{
+              r.body
+            }}</span>
+            @if (r.body.length > long) {
+              <span class="link justify-self-start">Leer completa</span>
+            }
+          </a>
+        }
+        @if (progress()) {
+          <p class="text-[0.9375rem] text-ink-2">{{ progress() }}</p>
+        }
+        <a
+          class="over flex min-h-11 max-w-full items-center gap-3 justify-self-start rounded-base hover:underline"
           [routerLink]="['/profile', r.author.username]"
         >
           <app-avatar
@@ -53,40 +106,29 @@ const LONG = 400;
             >
           </span>
         </a>
-        @if (r.score !== null) {
+        @if (withResource()) {
           <a
-            class="row-link -mr-2 flex min-h-11 min-w-11 items-center justify-end rounded-base px-2 text-[1.5rem] leading-none font-bold tabular-nums"
-            [routerLink]="['/review', r.id]"
-            [attr.aria-label]="
-              'Puntaje: ' + format(r.score) + '. Ver la reseña de ' + r.author.name
-            "
-            >{{ format(r.score) }}</a
+            class="over flex max-w-full items-center gap-3 justify-self-start rounded-base hover:underline"
+            [routerLink]="link().path"
+            [queryParams]="link().query"
           >
+            <app-cover
+              class="w-11"
+              [kind]="r.kind === 'artist' ? 'artist' : 'release'"
+              [url]="r.resource.cover"
+            />
+            <span class="min-w-0">
+              <b class="block font-semibold wrap-anywhere">{{ title() }}</b>
+              <small class="block text-[0.875rem] text-ink-2 wrap-anywhere">{{ facts() }}</small>
+            </span>
+          </a>
         }
-      </header>
-      @if (progress()) {
-        <p class="text-[0.9375rem] text-ink-2">{{ progress() }}</p>
-      }
-      @if (r.body) {
-        <a
-          class="row-link -mx-1 grid max-w-[65ch] gap-3 justify-self-start rounded-base p-1"
-          [routerLink]="['/review', r.id]"
-        >
-          <span
-            class="whitespace-pre-line wrap-anywhere"
-            [class.line-clamp-6]="r.body.length > long"
-            >{{ r.body }}</span
-          >
-          @if (r.body.length > long) {
-            <span class="link justify-self-start">Leer completa</span>
-          }
-        </a>
-      }
-      @if (r.hidden) {
-        <app-only-you text="Reseña oculta. Solo vos la ves" />
-      } @else {
-        <app-reaction-bar [review]="r" />
-      }
+        @if (r.hidden) {
+          <app-only-you class="over justify-self-start" text="Reseña oculta. Solo vos la ves" />
+        } @else {
+          <app-reaction-bar class="over -ml-2.5 justify-self-start" [review]="r" />
+        }
+      </div>
     </article>`,
 })
 export class ReviewItem {

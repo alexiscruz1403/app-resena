@@ -7,9 +7,9 @@ import { PersonRow } from './person-row';
 @Component({
   selector: 'app-people-list',
   imports: [FollowButton, PersonRow],
-  template: `<ul class="border-t border-line">
+  template: `<ul>
     @for (person of people(); track person.username) {
-      <li class="border-b border-line">
+      <li class="border-t border-line first:border-0">
         <app-person-row [person]="person" [isPrivate]="!person.isPublic && !person.isMe">
           @if (!person.isMe) {
             <app-follow-button [person]="person" />

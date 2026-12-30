@@ -7,6 +7,18 @@ import { Icon } from '../../shared/icon';
 @Component({
   selector: 'app-review-songs',
   imports: [Icon, RouterLink],
+  styles: `
+    .songs summary {
+      cursor: pointer;
+      list-style: none;
+    }
+    .songs summary::-webkit-details-marker {
+      display: none;
+    }
+    .songs[open] summary app-icon {
+      transform: rotate(180deg);
+    }
+  `,
   template: `<details class="songs border-y border-line">
     <summary class="flex min-h-13 items-center justify-between gap-3 py-2 font-semibold">
       Puntajes por canción<app-icon class="text-ink-2" name="down" />

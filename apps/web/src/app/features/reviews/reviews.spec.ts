@@ -168,7 +168,7 @@ describe('rating a song', () => {
   it('asks for a score when nothing was changed', async () => {
     const page = await openRelease();
     await page.press('Guardar y seguir');
-    expect(page.card().textContent).toContain('Mové la regla para elegir un puntaje.');
+    expect(page.card().textContent).toContain('Mové el dial para elegir un puntaje.');
     page.http.expectNone(isSync);
   });
 
@@ -245,7 +245,7 @@ describe('rating a song', () => {
     const first = { ...rated(8), body: 'Temazo' };
     const page = await openRelease(own([first, song(2, { score: 5 }), song(3, { score: 5 })]));
     expect(page.score()).toBe('8.0');
-    const button = page.element.querySelector<HTMLButtonElement>('button.hold')!;
+    const button = page.element.querySelector<HTMLButtonElement>('button[appHold]')!;
     // A click with a pointer is not enough. The one of a screen reader is.
     button.dispatchEvent(new MouseEvent('click', { detail: 1 }));
     page.http.expectNone(isSync);

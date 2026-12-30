@@ -295,6 +295,7 @@ describe('saved records', () => {
     profiles: [{ profile: { username: 'beto' }, reviews: { items: [], next: null } }],
     pages: [],
     searches: [],
+    current: { releaseId: 'marea' },
     recommendations: { status: 'locked', rated: 1, group: [] },
   } as unknown as Offline;
 
@@ -341,6 +342,7 @@ describe('saved records', () => {
     expect(saved.rated()).toBe(true);
     expect(saved.records()).toHaveLength(1);
     expect(await profile()).toBe(1);
+    expect(await app.db.copies.where({ url: '/api/me/current' }).count()).toBe(1);
 
     refreshing = saved.refresh();
     (await app.next('/api/me/offline')).flush({ ...offline, profiles: [] });

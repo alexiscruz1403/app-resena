@@ -24,7 +24,7 @@ import { ReviewFeed } from '../reviews/review-feed';
     @if (empty()) {
       @if (suggestions.hasValue()) {
         @if (suggestions.value().people.length) {
-          <section>
+          <section class="glass box">
             <h2 class="title-2 mb-3.5">Personas para seguir</h2>
             <app-people-list [people]="suggestions.value().people" />
           </section>

@@ -1,70 +1,183 @@
 @import 'tailwindcss';
-@import '@fontsource/barlow/latin-400.css';
-@import '@fontsource/barlow/latin-500.css';
-@import '@fontsource/barlow/latin-600.css';
-@import '@fontsource/barlow/latin-700.css';
+
+/* Only the alphabets that the app needs. */
+@font-face {
+  font-family: 'Bodoni Moda Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url(../node_modules/@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-ext-wght-normal.woff2)
+    format('woff2-variations');
+  unicode-range:
+    U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+192, U+212-213, U+218-21B, U+237, U+2C7,
+    U+2DD, U+300-304, U+306-308, U+30A-30C, U+311, U+323, U+326-328, U+1E80-1E89, U+1E9E,
+    U+1EF2-1EF3, U+2020;
+}
+@font-face {
+  font-family: 'Bodoni Moda Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url(../node_modules/@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-wght-normal.woff2)
+    format('woff2-variations');
+  unicode-range:
+    U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304,
+    U+308, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026,
+    U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Figtree Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url(../node_modules/@fontsource-variable/figtree/files/figtree-latin-ext-wght-normal.woff2)
+    format('woff2-variations');
+  unicode-range:
+    U+D, U+20, U+A0, U+100-113, U+116-127, U+12A-12B, U+12E-130, U+132-137, U+139-13E, U+141-148,
+    U+14A-14D, U+150-151, U+154-161, U+164-165, U+16A-17E, U+1CD-1CE, U+218-21B, U+237, U+2C7,
+    U+2DD, U+300-304, U+306-308, U+30A-30C, U+326-328, U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+2020,
+    U+20B9;
+}
+@font-face {
+  font-family: 'Figtree Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url(../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2)
+    format('woff2-variations');
+  unicode-range:
+    U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304,
+    U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215;
+}
 
 /* Values from docs/DESIGN.md. Components never use literal colors. */
 @theme {
   --color-*: initial;
-  --color-hero: oklch(0.305 0.14 298);
-  --color-frame: oklch(0.225 0.105 298);
-  --color-highlight: oklch(0.37 0.13 298);
-  --color-on-violet: oklch(0.97 0.015 298);
-  --color-muted: oklch(0.83 0.06 298);
-  --color-primary: oklch(0.385 0.175 298);
-  --color-on-primary: #ffffff;
-  --color-primary-text: oklch(0.38 0.17 298);
-  --color-graphic: oklch(0.48 0.19 298);
-  --color-background: oklch(0.965 0.013 298);
-  --color-surface: oklch(0.992 0.004 298);
-  --color-surface-2: oklch(0.91 0.028 298);
-  --color-ink: oklch(0.2 0.05 298);
-  --color-ink-2: oklch(0.44 0.05 298);
-  --color-line: oklch(0.86 0.03 298);
-  --color-border: oklch(0.58 0.05 298);
-  --color-disabled: oklch(0.6 0.04 298);
-  --color-error: oklch(0.5 0.19 28);
+  --color-primary: oklch(0.385 0.2 308);
+  --color-on-primary: oklch(0.99 0.01 315);
+  --color-primary-text: oklch(0.36 0.19 308);
+  --color-graphic: oklch(0.45 0.21 308);
+  --color-background: oklch(0.835 0.092 312);
+  --color-surface: oklch(0.955 0.03 314);
+  /* Over anything, glass included: it lets the light through. */
+  --color-surface-2: oklch(0.42 0.16 310 / 0.11);
+  --color-selected: oklch(0.42 0.18 310 / 0.2);
+  --color-field: oklch(1 0 0 / 0.66);
+  --color-ink: oklch(0.2 0.085 312);
+  --color-ink-2: oklch(0.3 0.095 312);
+  --color-line: oklch(0.35 0.13 310 / 0.2);
+  --color-border: oklch(0.42 0.13 310 / 0.78);
+  --color-disabled: oklch(0.42 0.06 312);
+  /* The group: averages and what waits for the person. */
+  --color-accent: oklch(0.36 0.075 62);
+  --color-groove: oklch(0.35 0.14 310 / 0.17);
+  --color-plate: oklch(0.97 0.025 315 / 0.55);
+  --color-error: oklch(0.37 0.15 25);
   --color-on-error: #ffffff;
-  --color-warning: oklch(0.89 0.11 88);
-  --color-on-warning: oklch(0.29 0.07 75);
-  --color-warning-dot: oklch(0.84 0.15 85);
-  --color-success: oklch(0.45 0.11 155);
+  --color-warning: oklch(0.9 0.085 88);
+  --color-on-warning: oklch(0.29 0.07 70);
+  --color-success: oklch(0.34 0.083 155);
+  --color-toast: oklch(0.22 0.09 312);
+  --color-on-toast: oklch(0.98 0.01 315);
+  --color-veil: oklch(0.2 0.1 310 / 0.5);
 
-  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-display: 'Bodoni Moda Variable', Georgia, serif;
   --radius-small: 4px;
-  --radius-base: 6px;
-  --radius-sheet: 14px;
+  --radius-base: 14px;
+  --radius-panel: 22px;
   --breakpoint-md: 700px;
   --breakpoint-lg: 1000px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
   :root {
     color-scheme: light dark;
+    --glass: linear-gradient(170deg, oklch(0.99 0.012 315 / 0.8), oklch(0.95 0.035 314 / 0.68));
+    --glass-nav: oklch(0.96 0.03 314 / 0.82);
+    --glass-edge: inset 0 1px 0 oklch(1 0 0 / 0.85), inset 0 0 0 1px oklch(1 0 0 / 0.4);
+    --glass-shadow: 0 24px 60px -30px oklch(0.25 0.15 310 / 0.65);
+    --glass-blur: blur(18px) saturate(140%);
+    --lift: 0 10px 24px -12px oklch(0.3 0.2 308 / 0.8);
+    --gutter: 1rem;
+    /* The record behind everything. */
+    --disc-1: oklch(0.79 0.112 312);
+    --disc-2: oklch(0.92 0.055 318);
+    --disc-3: oklch(0.775 0.12 310);
+    --disc-line: oklch(0.35 0.15 310 / 0.09);
+  }
+
+  @media (width >= 700px) {
+    :root {
+      --gutter: 1.5rem;
+    }
+  }
+  @media (width >= 1000px) {
+    :root {
+      --gutter: 2rem;
+    }
+  }
+  @media (width >= 1240px) {
+    :root {
+      --gutter: 3rem;
+    }
   }
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --color-hero: oklch(0.25 0.115 298);
-      --color-frame: oklch(0.19 0.085 298);
-      --color-highlight: oklch(0.34 0.12 298);
-      --color-primary: oklch(0.74 0.14 298);
-      --color-on-primary: oklch(0.18 0.075 298);
-      --color-primary-text: oklch(0.8 0.115 298);
-      --color-graphic: oklch(0.7 0.15 298);
-      --color-background: oklch(0.14 0.03 298);
-      --color-surface: oklch(0.19 0.038 298);
-      --color-surface-2: oklch(0.265 0.05 298);
-      --color-ink: oklch(0.95 0.012 298);
-      --color-ink-2: oklch(0.76 0.04 298);
-      --color-line: oklch(0.31 0.045 298);
-      --color-border: oklch(0.58 0.06 298);
-      --color-error: oklch(0.74 0.15 28);
-      --color-on-error: oklch(0.2 0.06 28);
-      --color-warning: oklch(0.36 0.065 85);
-      --color-on-warning: oklch(0.95 0.06 95);
-      --color-success: oklch(0.78 0.13 155);
+      --color-primary: oklch(0.82 0.125 314);
+      --color-on-primary: oklch(0.19 0.09 312);
+      --color-primary-text: oklch(0.86 0.1 315);
+      --color-graphic: oklch(0.79 0.15 313);
+      --color-background: oklch(0.215 0.098 314);
+      --color-surface: oklch(0.165 0.058 314);
+      --color-surface-2: oklch(0.88 0.08 315 / 0.11);
+      --color-selected: oklch(0.85 0.12 315 / 0.2);
+      --color-field: oklch(0.95 0.05 315 / 0.08);
+      --color-ink: oklch(0.965 0.018 318);
+      --color-ink-2: oklch(0.835 0.055 316);
+      --color-line: oklch(0.9 0.07 315 / 0.17);
+      --color-border: oklch(0.82 0.09 315 / 0.62);
+      --color-disabled: oklch(0.74 0.045 315);
+      --color-accent: oklch(0.87 0.095 88);
+      --color-groove: oklch(0.92 0.08 315 / 0.13);
+      --color-plate: oklch(0.1 0.035 314 / 0.62);
+      --color-error: oklch(0.8 0.125 25);
+      --color-on-error: oklch(0.2 0.07 25);
+      --color-warning: oklch(0.4 0.07 82);
+      --color-on-warning: oklch(0.97 0.04 92);
+      --color-success: oklch(0.85 0.12 158);
+      --color-toast: oklch(0.95 0.025 316);
+      --color-on-toast: oklch(0.19 0.08 312);
+      --color-veil: oklch(0.07 0.03 314 / 0.68);
+      --glass: linear-gradient(170deg, oklch(0.17 0.06 314 / 0.66), oklch(0.11 0.04 314 / 0.74));
+      --glass-nav: oklch(0.13 0.048 314 / 0.8);
+      --glass-edge:
+        inset 0 1px 0 oklch(0.92 0.08 315 / 0.26), inset 0 0 0 1px oklch(0.92 0.08 315 / 0.08);
+      --glass-shadow: 0 30px 70px -34px #000;
+      --lift: 0 12px 30px -14px oklch(0.75 0.18 312 / 0.7);
+      --disc-1: oklch(0.285 0.13 312);
+      --disc-2: oklch(0.16 0.07 314);
+      --disc-3: oklch(0.4 0.17 310);
+      --disc-line: oklch(0 0 0 / 0.2);
+    }
+  }
+
+  /* Without the blur, what is behind would get in the way of the text. */
+  @supports not (backdrop-filter: blur(1px)) {
+    :root {
+      --glass: var(--color-surface);
+      --glass-nav: var(--color-surface);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root {
+      --glass: var(--color-surface);
+      --glass-nav: var(--color-surface);
+      --glass-blur: none;
+      --glass-edge: inset 0 0 0 1px var(--color-border);
     }
   }
 
@@ -73,16 +186,19 @@
     color: var(--color-ink);
     font-size: 1.0625rem;
     line-height: 1.45;
+    accent-color: var(--color-primary);
+    caret-color: var(--color-primary-text);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-primary);
+    outline: 3px solid var(--color-primary-text);
     outline-offset: 2px;
-  }
-
-  /* The primary color is too close to the violet of the frame. */
-  :is(.bg-hero, .bg-frame) :focus-visible {
-    outline-color: var(--color-on-violet);
   }
 
   button:not(:disabled) {
@@ -116,40 +232,212 @@
 }
 
 @layer components {
+  /* A single level blurs. What goes inside only tints, so two of them never pile up. */
+  .glass,
+  .panel {
+    border-radius: var(--radius-panel);
+    background: var(--glass);
+    box-shadow: var(--glass-edge), var(--glass-shadow);
+    backdrop-filter: var(--glass-blur);
+  }
+  .glass .panel {
+    border-radius: var(--radius-base);
+    background: var(--color-surface-2);
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .dialog {
+    background: var(--color-surface);
+    box-shadow: var(--glass-edge), var(--glass-shadow);
+  }
+  /* Grooves and a still reflection, behind every page. */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: linear-gradient(200deg, var(--disc-1), var(--color-background) 55%);
+    pointer-events: none;
+  }
+  .backdrop::before {
+    position: absolute;
+    top: 50%;
+    right: max(-52vmin, -26rem);
+    width: max(130vmin, 58rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(
+        circle,
+        var(--disc-hole, transparent) 0 1.4%,
+        var(--disc-label, transparent) 1.5% 17%,
+        transparent 17.2%
+      ),
+      repeating-radial-gradient(circle, transparent 0 5px, var(--disc-line) 5px 6.5px),
+      conic-gradient(
+        from 30deg in oklab,
+        var(--disc-2),
+        var(--disc-1) 14%,
+        var(--disc-3) 24%,
+        var(--disc-1) 33%,
+        var(--disc-2) 50%,
+        var(--disc-1) 64%,
+        var(--disc-3) 74%,
+        var(--disc-1) 84%,
+        var(--disc-2)
+      );
+    opacity: 0.9;
+    content: '';
+    translate: 0 -50%;
+  }
+  /* Without a session the record comes to the front, and the form goes over it. */
+  .backdrop-front {
+    --disc-hole: var(--color-background);
+    --disc-label: var(--disc-3);
+  }
+  .backdrop-front::before {
+    top: 8rem;
+    right: auto;
+    left: 50%;
+    width: max(150vmin, 64rem);
+    translate: -50% 0;
+  }
+  @media (width >= 1000px) {
+    .backdrop-front::before {
+      top: 50%;
+      left: -38vmin;
+      translate: 0 -50%;
+    }
+  }
+  /* Two and two, with a round button in the middle. On a computer, a narrow rail. */
+  .rail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem 0;
+  }
+  .rail nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: end;
+    padding: 0 0.5rem env(safe-area-inset-bottom);
+  }
+  .rail nav::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 26px 26px 0 0;
+    background: var(--glass-nav);
+    box-shadow: var(--glass-edge);
+    backdrop-filter: var(--glass-blur);
+    content: '';
+  }
+  .rail nav a {
+    display: grid;
+    min-width: 0;
+    justify-items: center;
+    gap: 0.25rem;
+    padding: 0.75rem 0 0.625rem;
+    border-radius: var(--radius-base);
+    color: var(--color-ink-2);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  .rail nav a[aria-current] {
+    color: var(--color-primary-text);
+  }
+  .rail nav a[aria-current] .nav-icon:not(.nav-main) path {
+    fill: color-mix(in oklab, currentColor 28%, transparent);
+  }
+  .nav-icon {
+    position: relative;
+    display: inline-flex;
+  }
+  .nav-main {
+    margin-top: -2.125rem;
+    border-radius: 50%;
+    background:
+      repeating-radial-gradient(circle, transparent 0 3px, oklch(0 0 0 / 0.12) 3px 4px),
+      var(--color-primary);
+    padding: 1.0625rem;
+    box-shadow:
+      0 0 0 5px var(--color-surface),
+      0 10px 24px -6px oklch(0.15 0.1 310 / 0.7);
+    color: var(--color-on-primary);
+  }
+  .rail nav a:has(.nav-main) {
+    padding-top: 0;
+  }
+  @media (width >= 1000px) {
+    .rail {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      flex-direction: column;
+      gap: 1.5rem;
+      background: var(--glass-nav);
+      padding: 1.25rem 0;
+      box-shadow: inset -1px 0 0 var(--color-line);
+      backdrop-filter: var(--glass-blur);
+    }
+    .rail nav {
+      position: static;
+      width: 100%;
+      grid-auto-flow: row;
+      gap: 0.375rem;
+      padding: 0;
+    }
+    .rail nav::before {
+      display: none;
+    }
+    .rail nav a {
+      padding: 0.75rem 0;
+    }
+    .nav-main {
+      margin-top: 0.25rem;
+      padding: 0.875rem;
+      box-shadow: 0 10px 22px -8px oklch(0.15 0.1 310 / 0.7);
+    }
+  }
   .btn {
     display: inline-flex;
     min-height: 2.75rem;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: var(--radius-base);
+    border-radius: 99px;
     background: var(--color-surface-2);
-    padding: 0 1rem;
+    padding: 0 1.125rem;
     font-weight: 600;
-    transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition:
+      background-color 140ms ease,
+      transform 140ms var(--ease-out);
   }
   .btn:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: scale(0.97);
+    transition-duration: 60ms;
   }
   .btn:disabled {
+    background: var(--color-surface-2);
+    box-shadow: none;
+    color: var(--color-disabled);
     cursor: not-allowed;
-    opacity: 0.55;
   }
-  .btn-primary,
+  .btn-primary:not(:disabled),
   .chip[aria-pressed='true'] {
     background: var(--color-primary);
+    box-shadow: var(--lift);
     color: var(--color-on-primary);
   }
-  .btn-on-hero {
-    background: var(--color-on-violet);
-    color: var(--color-frame);
-  }
-  .like[aria-pressed='true'] {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-  }
-  .like[aria-pressed='true'] path {
-    fill: currentColor;
+  /* Listening is not the main thing to do, but it has to be seen. */
+  .btn-ink:not(:disabled) {
+    background: var(--color-ink);
+    color: var(--color-background);
   }
   .icon-btn {
     display: grid;
@@ -160,7 +448,7 @@
     border-radius: var(--radius-base);
     color: var(--color-ink-2);
   }
-  .btn-danger {
+  .btn-danger:not(:disabled) {
     background: var(--color-error);
     color: var(--color-on-error);
   }
@@ -172,14 +460,15 @@
     width: 0.625rem;
     height: 0.625rem;
     border-radius: 50%;
-    background: var(--color-warning-dot);
+    background: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-surface);
   }
   .count-badge {
     min-width: 1.5rem;
     border-radius: 99px;
-    background: var(--color-warning);
+    background: var(--color-primary);
     padding: 0 0.4375rem;
-    color: var(--color-on-warning);
+    color: var(--color-on-primary);
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
   }
@@ -187,9 +476,7 @@
     display: grid;
     justify-items: start;
     gap: 0.875rem;
-    border-radius: var(--radius-base);
-    background: var(--color-surface);
-    padding: 1.125rem;
+    padding: 1.25rem;
   }
   /* Sign in, register and everything without a session. */
   .access {
@@ -202,24 +489,20 @@
   /* Account, edit profile and administration. */
   .page {
     display: grid;
-    max-width: 50rem;
+    max-width: 58rem;
     align-content: start;
-    gap: 1.5rem;
-    padding: 1.25rem 1rem;
+    gap: 1.75rem;
+    padding: 1rem var(--gutter);
   }
   /* The administration has tables and charts. */
   .page-wide {
     max-width: 76rem;
     grid-template-columns: minmax(0, 1fr);
   }
-  @media (width >= 700px) {
-    .page {
-      padding-inline: 1.5rem;
-    }
-  }
   @media (width >= 1000px) {
     .page {
-      padding: 2rem 2.25rem;
+      gap: 2.25rem;
+      padding-top: 3rem;
     }
   }
   .access > .panel {
@@ -245,129 +528,44 @@
     width: 100%;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-base);
-    background: var(--color-surface);
-    padding-inline: 0.75rem;
+    background: var(--color-field);
+    padding-inline: 0.875rem;
   }
   .input[aria-invalid='true'] {
     border-color: var(--color-error);
     outline: 1px solid var(--color-error);
   }
   .input[aria-invalid='true']:focus-visible {
-    outline: 3px solid var(--color-primary);
-  }
-  /* The top of a record or an artist. */
-  .hero {
-    display: grid;
-    gap: 1.25rem;
-    background: var(--color-hero);
-    padding: 1.25rem 1rem 1.5rem;
-    color: var(--color-on-violet);
-  }
-  .hero-scores {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
-  }
-  @media (width >= 700px) {
-    .hero {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      padding: 1.75rem 1.5rem;
-    }
-    .hero > :not(:first-child, .hero-scores) {
-      grid-column: 1 / -1;
-    }
-    .hero-scores {
-      display: flex;
-      gap: 2.5rem;
-    }
-  }
-  .counts {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    outline: 3px solid var(--color-primary-text);
   }
   .count {
     display: block;
-    font-size: 2.25rem;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
+    font-size: 2.75rem;
+    letter-spacing: -0.04em;
   }
-  /* The content under it, with the score card on the side when there is room. */
-  .with-card {
-    display: grid;
-    gap: 2rem;
-    padding: 2rem 1rem;
+  /* What somebody said. */
+  .quote {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
   }
-  @media (width >= 700px) {
-    .with-card {
-      padding-inline: 1.5rem;
-    }
-  }
-  @media (width >= 1000px) {
-    .hero {
-      padding-inline: 2.25rem;
-    }
-    .with-card {
-      grid-template-columns: minmax(0, 1fr) 21rem;
-      grid-template-rows: auto 1fr;
-      align-items: start;
-      gap: 2.5rem 1.5rem;
-      padding-inline: 2.25rem;
-    }
-    .with-card > * {
-      grid-column: 1;
-    }
-    .with-card > .side-card {
-      position: sticky;
-      top: 1.5rem;
-      grid-row: 1 / span 2;
-      grid-column: 2;
-    }
-  }
-  @media (width >= 1200px) {
-    .with-card {
-      grid-template-columns: minmax(0, 1fr) 25rem;
-      column-gap: 2.5rem;
-    }
-  }
-  .song {
-    display: grid;
-    width: 100%;
-    min-height: 3.25rem;
-    grid-template-columns: 2rem minmax(0, 1fr) 3.25rem 3rem;
-    align-items: center;
-    padding: 0.25rem 0.5rem;
-    text-align: left;
-    font-variant-numeric: tabular-nums;
-  }
-  .song[aria-current] {
-    background: var(--color-surface-2);
-    font-weight: 600;
-  }
-  /* Spotify draws what is inside. On a phone it gets almost all the width. */
-  .player {
-    width: calc(100% + 1rem);
-    height: var(--player-height);
-    margin-inline: -0.5rem;
-    border-radius: 12px;
+  .box {
+    padding: 1.25rem;
   }
   @media (width >= 700px) {
-    .player {
-      width: 100%;
-      height: 352px;
-      margin-inline: 0;
+    .quote {
+      font-size: 1.3125rem;
+    }
+    .box {
+      padding: 1.75rem;
     }
   }
-  .songs summary {
-    cursor: pointer;
-    list-style: none;
-  }
-  .songs summary::-webkit-details-marker {
-    display: none;
-  }
-  .songs[open] summary app-icon {
-    transform: rotate(180deg);
+  .gutter {
+    padding-inline: var(--gutter);
   }
   .text-area {
     display: block;
@@ -382,147 +580,8 @@
   .text-area[rows='4'] {
     min-height: 7.5rem;
   }
-  .ruler {
-    position: relative;
-    height: 5rem;
-    margin-inline: -1.125rem;
-    overflow: hidden;
-    cursor: grab;
-    touch-action: pan-y;
-    user-select: none;
-    -webkit-user-select: none;
-    mask: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
-  }
-  .ruler:active {
-    cursor: grabbing;
-  }
-  .ruler input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .ruler-tape {
-    position: absolute;
-    top: 0.625rem;
-    left: 50%;
-    display: flex;
-    margin-left: -6px;
-    will-change: transform;
-  }
-  .ruler-tape i {
-    position: relative;
-    width: 12px;
-    height: 1.125rem;
-    flex: none;
-    background: linear-gradient(var(--color-muted), var(--color-muted)) center / 2px 100% no-repeat;
-    font-style: normal;
-    opacity: 0.65;
-  }
-  .ruler-tape .medium {
-    height: 1.625rem;
-    opacity: 0.85;
-  }
-  .ruler-tape .big {
-    height: 2.25rem;
-    background-image: linear-gradient(var(--color-on-violet), var(--color-on-violet));
-    opacity: 1;
-  }
-  .ruler-tape b {
-    position: absolute;
-    top: 2.375rem;
-    left: 50%;
-    transform: translateX(-50%);
-    font-variant-numeric: tabular-nums;
-  }
-  .ruler-needle {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 4px;
-    height: 3.25rem;
-    margin-left: -2px;
-    border-radius: 2px;
-    background: var(--color-on-violet);
-    pointer-events: none;
-  }
-  .ruler:has(input:focus-visible) .ruler-needle {
-    outline: 3px solid var(--color-on-violet);
-    outline-offset: 3px;
-  }
-  .hold {
-    position: relative;
-    overflow: hidden;
-    color: var(--color-error);
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  .hold-fill {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: var(--color-error);
-    clip-path: inset(0 100% 0 0);
-    color: var(--color-on-error);
-    transition: clip-path 200ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .holding .hold-fill {
-    clip-path: inset(0);
-    transition: clip-path 1.2s linear;
-  }
-  .sheet {
-    width: min(32rem, 100%);
-    max-width: 100%;
-    max-height: 94dvh;
-    margin: auto auto 0;
-    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-    background: var(--color-surface);
-    padding-bottom: env(safe-area-inset-bottom);
-    color: var(--color-ink);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    transform: translateY(100%);
-    transition:
-      transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
-      overlay 280ms allow-discrete,
-      display 280ms allow-discrete;
-  }
-  .sheet[open] {
-    transform: none;
-    transition-duration: 380ms;
-  }
-  @starting-style {
-    .sheet[open] {
-      transform: translateY(100%);
-    }
-  }
-  .sheet::backdrop {
-    background: rgb(0 0 0 / 0.5);
-  }
-  .sheet .rating-head {
-    padding-top: 0.25rem;
-  }
-  .sheet .rating-head header,
-  .sheet-handle {
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  .sheet-handle {
-    display: grid;
-    height: 1.5rem;
-    place-items: center;
-    background: var(--color-hero);
-    cursor: grab;
-  }
-  .sheet-handle::after {
-    width: 2.5rem;
-    height: 4px;
-    border-radius: 9px;
-    background: var(--color-muted);
-    content: '';
+  dialog::backdrop {
+    background: var(--color-veil);
   }
   .code {
     max-width: 13rem;
@@ -531,63 +590,13 @@
     letter-spacing: 0.2em;
     font-variant-numeric: tabular-nums;
   }
-  .switch {
-    position: relative;
-    width: 3.25rem;
-    height: 2rem;
-    flex: none;
-    appearance: none;
-    border-radius: 99px;
-    background: var(--color-disabled);
-    cursor: pointer;
-    transition: background-color 160ms ease;
-  }
-  .switch::after {
-    position: absolute;
-    inset: 4px auto 4px 4px;
-    width: 1.5rem;
-    border-radius: 50%;
-    background: #fff;
-    content: '';
-    transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .switch:checked {
-    background: var(--color-primary);
-  }
-  .switch:checked::after {
-    transform: translateX(1.25rem);
-  }
   .avatar {
     background: oklch(0.86 0.08 var(--hue));
     color: oklch(0.3 0.1 var(--hue));
   }
   .toast {
     box-shadow: 0 8px 24px #0004;
-    animation: rise 240ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .bullets {
-    display: grid;
-    gap: 0.375rem;
-    padding-left: 1.25rem;
-    list-style: disc;
-  }
-  /* Numbered instructions. */
-  .steps {
-    display: grid;
-    gap: 1rem;
-    counter-reset: step;
-  }
-  .steps li {
-    display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr);
-    counter-increment: step;
-  }
-  .steps li::before {
-    color: var(--color-primary-text);
-    font-size: 1.375rem;
-    font-weight: 700;
-    line-height: 1.1;
-    content: counter(step);
+    animation: rise 240ms var(--ease-out);
   }
   .link {
     display: inline-flex;
@@ -598,18 +607,34 @@
     text-decoration: underline;
     text-underline-offset: 4px;
   }
-  .title-1 {
-    font-size: 2rem;
+  /* A number that somebody chose, or a count. */
+  .score,
+  .count {
+    font-family: var(--font-display);
     font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .score {
+    letter-spacing: -0.03em;
+  }
+  .title-1 {
+    font-size: clamp(2.5rem, 11vw, 3rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.03em;
     overflow-wrap: anywhere;
   }
+  @media (width >= 1000px) {
+    .title-1 {
+      font-size: 4rem;
+    }
+  }
   .title-2 {
-    font-size: 1.375rem;
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
   }
   .bone {
     display: block;
@@ -617,17 +642,13 @@
     background: var(--color-surface-2);
     animation: throb 1.4s ease-in-out infinite alternate;
   }
-  .bg-hero .bone {
-    background: var(--color-highlight);
-  }
   /* A fast answer never shows the loading shape. */
   .after-200ms {
     animation: appear 0s 200ms both;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .row-link:hover,
-    button.song:not([aria-current]):hover {
+    .row-link:hover {
       background: color-mix(in oklch, var(--color-surface-2) 55%, transparent);
     }
   }
@@ -636,17 +657,7 @@
     .toast {
       animation: none;
     }
-    .switch,
-    .switch::after {
-      transition: none;
-    }
-    .btn,
-    .hold-fill {
-      transition: none;
-    }
-    .sheet,
-    .sheet[open] {
-      transform: none;
+    .btn {
       transition: none;
     }
     .btn:active:not(:disabled) {

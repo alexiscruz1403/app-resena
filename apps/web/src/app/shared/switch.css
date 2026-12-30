@@ -1,0 +1,32 @@
+.switch {
+  position: relative;
+  width: 3.25rem;
+  height: 2rem;
+  flex: none;
+  appearance: none;
+  border-radius: 99px;
+  background: var(--color-disabled);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.switch::after {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: 1.5rem;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transition: transform 160ms var(--ease-out);
+}
+.switch:checked {
+  background: var(--color-primary);
+}
+.switch:checked::after {
+  transform: translateX(1.25rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::after {
+    transition: none;
+  }
+}

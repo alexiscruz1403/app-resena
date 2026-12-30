@@ -5,13 +5,13 @@ import { type LegalText, PRIVACY, TERMS, UPDATED } from './texts';
 
 @Component({
   selector: 'app-legal-text',
-  template: `<article class="grid gap-6 px-4 py-8 *:max-w-[65ch] md:px-6 lg:px-9">
+  template: `<article class="grid gap-6 gutter py-8 *:max-w-[65ch]">
     <h1 class="title-1">{{ text().title }}</h1>
     <p class="text-[0.875rem] text-ink-2">{{ updated }}</p>
-    <p class="text-[1.1875rem] font-medium">{{ text().summary }}</p>
+    <p class="quote">{{ text().summary }}</p>
     @for (section of text().sections; track section.heading) {
       <section class="grid gap-2.5">
-        <h2 class="text-[1.25rem] font-bold">{{ section.heading }}</h2>
+        <h2 class="title-2">{{ section.heading }}</h2>
         @for (part of section.content; track $index) {
           @if (isList(part)) {
             <ul class="bullets">
@@ -30,6 +30,14 @@ import { type LegalText, PRIVACY, TERMS, UPDATED } from './texts';
       <ng-content />
     </div>
   </article>`,
+  styles: `
+    .bullets {
+      display: grid;
+      gap: 0.375rem;
+      padding-left: 1.25rem;
+      list-style: disc;
+    }
+  `,
 })
 export class LegalPage {
   readonly text = input.required<LegalText>();

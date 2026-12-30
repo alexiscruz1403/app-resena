@@ -50,9 +50,9 @@ const sizeText = (bytes: number) =>
     @if (sync.rejected().length) {
       <section class="panel">
         <h2 class="title-2">{{ rejectedTitle() }}</h2>
-        <ul class="w-full border-t border-line">
+        <ul class="w-full">
           @for (change of sync.rejected(); track change.seq) {
-            <li class="grid gap-2.5 border-b border-line py-3">
+            <li class="grid gap-2.5 border-t border-line py-3 first:border-0">
               <div class="flex items-start gap-3">
                 <p class="min-w-0 flex-1 wrap-anywhere">
                   <b class="block font-semibold">{{ name(change) }}</b>
@@ -62,7 +62,7 @@ const sizeText = (bytes: number) =>
                   }
                 </p>
                 @if (scoreOf(change); as score) {
-                  <b class="text-[1.25rem] tabular-nums">{{ score }}</b>
+                  <b class="score text-[1.625rem] text-primary-text">{{ score }}</b>
                 }
               </div>
               <div class="flex flex-wrap gap-2">
@@ -94,16 +94,16 @@ const sizeText = (bytes: number) =>
         <h2 class="title-2">{{ pendingTitle() }}</h2>
       </div>
       @if (sync.waiting().length) {
-        <ul class="w-full border-t border-line">
+        <ul class="w-full">
           @for (change of sync.waiting(); track change.seq) {
-            <li class="flex items-center gap-3 border-b border-line py-2.5">
+            <li class="flex items-center gap-3 border-t border-line py-2.5 first:border-0">
               <app-icon class="text-ink-2" name="clock" [size]="18" />
               <p class="min-w-0 flex-1 wrap-anywhere">
                 <b class="block font-semibold">{{ name(change) }}</b>
                 <small class="block text-[0.875rem] text-ink-2">{{ date(change.at) }}</small>
               </p>
               @if (scoreOf(change); as score) {
-                <b class="text-[1.25rem] tabular-nums">{{ score }}</b>
+                <b class="score text-[1.625rem] text-primary-text">{{ score }}</b>
               }
             </li>
           }
@@ -132,12 +132,14 @@ const sizeText = (bytes: number) =>
         </p>
       }
     </section>
-    <section>
+    <section class="glass box">
       <h2 class="title-2">Disponibles sin conexión</h2>
       @if (saved.records().length) {
-        <ul class="mt-3.5 border-t border-line">
+        <ul class="mt-3.5">
           @for (record of saved.records(); track record.id) {
-            <li class="flex flex-wrap items-center gap-x-3 border-b border-line py-2.5">
+            <li
+              class="flex flex-wrap items-center gap-x-3 border-t border-line py-2.5 first:border-0"
+            >
               <a
                 class="row-link flex flex-[1_1_14rem] items-center gap-3.5 rounded-base"
                 [routerLink]="['/release', record.id]"

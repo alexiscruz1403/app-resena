@@ -1,0 +1,106 @@
+/* The top of a record, an artist or a person: the words, and a record next to them. */
+.scene {
+  display: grid;
+  align-items: center;
+  gap: 1.5rem;
+}
+.scene-text {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  gap: 1.125rem;
+}
+/* Who it is, on the label of the record. */
+.portrait {
+  display: grid;
+  width: 10.5rem;
+  aspect-ratio: 1;
+  order: -1;
+  place-items: center;
+  justify-self: center;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, transparent 0 5px, var(--color-groove) 5px 6px),
+    var(--color-plate);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.portrait > * {
+  width: 66%;
+  font-family: var(--font-display);
+  font-size: 3rem;
+}
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+}
+@media (width >= 700px) {
+  .scene {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .portrait {
+    width: 19rem;
+    order: 0;
+  }
+  .portrait > * {
+    width: 46%;
+    font-size: 4rem;
+  }
+}
+/* Everything about a record, an artist or a person. */
+.detail {
+  display: grid;
+  max-width: 80rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  padding: 1rem var(--gutter);
+}
+@media (width >= 1000px) {
+  .detail {
+    gap: 2.25rem;
+    padding-top: 3rem;
+  }
+  /* The score card stays on the side while the rest moves. */
+  .with-card {
+    grid-template-columns: minmax(0, 1fr) 19.5rem;
+    grid-template-rows: auto auto auto 1fr;
+    align-items: start;
+    column-gap: 1.25rem;
+  }
+  .with-card > * {
+    grid-column: 1;
+  }
+  .with-card > .side-card {
+    position: sticky;
+    top: 1.5rem;
+    grid-row: 1 / -1;
+    grid-column: 2;
+  }
+  .with-card .scene {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .with-card .scene-title {
+    font-size: clamp(3rem, 5vw, 4.75rem);
+  }
+  .with-card .portrait {
+    width: min(16rem, 100%);
+  }
+}
+@media (width >= 1240px) {
+  .with-card {
+    grid-template-columns: minmax(0, 1fr) 23rem;
+    column-gap: 2rem;
+  }
+}
+.scene-title {
+  font-size: clamp(2.5rem, 13vw, 4.5rem);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+@media (width >= 700px) {
+  .scene-title {
+    font-size: clamp(3.25rem, 6vw, 5.5rem);
+  }
+}

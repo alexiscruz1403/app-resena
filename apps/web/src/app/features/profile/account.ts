@@ -20,6 +20,7 @@ import { OwnData } from './own-data';
 @Component({
   selector: 'app-account',
   imports: [BlockedPeople, Icon, LegalLinks, OwnData, RouterLink],
+  styleUrl: '../../shared/switch.css',
   template: `<div class="page">
     <h1 class="title-1">Cuenta</h1>
     @if (me(); as user) {

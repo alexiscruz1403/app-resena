@@ -15,6 +15,26 @@ const DEVICES: { device: Device; name: string }[] = [
 @Component({
   selector: 'app-install-page',
   imports: [Icon, RouterLink],
+  styles: `
+    /* Numbered instructions. */
+    .steps {
+      display: grid;
+      gap: 1rem;
+      counter-reset: step;
+    }
+    .steps li {
+      display: grid;
+      grid-template-columns: 2rem minmax(0, 1fr);
+      counter-increment: step;
+    }
+    .steps li::before {
+      color: var(--color-primary-text);
+      font-size: 1.375rem;
+      font-weight: 700;
+      line-height: 1.1;
+      content: counter(step);
+    }
+  `,
   template: `<div class="page">
     <h1 class="title-1" tabindex="-1">Instalar la app</h1>
     @if (install.installed()) {

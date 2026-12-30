@@ -7,7 +7,7 @@ let next = 0;
   selector: 'app-dialog',
   template: `<dialog
     #dialog
-    class="m-auto w-[min(30rem,calc(100%-2rem))] rounded-base bg-surface p-5 text-ink backdrop:bg-black/50"
+    class="dialog m-auto w-[min(30rem,calc(100%-2rem))] rounded-panel p-6 text-ink"
     [attr.aria-labelledby]="id"
     (close)="closed.emit()"
   >

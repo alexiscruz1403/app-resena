@@ -13,6 +13,7 @@ const tenths = (score: number) => Math.round(score * 10);
   template: `<app-my-score
     name="Promedio"
     empty="Sin reseñas"
+    [group]="true"
     [score]="average()?.score"
     [detail]="detail()"
   />`,

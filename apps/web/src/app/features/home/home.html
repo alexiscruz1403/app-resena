@@ -1,52 +1,76 @@
-<header class="bg-hero px-4 pt-12 pb-10 text-on-violet md:px-6 lg:px-9">
-  <h1 class="text-[2rem] leading-[1.15] font-bold tracking-[-0.01em] md:text-[2.5rem]">Vynlist</h1>
-  <p class="mt-2 max-w-[65ch] text-muted">Puntuá y reseñá música con tu grupo.</p>
-</header>
-
-<div class="px-4 py-8 md:px-6 lg:px-9">
-  @if (session.me(); as me) { @if (offerInstall()) {
-  <app-install-banner class="mb-8 block" />
-  }
-  <h2 class="title-2 wrap-anywhere">Hola, {{ me.name }}</h2>
-  @if (appState.catalog() && !connection.online()) {
-  <app-offline-notice class="mt-3.5 block" detail="Podés puntuar y comentar lo que guardaste." />
-  <a class="btn btn-primary mt-5" routerLink="/saved">Ver guardados</a>
-  } @else if (appState.catalog()) {
-  <p class="mt-3.5 max-w-[65ch]">Buscá un disco para puntuar sus canciones, o un artista.</p>
-  <div class="mt-5 flex flex-wrap gap-2.5">
-    <a class="btn btn-primary" routerLink="/search">Buscar música</a>
-    <a class="btn" routerLink="/feed">Ver el feed</a>
+@if (session.me(); as me) {
+<div class="detail">
+  <div class="grid gap-3.5">
+    <h1 class="sr-only">Vynlist</h1>
+    <h2 class="text-[1.25rem] font-semibold wrap-anywhere">Hola, {{ me.name }}</h2>
+    @if (appState.catalog() && !connection.online()) {
+    <app-offline-notice detail="Podés puntuar y comentar lo que guardaste." />
+    <a class="btn btn-primary justify-self-start" routerLink="/saved">Ver guardados</a>
+    }
   </div>
+  @if (appState.catalog()) {
+  <app-current-record class="block empty:hidden" (found)="current.set($event)" />
+  @if (current() === false && connection.online()) {
+  <section class="grid justify-items-start gap-5">
+    <p class="scene-title font-display">¿Qué estás escuchando?</p>
+    <p class="max-w-[50ch] text-[1.125rem]">
+      Buscá un disco para puntuar sus canciones, o un artista.
+    </p>
+    <div class="flex flex-wrap gap-2.5">
+      <a class="btn btn-primary" routerLink="/search">Buscar música</a>
+      <a class="btn" routerLink="/feed">Ver el feed</a>
+    </div>
+  </section>
+  } } @else {
+  <section class="glass box grid justify-items-start gap-5">
+    <p class="max-w-[65ch]">
+      El catálogo todavía está cerrado. Mientras tanto, podés completar tu perfil.
+    </p>
+    <a class="btn btn-primary" routerLink="/profile/edit">Editar perfil</a>
+  </section>
+  } @if (offerInstall()) {
+  <app-install-banner />
   } @if (appState.catalog()) {
-  <app-recommendations class="mt-8 block" />
-  } @else {
-  <p class="mt-3.5 max-w-[65ch]">
-    El catálogo todavía está cerrado. Mientras tanto, podés completar tu perfil.
-  </p>
-  <a class="btn btn-primary mt-5" routerLink="/profile/edit">Editar perfil</a>
-  } } @else if (session.state.isLoading()) {
+  <app-recommendations class="block empty:hidden" />
+  <app-group-reviews />
+  }
+  <ng-container [ngTemplateOutlet]="service" />
+</div>
+} @else {
+<div class="access">
+  <div class="grid gap-3 py-4">
+    <h1
+      class="font-display text-[clamp(4.5rem,25vw,6rem)] leading-none font-bold tracking-[-0.04em]"
+    >
+      Vynlist
+    </h1>
+    <p class="text-[1.25rem]">Puntuá y reseñá música con tu grupo.</p>
+  </div>
+  @if (session.state.isLoading()) {
   <p class="after-200ms">Cargando…</p>
   } @else {
-  <h2 class="title-2">Es por invitación</h2>
-  <p class="mt-3.5 max-w-[65ch]">
-    Si ya tenés cuenta, iniciá sesión. Si te invitaron, abrí el enlace que recibiste.
-  </p>
-  <a class="btn btn-primary mt-5" routerLink="/login">Iniciar sesión</a>
-  <app-legal-links class="mt-5" />
+  <section class="panel w-full">
+    <h2 class="title-2">Es por invitación</h2>
+    <p>Si ya tenés cuenta, iniciá sesión. Si te invitaron, abrí el enlace que recibiste.</p>
+    <a class="btn btn-primary" routerLink="/login">Iniciar sesión</a>
+  </section>
+  <app-legal-links />
   }
+  <ng-container [ngTemplateOutlet]="service" />
+</div>
+}
 
-  <div
-    class="mt-8 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3.5"
-  >
-    <p role="status" [class.text-error]="health.error() || !connection.online()">{{ message() }}</p>
+<ng-template #service>
+  <div class="flex min-h-11 w-full flex-wrap items-center gap-x-4 gap-y-2">
+    <p
+      role="status"
+      [class]="health.error() || !connection.online() ? 'text-error' : 'text-ink-2'"
+      [textContent]="message()"
+    ></p>
     @if (health.error() || !connection.online()) {
-    <button
-      type="button"
-      class="h-11 rounded-base bg-surface-2 px-4 font-semibold"
-      (click)="health.reload(); session.state.reload()"
-    >
+    <button type="button" class="btn" (click)="health.reload(); session.state.reload()">
       Reintentar
     </button>
     }
   </div>
-</div>
+</ng-template>

@@ -1,47 +1,58 @@
 @if (release.hasValue()) { @let d = release.value();
-<article>
-  @if (offline(); as text) {
-  <div class="px-4 py-5 md:px-6 lg:px-9"><app-offline-notice [detail]="text" /></div>
-  } @if (d.spotify === 'down') {
-  <div class="px-4 py-5 md:px-6 lg:px-9">
+<article class="detail with-card">
+  <div class="grid gap-6">
+    @if (offline(); as text) {
+    <app-offline-notice [detail]="text" />
+    } @if (d.spotify === 'down') {
     <app-spotify-notice
       detail="Mostramos lo que ya tenemos. Faltan la portada y el audio."
       [busy]="release.isLoading()"
       (retry)="release.reload()"
     />
-  </div>
-  }
-  <header class="hero">
-    <div class="flex items-center gap-4">
-      <app-cover
-        class="w-26 md:w-36"
-        [class]="cover() ? '' : 'bg-highlight text-muted'"
-        [url]="cover()"
-        [alt]="'Portada de ' + d.title"
-      />
-      <div class="min-w-0 flex-1">
-        <h1 class="title-1 text-[1.75rem] md:text-[2.5rem]" tabindex="-1">{{ d.title }}</h1>
-        <p class="mt-1">
-          @for (artist of d.artists; track $index) { @if (artist.id) {<a
-            class="link"
-            [routerLink]="['/artist', artist.id]"
-            >{{ artist.name }}</a
-          >} @else {<span>{{ artist.name }}</span>}{{ $last ? '' : ', ' }} }
-        </p>
-        <app-resource-facts
-          class="mt-2"
-          [kind]="kindName[d.kind]"
-          [year]="d.year"
-          [genres]="d.genres"
-          [onHero]="true"
-        />
+    }
+    <header class="scene">
+      <div class="scene-text">
+        <h1 class="scene-title" tabindex="-1">{{ d.title }}</h1>
+        <div class="flex flex-wrap items-center gap-4">
+          <app-cover class="w-24" [url]="cover()" [alt]="'Portada de ' + d.title" />
+          <div class="min-w-0 flex-[1_1_9rem]">
+            <p class="text-[1.125rem]">
+              @for (artist of d.artists; track $index) { @if (artist.id) {<a
+                class="link"
+                [routerLink]="['/artist', artist.id]"
+                >{{ artist.name }}</a
+              >} @else {<span>{{ artist.name }}</span>}{{ $last ? '' : ', ' }} }
+            </p>
+            <app-resource-facts
+              class="mt-2"
+              [kind]="kindName[d.kind]"
+              [year]="d.year"
+              [genres]="d.genres"
+            />
+          </div>
+        </div>
+        <div class="numbers">
+          <!-- The record already says it, when its words fit. -->
+          <app-my-score
+            class="md:max-lg:sr-only min-[1240px]:sr-only"
+            name="Tu puntaje"
+            [score]="mine()?.score"
+            [detail]="progress()"
+          />
+          <app-group-score [reviews]="reviews" [mine]="comparable()" />
+        </div>
+        <app-save-button [id]="id()" [release]="d" />
       </div>
-    </div>
-    <div class="hero-scores">
-      <app-my-score name="Tu puntaje" [score]="mine()?.score" [detail]="progress()" />
-      <app-group-score [reviews]="reviews" [mine]="comparable()" />
-    </div>
-    <app-save-button [id]="id()" [release]="d" />
+      @if (mine()) {
+      <app-vinyl
+        [name]="d.title"
+        [scores]="scores()"
+        [score]="mine()?.score"
+        [progress]="progress()"
+        [current]="current()"
+      />
+      }
+    </header>
     @if (d.player) {
     <app-player
       [data]="d.player"
@@ -51,100 +62,97 @@
     />
     } @if (d.spotify === 'ok') {
     <app-spotify-credit
-      class="text-muted"
+      class="text-ink-2"
       text="Portada, canciones y audio:"
-      [onCover]="true"
       [musicbrainz]="d.genres.length > 0"
     />
     }
-  </header>
+  </div>
 
-  <div class="with-card">
-    <section class="max-w-[50rem]" aria-labelledby="tracks">
-      <h2 id="tracks" class="title-2">Canciones</h2>
-      @for (part of parts(); track part.disc) { @if (parts().length > 1) {
-      <h3 class="mt-5 text-[1.125rem] font-bold">Disco {{ part.disc }}</h3>
-      }
-      <ol class="mt-3.5 border-t border-line">
-        @for (track of part.tracks; track track.position) { @let song = songs().get(placeOf(track));
-        <li class="border-b border-line">
-          @if (song) {
-          <button
-            type="button"
-            class="song"
-            [attr.aria-current]="wide() && track === chosen() ? 'true' : null"
-            (click)="choose(track)"
+  <section class="glass px-2.5 py-5 md:py-7" aria-labelledby="tracks">
+    <h2 id="tracks" class="title-2 px-3">Canciones</h2>
+    @for (part of parts(); track part.disc) { @if (parts().length > 1) {
+    <h3 class="mt-5 px-3 text-[1.25rem] font-semibold">Disco {{ part.disc }}</h3>
+    }
+    <ol class="mt-3">
+      @for (track of part.tracks; track track.position) { @let song = songs().get(placeOf(track));
+      <li class="border-t border-line first:border-t-0">
+        @if (song) {
+        <button
+          type="button"
+          class="song"
+          [attr.aria-current]="wide() && track === chosen() ? 'true' : null"
+          (click)="choose(track)"
+        >
+          <span class="text-ink-2">{{ track.position }}</span>
+          <span class="wrap-anywhere"
+            >{{ titleOf(track) }}@if (song.body) {
+            <small class="block text-[0.875rem] text-ink-2">Con comentario</small>
+            }</span
           >
-            <span class="text-ink-2">{{ track.position }}</span>
-            <span class="wrap-anywhere"
-              >{{ titleOf(track) }}@if (song.body) {
-              <small class="block text-[0.875rem] text-ink-2">Con comentario</small>
-              }</span
-            >
-            <span class="text-right text-ink-2"
-              >{{ track.durationMs ? formatDuration(track.durationMs) : '' }}</span
-            >
-            <span class="text-right font-bold">
-              @if (song.score !== null) {
-              <span class="sr-only">Tu puntaje: </span>{{ format(song.score) }} } @else {
-              <span class="font-normal text-ink-2" aria-hidden="true">–</span>
-              <span class="sr-only">Sin puntuar</span>
-              }
-            </span>
-          </button>
-          } @else {
-          <div class="song">
-            <span class="text-ink-2">{{ track.position }}</span>
-            <span class="wrap-anywhere">{{ titleOf(track) }}</span>
-            <span class="text-right text-ink-2"
-              >{{ track.durationMs ? formatDuration(track.durationMs) : '' }}</span
-            >
-          </div>
-          }
-        </li>
+          <span class="text-right text-ink-2"
+            >{{ track.durationMs ? formatDuration(track.durationMs) : '' }}</span
+          >
+          <span class="score text-right text-[1.5rem]">
+            @if (song.score !== null) {
+            <span class="sr-only">Tu puntaje: </span>{{ format(song.score) }} } @else {
+            <span class="font-normal text-ink-2" aria-hidden="true">–</span>
+            <span class="sr-only">Sin puntuar</span>
+            }
+          </span>
+        </button>
+        } @else {
+        <div class="song">
+          <span class="text-ink-2">{{ track.position }}</span>
+          <span class="wrap-anywhere">{{ titleOf(track) }}</span>
+          <span class="text-right text-ink-2"
+            >{{ track.durationMs ? formatDuration(track.durationMs) : '' }}</span
+          >
+        </div>
         }
-      </ol>
+      </li>
       }
-    </section>
-    @if (mine(); as current) { @if (wide()) { @if (rating(); as r) {
+    </ol>
+    }
+  </section>
+  @if (mine(); as current) { @if (wide()) { @if (rating(); as r) {
+  <app-rating-card
+    class="side-card"
+    [heading]="r.heading"
+    [detail]="r.detail"
+    [target]="r.target"
+    [current]="r.song"
+    [alsoIn]="r.song.alsoIn"
+    [hasNext]="hasNext()"
+    (done)="done()"
+  />
+  } } @else {
+  <app-rating-sheet #sheet (closed)="closed()" (hidden)="sheetOpen.set(false)">
+    @if (sheetOpen()) { @if (rating(); as r) {
     <app-rating-card
-      class="side-card"
       [heading]="r.heading"
       [detail]="r.detail"
       [target]="r.target"
       [current]="r.song"
       [alsoIn]="r.song.alsoIn"
       [hasNext]="hasNext()"
+      [closable]="true"
+      (closed)="sheet.close()"
       (done)="done()"
     />
-    } } @else {
-    <app-rating-sheet #sheet (closed)="closed()" (hidden)="sheetOpen.set(false)">
-      @if (sheetOpen()) { @if (rating(); as r) {
-      <app-rating-card
-        [heading]="r.heading"
-        [detail]="r.detail"
-        [target]="r.target"
-        [current]="r.song"
-        [alsoIn]="r.song.alsoIn"
-        [hasNext]="hasNext()"
-        [closable]="true"
-        (closed)="sheet.close()"
-        (done)="done()"
-      />
-      } }
-    </app-rating-sheet>
-    }
-    <app-release-text [target]="target()" [current]="current" />
-    } @else if (own.error()) {
-    <app-own-error class="side-card" (retry)="own.reload()" />
-    }
-    <app-best-reviews [reviews]="reviews" />
-  </div>
+    } }
+  </app-rating-sheet>
+  }
+  <app-release-text class="glass box block" [target]="target()" [current]="current" />
+  } @else if (own.error()) {
+  <app-own-error class="side-card" (retry)="own.reload()" />
+  }
+  <app-best-reviews [reviews]="reviews" />
 </article>
 } @else if (release.isLoading()) {
 <app-skeleton-detail message="Cargando el disco" />
 } @else {
-<div class="px-4 py-8 md:px-6 lg:px-9">
+<div class="gutter py-8">
   @if (notFound()) {
   <app-not-found heading="No encontramos este disco" />
   } @else {

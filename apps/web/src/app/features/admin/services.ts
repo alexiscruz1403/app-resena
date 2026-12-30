@@ -25,14 +25,14 @@ const STATES = { ok: 'Funciona', failing: 'Con problemas', unknown: 'Sin datos' 
 @Component({
   selector: 'app-services',
   imports: [Icon, LoadError, SkeletonRows],
-  template: `<section class="grid gap-3.5" aria-labelledby="services-heading">
+  template: `<section class="glass box grid gap-3.5" aria-labelledby="services-heading">
     <h2 class="title-2" id="services-heading">Servicios</h2>
     @if (platform.hasValue()) {
-      <ul class="border-t border-line">
+      <ul>
         @for (service of services(); track service.name) {
           <li
-            class="grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-1 py-1.5"
-            [class]="service.state === 'failing' ? 'bg-warning text-on-warning' : ''"
+            class="grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-line px-2 py-1.5 first:border-0"
+            [class]="service.state === 'failing' ? 'rounded-base bg-warning text-on-warning' : ''"
           >
             <app-icon [class.text-success]="service.state === 'ok'" [name]="service.icon" />
             <span class="min-w-0">
