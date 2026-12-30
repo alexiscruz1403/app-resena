@@ -4,6 +4,7 @@ import { SYNC_CHANGES, SYNC_SAVED } from './limits.js';
 import { profileSchema } from './profile.js';
 import { recommendationsSchema } from './recommendations.js';
 import {
+  currentReleaseSchema,
   deleteReviewSchema,
   ownReleaseSchema,
   ownReviewSchema,
@@ -100,6 +101,7 @@ export const offlineSchema = z.object({
   profiles: z.array(z.object({ profile: profileSchema, reviews: reviewListSchema })),
   pages: z.array(reviewPageSchema),
   searches: z.array(recentSearchSchema),
+  current: currentReleaseSchema,
   recommendations: recommendationsSchema,
 });
 export type Offline = z.infer<typeof offlineSchema>;

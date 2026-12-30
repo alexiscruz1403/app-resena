@@ -279,7 +279,12 @@ describe('copies for a device', () => {
   }
 
   it('has the feed, the followed profiles and the searches', async () => {
-    expect(await offline()).toMatchObject({ rated: false, feed: { reviews: [] }, pages: [] });
+    expect(await offline()).toMatchObject({
+      rated: false,
+      feed: { reviews: [] },
+      pages: [],
+      current: { releaseId: null },
+    });
     await publish();
     await act(ana, 'PUT', '/following/beto');
     await ana.post('/api/searches', { q: 'marea' });
@@ -289,6 +294,7 @@ describe('copies for a device', () => {
       rated: true,
       feed: { reviews: [{ resource: { title: 'Marea Sola', fromSpotify: false }, score: 9 }] },
       searches: [{ q: 'marea' }],
+      current: { releaseId: ALBUM },
     });
     expect(copy.profiles.map(({ profile }) => profile.username)).toEqual(['ana', 'beto']);
     expect(copy.profiles[1]).toMatchObject({

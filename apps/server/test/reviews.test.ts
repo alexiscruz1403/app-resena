@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  currentReleaseSchema,
   ownArtistSchema,
   ownReleaseSchema,
   reviewConflictSchema,
@@ -81,6 +82,45 @@ afterAll(async () => {
   await fake.close();
   redis.disconnect();
   await pool.end();
+});
+
+describe('the record to go on with', () => {
+  const current = async (client = ana) => {
+    const response = await client.get('/api/me/current');
+    expect(response.statusCode, response.body).toBe(200);
+    return currentReleaseSchema.parse(response.json()).releaseId;
+  };
+  const rateSingle = (score: number | null, version = 0) =>
+    save(`recording/${song(1, 'mareasingle')}`, { score, version, release: SINGLE });
+  const rateDeluxe = (n: number) =>
+    save(`recording/${song(n, 'mareadeluxe')}`, { score: 5, release: id('mareadeluxe') });
+
+  it('is none without scores, and never the one of another person', async () => {
+    expect(await current()).toBeNull();
+    await save(`artist/${id('vera')}`, { score: 9 });
+    expect(await current()).toBeNull();
+    await rate(1, 8);
+    expect(await current()).toBe(ALBUM);
+    expect(await current(beto)).toBeNull();
+  });
+
+  it('is the last one half rated, before the complete ones', async () => {
+    await rate(2, 8);
+    await rateDeluxe(20);
+    expect(await current()).toBe(id('mareadeluxe'));
+    await rate(3, 8);
+    expect(await current()).toBe(ALBUM);
+    await rateSingle(9);
+    expect((await release(SINGLE)).rated).toBe(1);
+    expect(await current()).toBe(ALBUM);
+  });
+
+  it('is the last rated one when all are complete, and goes away with its scores', async () => {
+    await rateSingle(9);
+    expect(await current()).toBe(SINGLE);
+    await rateSingle(null, 1);
+    expect(await current()).toBeNull();
+  });
 });
 
 describe('songs and records', () => {

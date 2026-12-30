@@ -182,6 +182,10 @@ export const reviewListSchema = z.object({
 });
 export type ReviewList = z.infer<typeof reviewListSchema>;
 
+/** The record to go on with: the last one half rated or, without any, the last one rated. */
+export const currentReleaseSchema = z.object({ releaseId: z.string().nullable() });
+export type CurrentRelease = z.infer<typeof currentReleaseSchema>;
+
 /** What the others think of a record or an artist. */
 export const resourceReviewsSchema = z.object({
   /** Of everyone who rated it, also with a private profile. Null when nobody did. */

@@ -1,5 +1,6 @@
 import {
   commentSchema,
+  currentReleaseSchema,
   deleteReviewSchema,
   errorSchema,
   type ErrorResponse,
@@ -65,6 +66,17 @@ export const reviewRoutes: FastifyPluginAsyncZod<{
       message: 'Spotify no responde. Probá de nuevo en un rato.',
     } satisfies ErrorResponse);
   });
+
+  app.get(
+    '/me/current',
+    {
+      schema: {
+        summary: 'The record to go on rating: the last half rated one, or the last rated one',
+        response: { 200: currentReleaseSchema },
+      },
+    },
+    (request) => reader.current(request.user.id),
+  );
 
   app.get(
     '/reviews/release/:id',
