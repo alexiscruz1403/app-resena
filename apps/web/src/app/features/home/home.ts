@@ -46,11 +46,12 @@ export class Home {
   protected readonly message = computed(() => {
     if (this.connection.state() === 'offline') return 'No hay conexión.';
     if (this.connection.state() === 'down') return 'El servicio no responde. Probá en un rato.';
-    if (this.health.isLoading()) return 'Comprobando el servicio…';
+    // Only after asking to try again: when all is well there is nothing to say.
+    if (this.health.status() === 'reloading') return 'Comprobando el servicio…';
     // A 503 or a lost connection. value() throws in that state, so this goes first.
     if (this.health.error()) return 'El servicio no responde. Probá de nuevo en un rato.';
     return this.health.hasValue() && this.health.value().status === 'degraded'
       ? 'El servicio funciona, más lento que lo habitual.'
-      : 'El servicio funciona.';
+      : '';
   });
 }

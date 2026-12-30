@@ -26,11 +26,11 @@ describe('Home', () => {
   });
 
   it.each([
-    ['ok', 'El servicio funciona.'],
+    ['ok', ''],
     ['degraded', 'El servicio funciona, más lento que lo habitual.'],
   ])('explains the state %s', async (status, text) => {
     const { fixture, element, http } = setup();
-    expect(element.textContent).toContain('Comprobando');
+    expect(element.textContent).not.toContain('Comprobando');
     http.expectOne('/api/auth/session').flush({ me: null });
     http.expectOne('/api/health').flush(health(status));
     await fixture.whenStable();
@@ -49,10 +49,11 @@ describe('Home', () => {
 
     element.querySelector('button')?.click();
     fixture.detectChanges();
+    expect(element.textContent).toContain('Comprobando');
     http.expectOne('/api/auth/session').flush({ me: null });
     http.expectOne('/api/health').flush(health('ok'));
     await fixture.whenStable();
-    expect(element.textContent).toContain('El servicio funciona.');
+    expect(element.querySelector('[role=status]')?.textContent).toBe('');
   });
 
   it.each([
