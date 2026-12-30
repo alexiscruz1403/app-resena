@@ -31,7 +31,7 @@ Caddy y PostgreSQL son compartidos y pertenecen al repositorio `bodegon-tano` (`
 | `docker-compose.yml`      | API, worker, web y Redis                                                   |
 | `caddy/vynlist.caddy`     | Dominio y rutas                                                            |
 | `app.sh`                  | Atajo de `docker compose` para este proyecto                               |
-| `backup.sh`               | Respaldo diario cifrado                                                    |
+| `backup.sh`               | Respaldo diario cifrado. Anota la fecha en la base al terminar             |
 
 ## Diferencias con los otros proyectos
 
@@ -74,9 +74,19 @@ bash deploy/app.sh exec api node dist/cli/invite-admin.js
 
 Muestra un enlace que sirve una sola vez y vence a los 7 días. Si ya hay un administrador, se niega. Mientras no se use, se puede repetir: solo funciona el último.
 
-Las demás cuentas se invitan desde Cuenta, en "Registro e invitaciones". El tope es de cinco invitados y se cambia con `MAX_GUESTS`, pero Spotify no admite más.
+Las demás cuentas se invitan desde el panel, en Plataforma. El tope es de cinco invitados y se cambia con `MAX_GUESTS`, pero Spotify no admite más.
 
 Cambiar `BETTER_AUTH_SECRET` cierra todas las sesiones.
+
+Cada persona elimina su cuenta desde Cuenta. La del administrador solo se elimina desde acá, y no se puede deshacer:
+
+```bash
+bash deploy/app.sh exec api node dist/cli/delete-account.js @usuario
+```
+
+## Límites de uso
+
+Cada dirección IP puede hacer 600 pedidos por minuto, sin contar `/api/health`. Se cambia con `MAX_REQUESTS_PER_MINUTE` en `api.env`. Las acciones más costosas, como buscar o descargar los datos, tienen además un tope propio en el código.
 
 ## Primer despliegue
 
@@ -122,7 +132,11 @@ openssl cms -decrypt -binary -inform DER -inkey backup.key -in vynlist_db-FECHA.
 docker exec -i portfolio-postgres pg_restore -U postgres -d vynlist_db --clean --if-exists < vynlist_db.dump
 ```
 
-Después hay que volver a borrar las cuentas eliminadas desde esa fecha.
+Después hay que volver a borrar las cuentas eliminadas desde esa fecha. La lista está en el volumen `vynlist_files`, fuera de la base, así que **no hay que pisarla con el archivo de fotos del respaldo**:
+
+```bash
+bash deploy/app.sh exec api node dist/cli/delete-account.js --repeat
+```
 
 Para comprobar un respaldo sin tocar la base real, se restaura en una temporal:
 
@@ -131,6 +145,19 @@ docker exec portfolio-postgres createdb -U postgres vynlist_restore_test
 docker exec -i portfolio-postgres pg_restore -U postgres -d vynlist_restore_test --no-owner --exit-on-error < vynlist_db.dump
 docker exec portfolio-postgres dropdb -U postgres vynlist_restore_test
 ```
+
+## Monitoreo
+
+| Quién mira                                       | Qué revisa                                                     | Cómo avisa                                         |
+| ------------------------------------------------ | -------------------------------------------------------------- | -------------------------------------------------- |
+| El worker, cada hora                             | Respaldo con más de 26 horas, Spotify en 403 y tareas fallidas | Email al administrador, uno por problema y por día |
+| `.github/workflows/monitor.yml`, cada 30 minutos | Que respondan la web, la base, Redis y el worker               | Falla la ejecución, y GitHub manda un email        |
+
+En el panel, Plataforma muestra lo mismo al momento, con el último uso real de cada proveedor.
+
+- El de GitHub empieza a correr cuando está en `main`. Se prueba a mano desde Actions, con "Run workflow".
+- GitHub lo pausa tras 60 días sin actividad en el repositorio y avisa por email. Se reactiva desde Actions.
+- El primer aviso de respaldo necesita que `backup.sh` haya terminado una vez con esta versión.
 
 ## Operación
 
