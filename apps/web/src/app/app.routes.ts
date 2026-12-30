@@ -145,6 +145,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/profile/change-password').then((m) => m.ChangePassword),
   },
   {
+    path: 'admin',
+    pathMatch: 'full',
+    title: 'Resumen · Vynlist',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/summary').then((m) => m.Summary),
+  },
+  {
     path: 'admin/reports',
     title: 'Denuncias · Vynlist',
     canActivate: [adminGuard],
@@ -152,13 +159,13 @@ export const routes: Routes = [
   },
   {
     path: 'admin/platform',
-    title: 'Registro e invitaciones · Vynlist',
+    title: 'Plataforma · Vynlist',
     canActivate: [adminGuard],
     loadComponent: () => import('./features/admin/platform').then((m) => m.Platform),
   },
   {
     path: 'admin/resources',
-    title: 'Recursos del catálogo · Vynlist',
+    title: 'Recursos · Vynlist',
     canActivate: [adminGuard],
     loadComponent: () => import('./features/admin/resources').then((m) => m.Resources),
   },

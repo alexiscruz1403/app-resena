@@ -1,5 +1,13 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { Component, computed, type ElementRef, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  type ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import type {
@@ -9,6 +17,7 @@ import type {
   AdminReleaseDetail,
   AdminReleases,
   EditRelease,
+  Missing,
   NewRelease,
   ReleaseKind,
 } from '@vynlist/shared';
@@ -17,11 +26,13 @@ import { Dialog } from '../../shared/dialog';
 import { Field, FormError } from '../../shared/field';
 import { filled, messageOf, rule, send } from '../../shared/forms';
 import { Icon } from '../../shared/icon';
+import { LoadMore } from '../../shared/load-more';
 import { LoadError } from '../../shared/notices';
+import { Paged } from '../../shared/paged';
 import { SkeletonRows } from '../../shared/skeleton';
 import { KIND_NAME, pluralize } from '../../shared/text';
 import { Toasts } from '../../shared/toasts';
-import { AdminNav } from './admin-nav';
+import { DuplicateList } from './duplicates';
 
 interface ReleaseForm {
   title: string;
@@ -45,25 +56,31 @@ const split = (text: string, by: RegExp) =>
     .map((part) => part.trim())
     .filter(Boolean);
 const DEBOUNCE_MS = 350;
+const LACKS: Record<Missing, string> = {
+  genre: 'Sin género',
+  cover: 'Sin portada',
+  musicbrainz: 'Sin MusicBrainz',
+};
 
-/** Add what no source has, correct a record and join a repeated song (CAT-10). */
+/** Find what is incomplete, add what no source has, and join repeated songs (ADM-6, ADM-7). */
 @Component({
   selector: 'app-resources',
   imports: [
-    AdminNav,
     Dialog,
+    DuplicateList,
     Field,
     FormError,
     FormField,
     FormRoot,
     Icon,
     LoadError,
+    LoadMore,
     RouterLink,
     SkeletonRows,
   ],
-  template: `<div class="page">
-      <h1 #heading class="title-1 outline-none" tabindex="-1">Recursos del catálogo</h1>
-      <app-admin-nav />
+  template: `<div class="page page-wide">
+      <h1 #heading class="title-1 outline-none" tabindex="-1">Recursos</h1>
+      <app-duplicates (merged)="load()" (solved)="heading.focus()" />
       <div class="flex flex-wrap items-end gap-3">
         <div class="grid flex-[1_1_16rem] gap-1.5">
           <label class="font-semibold" for="admin-q">Disco o artista</label>
@@ -74,54 +91,101 @@ const DEBOUNCE_MS = 350;
             autocomplete="off"
             maxlength="100"
             class="input"
-            (input)="type(query, search.value)"
+            (input)="type(search.value)"
           />
         </div>
         <button type="button" class="btn btn-primary" (click)="add()">
           <app-icon name="plus" [size]="18" />Agregar recurso
         </button>
       </div>
-      @if (releases.hasValue()) {
-        <p class="text-[0.875rem] text-ink-2" role="status">
-          {{ pluralize(releases.value().releases.length, 'disco', 'discos') }}
-        </p>
-        <ul class="border-t border-line">
-          @for (release of releases.value().releases; track release.id) {
-            <li class="border-b border-line py-3">
-              <div class="flex items-center justify-between gap-3">
-                <a
-                  class="row-link min-w-0 rounded-base"
-                  [routerLink]="['/release', release.publicId]"
-                >
-                  <b class="block font-semibold wrap-anywhere">{{ name(release) }}</b>
-                  <small class="block text-[0.875rem] text-ink-2 wrap-anywhere">{{
-                    describe(release)
-                  }}</small>
-                </a>
-                <button
-                  type="button"
-                  class="btn"
-                  [attr.aria-label]="'Editar ' + name(release)"
-                  (click)="edit(release.id)"
-                >
-                  <app-icon name="edit" [size]="18" />Editar
-                </button>
-              </div>
-            </li>
-          } @empty {
-            <li class="empty">
-              {{
-                query()
-                  ? 'Ningún disco coincide. Probá con otro nombre.'
-                  : 'Todavía no hay discos registrados. Se suman solos cuando alguien los abre.'
-              }}
-            </li>
-          }
-        </ul>
-      } @else if (releases.isLoading()) {
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrar por lo que falta">
+        @for (filter of filters(); track filter.missing) {
+          <button
+            type="button"
+            class="btn chip"
+            [attr.aria-pressed]="missing() === filter.missing"
+            (click)="show(filter.missing)"
+          >
+            {{ filter.name }}
+          </button>
+        }
+      </div>
+      @if (releases().length) {
+        <table class="w-full text-left" [class.opacity-60]="list.loading() && !list.appending()">
+          <caption class="sr-only">
+            Discos registrados
+          </caption>
+          <thead>
+            <tr class="border-b border-line text-[0.875rem] text-ink-2">
+              <th scope="col" class="py-2 font-medium">Disco</th>
+              <th scope="col" class="hidden py-2 pl-3 text-right font-medium md:table-cell">
+                Reseñas
+              </th>
+              <th scope="col" class="py-2 pl-3"><span class="sr-only">Editar</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (release of releases(); track release.id) {
+              <tr class="border-b border-line">
+                <th scope="row" class="py-2.5 font-normal">
+                  <a
+                    class="row-link block rounded-base"
+                    [routerLink]="['/release', release.publicId]"
+                  >
+                    <b class="block font-semibold wrap-anywhere">{{ name(release) }}</b>
+                    <small class="block text-[0.875rem] text-ink-2 wrap-anywhere">{{
+                      describe(release)
+                    }}</small>
+                  </a>
+                  @if (release.missing.length) {
+                    <span class="mt-1 flex flex-wrap gap-1.5">
+                      @for (missing of release.missing; track missing) {
+                        <span
+                          class="rounded-small bg-warning px-1.5 text-[0.875rem] text-on-warning"
+                          >{{ lacks[missing] }}</span
+                        >
+                      }
+                    </span>
+                  }
+                </th>
+                <td class="hidden py-2.5 pl-3 text-right tabular-nums md:table-cell">
+                  {{ release.reviews }}
+                </td>
+                <td class="py-2.5 pl-3 text-right">
+                  <button
+                    type="button"
+                    class="btn"
+                    [attr.aria-label]="'Editar ' + name(release)"
+                    (click)="edit(release.id)"
+                  >
+                    <app-icon name="edit" [size]="18" />Editar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      <p class="sr-only" role="status">{{ found() }}</p>
+      @if (list.loading() && (list.appending() || !list.last())) {
         <app-skeleton-rows [count]="5" />
-      } @else {
-        <app-load-error heading="No pudimos cargar los recursos" (retry)="releases.reload()" />
+      } @else if (list.failed()) {
+        <app-load-error
+          heading="No pudimos cargar los recursos"
+          (retry)="load(list.appending() ? (next() ?? 0) : 0)"
+        />
+      } @else if (next() && !list.loading()) {
+        <app-load-more (reached)="load(next()!)" />
+      } @else if (!releases().length) {
+        <p class="empty">
+          {{
+            query()
+              ? 'Ningún disco coincide. Probá con otro nombre.'
+              : missing()
+                ? 'A ningún disco le falta esto.'
+                : 'Todavía no hay discos registrados. Se suman solos cuando alguien los abre.'
+          }}
+        </p>
       }
     </div>
 
@@ -215,7 +279,7 @@ const DEBOUNCE_MS = 350;
           maxlength="100"
           class="input"
           [value]="recordingQuery()"
-          (input)="type(recordingQuery, recordingSearch.value); duplicate.set(null)"
+          (input)="typeRecording(recordingSearch.value)"
         />
       </div>
       @if (recordings.error()) {
@@ -268,10 +332,38 @@ export class Resources {
   protected readonly pluralize = pluralize;
   protected readonly kinds = Object.entries(KIND_NAME);
   protected readonly query = signal('');
-  protected readonly releases = httpResource<AdminReleases>(() => ({
-    url: '/api/admin/resources/releases',
-    params: { q: this.query() },
-  }));
+  protected readonly missing = signal<Missing | ''>('');
+  protected readonly lacks = LACKS;
+  protected readonly list = new Paged<AdminReleases>();
+  protected readonly next = computed(() => this.list.last()?.nextOffset ?? null);
+  /** One that changes page while the list grows does not show twice. */
+  protected readonly releases = computed(() => [
+    ...new Map(
+      this.list.pages().flatMap((page) => page.releases.map((release) => [release.id, release])),
+    ).values(),
+  ]);
+  protected readonly filters = computed(() => {
+    const counts = this.list.last()?.counts;
+    const all: { missing: Missing | ''; name: string; count: number | undefined }[] = [
+      { missing: '', name: 'Todos', count: counts?.all },
+      ...(['genre', 'cover', 'musicbrainz'] as const).map((missing) => ({
+        missing,
+        name: LACKS[missing],
+        count: counts?.[missing],
+      })),
+    ];
+    return all.map(({ missing, name, count }) => ({
+      missing,
+      name: count === undefined ? name : `${name} (${count})`,
+    }));
+  });
+  protected readonly found = computed(() => {
+    if (!this.list.settled()) return '';
+    const { length } = this.releases();
+    return this.next()
+      ? `Se muestran ${length} discos, hay más`
+      : pluralize(length, 'disco', 'discos');
+  });
 
   protected readonly editing = signal<AdminReleaseDetail | null>(null);
   protected readonly form = form(signal(empty()), (path) => {
@@ -300,6 +392,7 @@ export class Resources {
       : undefined,
   );
 
+  private readonly duplicates = viewChild.required(DuplicateList);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly formDialog = viewChild.required<Dialog>('formDialog');
   private readonly mergeDialog = viewChild.required<Dialog>('mergeDialog');
@@ -311,9 +404,41 @@ export class Resources {
       .filter(Boolean)
       .join(', ');
 
-  protected type(target: typeof this.query, value: string): void {
+  constructor() {
+    this.load();
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.#debounce);
+      this.list.stop();
+    });
+  }
+
+  protected load(offset = 0): void {
+    const missing = this.missing();
+    this.list.load(
+      this.#http.get<AdminReleases>('/api/admin/resources/releases', {
+        params: { q: this.query(), ...(missing && { missing }), offset },
+      }),
+      offset > 0,
+    );
+  }
+
+  protected show(missing: Missing | ''): void {
+    this.missing.set(missing);
+    this.load();
+  }
+
+  protected type(value: string): void {
     clearTimeout(this.#debounce);
-    this.#debounce = setTimeout(() => target.set(value), DEBOUNCE_MS);
+    this.#debounce = setTimeout(() => {
+      this.query.set(value.trim());
+      this.load();
+    }, DEBOUNCE_MS);
+  }
+
+  protected typeRecording(value: string): void {
+    this.duplicate.set(null);
+    clearTimeout(this.#debounce);
+    this.#debounce = setTimeout(() => this.recordingQuery.set(value), DEBOUNCE_MS);
   }
 
   protected add(): void {
@@ -364,7 +489,7 @@ export class Resources {
     });
     if (!done) return;
     this.formDialog().close();
-    this.releases.reload();
+    this.#refresh();
     this.#toasts.show(editing ? 'Cambios guardados' : 'Recurso agregado');
   }
 
@@ -388,7 +513,7 @@ export class Resources {
         }),
       );
       this.mergeDialog().close();
-      this.releases.reload();
+      this.#refresh();
       this.#toasts.show('Canciones unidas');
       this.heading().nativeElement.focus();
     } catch (error) {
@@ -396,5 +521,11 @@ export class Resources {
     } finally {
       this.merging.set(false);
     }
+  }
+
+  /** What changed can also be, or stop being, a repeated song. */
+  #refresh(): void {
+    this.load();
+    this.duplicates().reload();
   }
 }

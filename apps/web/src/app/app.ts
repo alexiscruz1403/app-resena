@@ -1,7 +1,7 @@
-import { Component, computed, type ElementRef, inject, viewChild } from '@angular/core';
+import { Component, computed, type ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, map, pairwise } from 'rxjs';
+import { filter, map, pairwise, tap } from 'rxjs';
 import { AppState } from './core/app-state';
 import { Connection } from './core/connection';
 import { Install } from './core/install';
@@ -21,7 +21,13 @@ interface Section {
   name: string;
   icon: IconName;
   pending?: string;
+  /** How many wait, to show the number. */
+  count?: number;
+  /** Where there is little room. */
+  short?: string;
 }
+
+const pathOf = (url: string) => url.split(/[?#]/)[0]!;
 
 @Component({
   selector: 'app-root',
@@ -68,7 +74,30 @@ export class App {
     return { icon: 'offline', text: state === 'offline' ? 'Sin conexión' : 'Sin servicio' };
   });
   protected readonly catalog = this.#appState.catalog;
-  protected readonly sections = computed((): Section[] => [
+  readonly #router = inject(Router);
+  readonly #path = signal(pathOf(this.#router.url));
+  /** The administration has its own navigation. */
+  protected readonly inAdmin = computed(() => /^\/admin(\/|$)/.test(this.#path()));
+  protected readonly sections = computed(() =>
+    this.inAdmin() ? this.#adminSections() : this.#mainSections(),
+  );
+  readonly #adminSections = computed((): Section[] => {
+    const { reports } = this.#notices();
+    return [
+      { path: '/admin', name: 'Resumen', icon: 'chart' },
+      {
+        path: '/admin/reports',
+        name: 'Denuncias',
+        icon: 'report',
+        count: reports,
+        pending: reports ? `${reports} por revisar` : '',
+      },
+      { path: '/admin/resources', name: 'Recursos', icon: 'disc' },
+      { path: '/admin/platform', name: 'Plataforma', icon: 'server' },
+      { path: '/', name: 'Volver a la app', short: 'Volver', icon: 'back' },
+    ];
+  });
+  readonly #mainSections = computed((): Section[] => [
     { path: '/', name: 'Inicio', icon: 'home' },
     ...(this.#appState.catalog()
       ? [
@@ -96,14 +125,21 @@ export class App {
     // The browser offers to install it only once, early.
     inject(Install);
     // A screen reader starts reading the new page, not the link that was pressed.
-    inject(Router)
-      .events.pipe(
+    this.#router.events
+      .pipe(
         filter((event) => event instanceof NavigationEnd),
-        map((event) => event.urlAfterRedirects.split('?')[0]),
+        map((event) => pathOf(event.urlAfterRedirects)),
+        tap((path) => this.#path.set(path)),
         pairwise(),
         filter(([before, now]) => before !== now),
         takeUntilDestroyed(),
       )
       .subscribe(() => this.content().nativeElement.focus({ preventScroll: true }));
+  }
+
+  /** With an address, the router would take it as another page. */
+  protected skip(event: Event): void {
+    event.preventDefault();
+    this.content().nativeElement.focus();
   }
 }

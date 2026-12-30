@@ -9,17 +9,17 @@ import { Install } from '../../core/install';
 import { Session } from '../../core/session';
 import { SignOut } from '../../core/sign-out';
 import { Confirm } from '../../shared/confirm';
-import { CONTACT_EMAIL } from '../../shared/contact';
 import { messageOf } from '../../shared/forms';
 import { Icon } from '../../shared/icon';
 import { Toasts } from '../../shared/toasts';
 import { pluralize } from '../../shared/text';
 import { LegalLinks } from '../legal/legal-links';
 import { BlockedPeople } from './blocked-people';
+import { OwnData } from './own-data';
 
 @Component({
   selector: 'app-account',
-  imports: [BlockedPeople, Icon, LegalLinks, RouterLink],
+  imports: [BlockedPeople, Icon, LegalLinks, OwnData, RouterLink],
   template: `<div class="page">
     <h1 class="title-1">Cuenta</h1>
     @if (me(); as user) {
@@ -64,16 +64,7 @@ import { BlockedPeople } from './blocked-people';
           ><app-icon name="lock" [size]="18" />Cambiar contraseña</a
         >
       </section>
-      <section class="panel">
-        <h2 class="title-2">Tus datos</h2>
-        <p>
-          Para recibir una copia de tus datos o borrar tu cuenta, escribinos desde
-          <b class="font-semibold wrap-anywhere">{{ user.email }}</b> a
-          <a class="underline underline-offset-4 wrap-anywhere" [href]="'mailto:' + contact">{{
-            contact
-          }}</a>.
-        </p>
-      </section>
+      <app-own-data [user]="user" />
       <section class="panel">
         <h2 class="title-2">{{ install.installed() ? 'App instalada' : 'Instalar la app' }}</h2>
         @if (install.installed()) {
@@ -98,22 +89,16 @@ import { BlockedPeople } from './blocked-people';
       @if (user.role === 'admin') {
         <section class="panel">
           <h2 class="title-2">Administración</h2>
-          <div class="flex flex-wrap gap-2.5">
-            <a class="btn" routerLink="/admin/reports"
-              ><app-icon name="report" [size]="18" />Denuncias
-              @if (notices.current().reports) {
-                <span class="count-badge"
-                  >{{ notices.current().reports }}<span class="sr-only"> por revisar</span></span
-                >
-              }
-            </a>
-            <a class="btn" routerLink="/admin/platform"
-              ><app-icon name="shield" [size]="18" />Registro e invitaciones</a
-            >
-            <a class="btn" routerLink="/admin/resources"
-              ><app-icon name="disc" [size]="18" />Recursos del catálogo</a
-            >
-          </div>
+          <p>Actividad, denuncias, recursos del catálogo y estado de la app.</p>
+          <a class="btn" routerLink="/admin"
+            ><app-icon name="chart" [size]="18" />Abrir el panel
+            @if (notices.current().reports) {
+              <span class="count-badge"
+                >{{ notices.current().reports
+                }}<span class="sr-only"> denuncias por revisar</span></span
+              >
+            }
+          </a>
         </section>
       }
       <app-legal-links />
@@ -130,7 +115,6 @@ export class Account {
   readonly #lists = inject(KeptLists);
   protected readonly notices = inject(Notices);
   protected readonly me = this.#session.me;
-  protected readonly contact = CONTACT_EMAIL;
   protected readonly busy = signal(false);
 
   protected async setPublic(isPublic: boolean, toggle?: HTMLInputElement): Promise<void> {

@@ -207,6 +207,11 @@
     gap: 1.5rem;
     padding: 1.25rem 1rem;
   }
+  /* The administration has tables and charts. */
+  .page-wide {
+    max-width: 76rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
   @media (width >= 700px) {
     .page {
       padding-inline: 1.5rem;

@@ -12,7 +12,7 @@ export interface LegalText {
  * TERMS_VERSION.
  */
 export const UPDATED =
-  'Versión 2, del 29 de diciembre de 2026. Actualizada con el uso sin conexión.';
+  'Versión 3, del 30 de diciembre de 2026. Suma los totales de actividad que ve la administración, y la descarga y el borrado desde tu cuenta.';
 
 export const TERMS: LegalText = {
   title: 'Términos de uso',
@@ -23,7 +23,7 @@ export const TERMS: LegalText = {
       heading: 'Qué es esta app',
       content: [
         'Es un espacio sobre música para un grupo chico: un administrador y hasta cinco invitados. Permite puntuar y reseñar música, seguir a otras personas, y comentar sus reseñas. No es comercial y no tiene publicidad.',
-        'Se ofrece como está. Puede fallar o dejar de funcionar. Si se cierra, avisamos antes para que pidas tus datos.',
+        'Se ofrece como está. Puede fallar o dejar de funcionar. Si se cierra, avisamos antes para que descargues tus datos.',
       ],
     },
     {
@@ -31,6 +31,7 @@ export const TERMS: LegalText = {
       content: [
         'Para tener una cuenta hay que tener al menos 18 años. No te pedimos la fecha de nacimiento: alcanza con que lo declares al aceptar.',
         'La cuenta es de una sola persona. Cuidá tu contraseña y cambiala si creés que alguien más la conoce.',
+        'Podés eliminarla cuando quieras, desde Cuenta.',
       ],
     },
     {
@@ -86,7 +87,7 @@ export const TERMS: LegalText = {
 export const PRIVACY: LegalText = {
   title: 'Política de privacidad',
   summary:
-    'En pocas palabras: guardamos lo necesario para que la app funcione, no lo vendemos y podés pedir una copia o que lo borremos.',
+    'En pocas palabras: guardamos lo necesario para que la app funcione, no lo vendemos y podés descargarlo o borrarlo desde tu cuenta.',
   sections: [
     {
       heading: 'Quién es responsable',
@@ -105,7 +106,7 @@ export const PRIVACY: LegalText = {
           'Las denuncias que hacés, con tu usuario, y lo que decide la administración.',
           'Tus últimas 8 búsquedas. Podés borrarlas desde Buscar.',
           'Cuándo creaste la cuenta y qué versión de estos textos aceptaste.',
-          'Un código que sale de tu dirección IP, por un minuto, para limitar los intentos de ingreso y registro.',
+          'Un código que sale de tu dirección IP, por un minuto, para limitar cuántos pedidos acepta la app.',
         ],
         'El nombre no tiene que ser el completo. La contraseña se guarda de forma que nadie puede leerla.',
       ],
@@ -113,7 +114,8 @@ export const PRIVACY: LegalText = {
     {
       heading: 'Para qué lo usamos',
       content: [
-        'Solo para que la app funcione y para cuidar la convivencia. No armamos perfiles de publicidad.',
+        'Para que la app funcione y para cuidar la convivencia. No armamos perfiles de publicidad.',
+        'También para que la administración vea cuánto se usa la app: cuántas reseñas, comentarios y personas activas hubo, cómo se reparten los puntajes y los géneros, y qué discos se reseñaron más. Son totales, sin nombres, y no se usan tus búsquedas. Como el grupo es chico, un total puede delatar a alguien.',
       ],
     },
     {
@@ -142,7 +144,8 @@ export const PRIVACY: LegalText = {
     {
       heading: 'Cuánto tiempo los guardamos',
       content: [
-        'Hasta que los borres o pidas que borremos tu cuenta. En las copias de respaldo desaparecen a los 30 días. Un registro sin confirmar se borra a las 24 horas.',
+        'Hasta que los borres o elimines tu cuenta. En las copias de respaldo desaparecen a los 30 días. Un registro sin confirmar se borra a las 24 horas.',
+        'Al eliminar tu cuenta se borran tu perfil, tu foto, tus puntajes, tus reseñas, tus comentarios, tus seguimientos y todo lo demás que es tuyo. Las denuncias que hiciste quedan sin decir que fueron tuyas. Queda un código interno de la cuenta, sin tu nombre ni tu email, para volver a borrarla si se restaura una copia de respaldo, y el registro de lo que decidió la administración, que solo guarda códigos.',
         'Una denuncia resuelta y el registro de lo que hace la administración se borran al año. Si el contenido sigue oculto, su denuncia se conserva para poder revisar la decisión.',
       ],
     },
@@ -166,7 +169,8 @@ export const PRIVACY: LegalText = {
     {
       heading: 'Tus derechos',
       content: [
-        `Podés corregir tu nombre, tu foto y tu descripción desde Editar perfil. Para recibir una copia de tus datos, corregir otra cosa o borrar tu cuenta, escribí a ${CONTACT_EMAIL} desde el email de tu cuenta. Respondemos un pedido de acceso en 10 días corridos, y una corrección o un borrado en 5 días hábiles.`,
+        'Desde Editar perfil podés corregir tu nombre, tu foto y tu descripción. Desde Cuenta podés descargar una copia de tus datos y eliminar la cuenta.',
+        `Para corregir otra cosa, o si no podés entrar, escribí a ${CONTACT_EMAIL} desde el email de tu cuenta. Respondemos un pedido de acceso en 10 días corridos, y una corrección o un borrado en 5 días hábiles.`,
         'Si no estás conforme con la respuesta, podés reclamar ante la Agencia de Acceso a la Información Pública, que controla la Ley 25.326 en Argentina.',
       ],
     },

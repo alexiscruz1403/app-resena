@@ -1,5 +1,11 @@
 <div [class]="framed() ? 'min-h-dvh lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]' : ''">
   @if (framed()) {
+  <a
+    href="#content"
+    class="btn btn-primary sr-only !fixed top-2 left-2 z-20 focus:not-sr-only focus:!inline-flex focus:!px-4"
+    (click)="skip($event)"
+    >Saltar al contenido</a
+  >
   <header
     class="flex items-center justify-between bg-frame px-4 py-1.5 text-on-violet lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:px-3 lg:py-5"
   >
@@ -9,7 +15,7 @@
       >Vynlist</a
     >
     <nav
-      aria-label="Principal"
+      [attr.aria-label]="inAdmin() ? 'Administración' : 'Principal'"
       class="fixed inset-x-0 bottom-0 z-10 flex gap-1 bg-frame px-1 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] lg:static lg:mt-5 lg:grid lg:p-0"
     >
       @for (section of sections(); track section.path) {
@@ -18,17 +24,24 @@
         routerLinkActive="bg-highlight !text-on-violet"
         ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
-        class="grid flex-1 justify-items-center gap-0.5 rounded-base py-2 text-[0.8125rem] font-semibold text-muted lg:flex lg:min-h-11.5 lg:items-center lg:gap-3 lg:px-3 lg:py-0 lg:text-[1.0625rem]"
+        class="relative grid flex-1 justify-items-center gap-0.5 rounded-base py-2 text-[0.8125rem] font-semibold text-muted lg:flex lg:min-h-11.5 lg:items-center lg:gap-3 lg:px-3 lg:py-0 lg:text-[1.0625rem]"
       >
         <span class="relative inline-flex">
           <app-icon [name]="section.icon" [size]="22" />
-          @if (section.pending) {<i class="dot"></i>}
+          @if (section.pending && !section.count) {<i class="dot"></i>}
         </span>
         <span
-          >{{ section.name }}@if (section.pending) {<span class="sr-only"
-            >. {{ section.pending }}</span
-          >}</span
+          >@if (section.short) {<span class="lg:hidden">{{ section.short }}</span
+          ><span class="hidden lg:inline">{{ section.name }}</span>} @else {{{ section.name }}}@if
+          (section.pending) {<span class="sr-only">. {{ section.pending }}</span>}</span
         >
+        @if (section.count) {
+        <span
+          class="count-badge absolute top-1 left-1/2 ml-1 text-center lg:static lg:ml-auto"
+          aria-hidden="true"
+          >{{ section.count }}</span
+        >
+        }
       </a>
       }
     </nav>
@@ -46,6 +59,7 @@
   }
   <main
     #content
+    id="content"
     tabindex="-1"
     class="min-w-0 outline-none"
     [class]="framed() ? 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-(--main-end) lg:[--main-end:4rem]' : ''"
