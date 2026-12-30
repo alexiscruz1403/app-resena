@@ -18,6 +18,7 @@
     "db:up": "docker compose up -d --wait",
     "db:generate": "pnpm --filter @vinlist/server db:generate",
     "db:migrate": "pnpm --filter @vinlist/server db:migrate",
+    "db:clear": "pnpm --filter @vinlist/server clear-data",
     "prepare": "husky || true"
   },
   "devDependencies": {

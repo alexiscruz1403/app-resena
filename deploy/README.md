@@ -86,6 +86,21 @@ Cada persona elimina su cuenta desde Cuenta. La del administrador solo se elimin
 bash deploy/app.sh exec api node dist/cli/delete-account.js @usuario
 ```
 
+## Limpiar datos de prueba
+
+Sin `--yes` solo muestra qué borraría. No se puede deshacer, así que conviene hacer antes un respaldo con `bash deploy/backup.sh`.
+
+```bash
+bash deploy/app.sh exec api node dist/cli/clear-data.js --all                  # toda la base
+bash deploy/app.sh exec api node dist/cli/clear-data.js persona@ejemplo.com    # una persona
+```
+
+- `--all` borra a los invitados, toda la actividad, las denuncias, las invitaciones, el catálogo, las tareas pendientes y Redis. Quedan la cuenta del administrador y los ajustes.
+- Con el email de un invitado, borra su cuenta y todo lo suyo.
+- Con el del administrador, su cuenta queda y se borra solo su actividad: reseñas, comentarios, me gusta, seguidores, bloqueos, búsquedas y recomendaciones.
+
+Un dispositivo con cambios sin enviar los vuelve a subir cuando se conecta.
+
 ## Límites de uso
 
 Cada dirección IP puede hacer 600 pedidos por minuto, sin contar `/api/health`. Se cambia con `MAX_REQUESTS_PER_MINUTE` en `api.env`. Las acciones más costosas, como buscar o descargar los datos, tienen además un tope propio en el código.

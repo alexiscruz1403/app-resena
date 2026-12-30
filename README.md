@@ -48,6 +48,8 @@ The link of a public profile shows its name and photo when it is shared. Those a
 
 The administrator can not delete their own account from the app. From the server, `node dist/cli/delete-account.js @username` deletes any of them.
 
+To remove test data, `pnpm db:clear --all` empties the database and `pnpm db:clear someone@example.com` removes one person. Both only say what they would delete until `--yes` is added. The account of the administrator always stays: only their reviews, comments, followers and the rest of their activity are removed.
+
 The worker emails the administrator when a backup is late, Spotify rejects the requests or a job fails, and [a scheduled workflow](.github/workflows/monitor.yml) checks from outside that the app answers.
 
 | Command                                                | What it does                          |
