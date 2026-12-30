@@ -10,10 +10,10 @@ import { pluralize } from '../../shared/text';
 @Component({
   selector: 'app-reaction-bar',
   imports: [Icon, RouterLink],
-  host: { class: 'flex flex-wrap items-center gap-2' },
+  host: { class: 'flex flex-wrap items-center gap-1' },
   template: `@let r = review();
     @if (r.isMine) {
-      <span class="inline-flex min-h-11 items-center gap-2 px-2 tabular-nums">
+      <span class="inline-flex min-h-11 items-center gap-2 px-2.5 font-semibold tabular-nums">
         <app-icon name="like" [size]="18" /><span aria-hidden="true">{{ r.likes }}</span
         ><span class="sr-only">{{ likes() }}</span>
       </span>
@@ -21,6 +21,7 @@ import { pluralize } from '../../shared/text';
       <button
         type="button"
         class="btn like tabular-nums"
+        [class.btn-quiet]="!alone()"
         [attr.aria-pressed]="r.liked"
         [attr.aria-label]="'Me gusta, ' + r.likes"
         (click)="reactions.toggleLike(r)"
@@ -30,7 +31,7 @@ import { pluralize } from '../../shared/text';
     }
     @if (!alone()) {
       <a
-        class="btn tabular-nums"
+        class="btn btn-quiet tabular-nums"
         [routerLink]="['/review', r.id]"
         [attr.aria-label]="'Ver la reseña, ' + comments()"
       >
@@ -41,12 +42,28 @@ import { pluralize } from '../../shared/text';
       <button
         type="button"
         class="btn"
+        [class.btn-quiet]="!alone()"
         [attr.aria-label]="'Denunciar la reseña de ' + r.author.name"
         (click)="reporting.target.set({ kind: 'review', id: r.id, name: r.author.name })"
       >
         <app-icon name="report" [size]="18" />{{ alone() ? 'Denunciar' : '' }}
       </button>
     }`,
+  styles: `
+    /* Inside a row: only the words. */
+    .btn-quiet,
+    .btn-quiet:disabled {
+      min-width: 2.75rem;
+      background: none;
+      padding: 0 0.625rem;
+    }
+    .like[aria-pressed='true'] {
+      color: var(--color-primary-text);
+    }
+    .like[aria-pressed='true'] path {
+      fill: currentColor;
+    }
+  `,
 })
 export class ReactionBar {
   readonly review = input.required<Review>();

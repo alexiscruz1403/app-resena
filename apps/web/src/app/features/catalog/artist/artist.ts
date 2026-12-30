@@ -68,6 +68,7 @@ const FILTERS: { kind: ReleaseKind | undefined; name: string }[] = [
     RouterLink,
     Cover,
   ],
+  styleUrl: '../../../shared/scene.css',
   templateUrl: './artist.html',
 })
 export class Artist {

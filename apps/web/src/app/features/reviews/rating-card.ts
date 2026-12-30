@@ -25,61 +25,50 @@ import { Sync } from '../../core/sync';
 import { Icon } from '../../shared/icon';
 import { Toasts } from '../../shared/toasts';
 import { Conflict } from './conflict';
+import { Dial, START } from './dial';
 import { HoldButton } from './hold-button';
-import { Ruler, START } from './ruler';
 
 let next = 0;
 
 /** Score and comment of a song or an artist. On the side of a record, in its page or in a sheet. */
 @Component({
   selector: 'app-rating-card',
-  imports: [Conflict, HoldButton, Icon, RouterLink, Ruler],
-  host: { class: 'block overflow-hidden bg-surface', '[class.rounded-base]': '!closable()' },
-  template: `<div class="rating-head grid gap-3 bg-hero px-4.5 py-4 text-on-violet">
-      <header class="flex min-h-11 items-center gap-3">
+  imports: [Conflict, Dial, HoldButton, Icon, RouterLink],
+  host: { class: 'block overflow-hidden', '[class.glass]': '!closable()' },
+  template: `<div
+      class="rating-head grid gap-3.5 px-5 pb-1"
+      [class]="closable() ? 'pt-1' : 'pt-4.5'"
+    >
+      <header
+        class="flex min-h-11 items-center gap-3"
+        [class]="closable() ? 'touch-none select-none' : ''"
+      >
         <div class="min-w-0 flex-1">
           <h2 class="title-2 wrap-anywhere">{{ heading() }}</h2>
-          <p class="text-[0.875rem] text-muted">{{ detail() }}</p>
+          <p class="text-[0.9375rem] text-ink-2">{{ detail() }}</p>
         </div>
         @if (closable()) {
-          <button
-            type="button"
-            class="btn w-11 bg-highlight px-0"
-            aria-label="Cerrar"
-            (click)="closed.emit()"
-          >
+          <button type="button" class="btn w-11 px-0" aria-label="Cerrar" (click)="closed.emit()">
             <app-icon name="close" />
           </button>
         }
       </header>
-      <output
-        class="block text-center text-[4.75rem] leading-none font-bold tracking-[-0.04em] tabular-nums"
-        [class.text-muted]="score() === null"
-        aria-live="off"
-        >{{ score() === null ? '–' : format(score()!) }}</output
-      >
-      <app-ruler [label]="'Puntaje de ' + target().name" [(value)]="score" />
-      <div class="flex items-center justify-between gap-2 text-center">
-        <button
-          type="button"
-          class="btn w-11 bg-highlight px-0"
-          aria-label="Bajar 0.1"
-          (click)="step(-0.1)"
-        >
+      <app-dial [label]="'Puntaje de ' + target().name" [(value)]="score">
+        <output class="score text-[4rem]" [class.text-ink-2]="score() === null" aria-live="off">{{
+          score() === null ? '–' : format(score()!)
+        }}</output>
+      </app-dial>
+      <div class="relative flex items-center justify-between gap-2 text-center">
+        <button type="button" class="btn size-12 px-0" aria-label="Bajar 0.1" (click)="step(-0.1)">
           <app-icon name="minus" />
         </button>
-        <small class="text-[0.875rem] text-muted">Arrastrá la regla o ajustá de a 0.1</small>
-        <button
-          type="button"
-          class="btn w-11 bg-highlight px-0"
-          aria-label="Subir 0.1"
-          (click)="step(0.1)"
-        >
+        <small class="max-w-36 text-[0.875rem] text-ink-2">Girá el dial o ajustá de a 0.1</small>
+        <button type="button" class="btn size-12 px-0" aria-label="Subir 0.1" (click)="step(0.1)">
           <app-icon name="plus" />
         </button>
       </div>
     </div>
-    <div class="grid gap-3.5 px-4.5 pt-4 pb-4.5">
+    <div class="grid gap-3.5 px-5 pt-4 pb-5">
       @if (conflict(); as data) {
         <app-conflict [name]="target().name" [change]="data" (chosen)="resolved()" />
       } @else {
@@ -99,7 +88,7 @@ let next = 0;
           ></textarea>
         </div>
         <p class="font-semibold text-error empty:hidden" role="alert">{{ problem() }}</p>
-        <div class="flex gap-2.5">
+        <div class="flex flex-wrap gap-2.5">
           @if (current().score !== null) {
             <button appHold class="flex-auto px-3" [disabled]="busy()" (held)="clear()">
               Mantené: borrar
@@ -139,7 +128,7 @@ export class RatingCard implements OnDestroy {
   readonly #reviews = inject(Reviews);
   readonly #sync = inject(Sync);
   readonly #toasts = inject(Toasts);
-  private readonly ruler = viewChild.required(Ruler);
+  private readonly dial = viewChild.required(Dial);
   #gone = false;
 
   /**
@@ -156,7 +145,8 @@ export class RatingCard implements OnDestroy {
     },
     { equal: (a, b) => a.key === b.key },
   );
-  protected readonly score = linkedSignal(() => this.#start().score);
+  /** Also what the page draws while it changes. */
+  readonly score = linkedSignal(() => this.#start().score);
   protected readonly body = linkedSignal(() => this.#start().body ?? '');
   protected readonly problem = linkedSignal(() => (this.#start(), ''));
   protected readonly conflict = computed(() => this.#sync.conflictOf(this.target()));
@@ -169,7 +159,7 @@ export class RatingCard implements OnDestroy {
   });
 
   focus(): void {
-    this.ruler().focus();
+    this.dial().focus();
   }
 
   /** What was changed and not saved yet. */
@@ -179,14 +169,14 @@ export class RatingCard implements OnDestroy {
   }
 
   protected step(change: number): void {
-    this.ruler().set((this.score() ?? START) + change);
+    this.dial().set((this.score() ?? START) + change);
   }
 
   protected async save(): Promise<void> {
     const content = { score: this.score(), body: this.body().trim() || null };
     if (content.score === null && !content.body && !this.current().id) {
-      this.problem.set('Mové la regla para elegir un puntaje.');
-      this.ruler().focus();
+      this.problem.set('Mové el dial para elegir un puntaje.');
+      this.dial().focus();
       return;
     }
     if (!this.draft() || (await this.#send(content))) this.done.emit();

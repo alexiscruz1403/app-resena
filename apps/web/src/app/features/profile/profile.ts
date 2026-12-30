@@ -51,6 +51,7 @@ import { ShareProfile } from './share-profile';
     ShareProfile,
     SkeletonDetail,
   ],
+  styleUrl: '../../shared/scene.css',
   templateUrl: './profile.html',
 })
 export class Profile {

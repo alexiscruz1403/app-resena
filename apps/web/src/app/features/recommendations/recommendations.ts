@@ -73,6 +73,33 @@ const ofGroup = (release: GroupRelease): Row => ({
 @Component({
   selector: 'app-recommendations',
   imports: [Cover, Icon, LoadError, RouterLink, SkeletonRows, SpotifyCredit],
+  styles: `
+    /* Covers to go through with the finger. With room, all of them in rows. */
+    .shelf {
+      display: flex;
+      margin-inline: -1.25rem;
+      gap: 1.125rem;
+      padding: 0.25rem 1.25rem 0.5rem;
+      overflow-x: auto;
+      scroll-padding: 0 1.25rem;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
+    .shelf > li {
+      flex: 0 0 8.75rem;
+      scroll-snap-align: start;
+    }
+    @media (width >= 700px) {
+      .shelf {
+        display: grid;
+        margin-inline: 0;
+        grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+        gap: 1.75rem 1.5rem;
+        padding-inline: 0;
+        overflow: visible;
+      }
+    }
+  `,
   templateUrl: './recommendations.html',
 })
 export class Recommendations {

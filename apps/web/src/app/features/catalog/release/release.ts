@@ -37,7 +37,7 @@ import { LoadError, NotFound, OfflineNotice, SpotifyNotice } from '../../../shar
 import { ResourceFacts } from '../../../shared/resource-facts';
 import { SkeletonDetail } from '../../../shared/skeleton';
 import { Player, SpotifyCredit } from '../../../shared/spotify';
-import { formatDuration, formatRecent, KIND_NAME, pluralize } from '../../../shared/text';
+import { formatDuration, formatRecent, KIND_NAME } from '../../../shared/text';
 import { Toasts } from '../../../shared/toasts';
 import { BestReviews } from '../../reviews/best-reviews';
 import { GroupScore } from '../../reviews/group-score';
@@ -46,9 +46,9 @@ import { OwnError } from '../../reviews/own-error';
 import { RatingCard } from '../../reviews/rating-card';
 import { RatingSheet } from '../../reviews/rating-sheet';
 import { ReleaseText } from '../../reviews/release-text';
+import { ownProgress, placeOf } from '../../reviews/review-text';
+import { Vinyl } from '../../reviews/vinyl';
 import { SaveButton } from '../../saved/save-button';
-
-const placeOf = ({ disc, position }: Pick<Track, 'disc' | 'position'>) => `${disc}-${position}`;
 
 @Component({
   selector: 'app-release',
@@ -71,7 +71,9 @@ const placeOf = ({ disc, position }: Pick<Track, 'disc' | 'position'>) => `${dis
     Player,
     RouterLink,
     Cover,
+    Vinyl,
   ],
+  styleUrls: ['../../../shared/scene.css', './release.css'],
   templateUrl: './release.html',
 })
 export class Release {
@@ -130,11 +132,7 @@ export class Release {
   protected readonly kindName = KIND_NAME;
   protected readonly progress = computed(() => {
     const mine = this.mine();
-    if (!mine) return '';
-    const { rated, total } = mine;
-    const songs = pluralize(total, 'canción', 'canciones');
-    if (!rated) return 'Sin puntuar';
-    return rated === total ? songs : `${rated} de ${songs}, parcial`;
+    return mine ? ownProgress(mine) : '';
   });
 
   /** A partial score is not compared with the ones of whole records. */
@@ -163,6 +161,18 @@ export class Release {
     this.release.hasValue()
       ? this.release.value().tracks.filter((track) => this.songs().has(placeOf(track)))
       : [],
+  );
+  /** For the drawing: with the one that is changing now, before it is saved. */
+  protected readonly scores = computed(() => {
+    const chosen = this.wide() ? this.chosen() : undefined;
+    return this.#tracks().map((track) =>
+      track === chosen && this.card()
+        ? this.card()!.score()
+        : this.songs().get(placeOf(track))!.score,
+    );
+  });
+  protected readonly current = computed(() =>
+    this.wide() ? this.#tracks().indexOf(this.chosen()!) : undefined,
   );
   /** At first, the one without a score. It does not jump when that one is rated. */
   readonly #picked = linkedSignal<{ id: string; tracks: Track[] }, string | undefined>({

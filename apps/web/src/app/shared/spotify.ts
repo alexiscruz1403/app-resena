@@ -10,15 +10,8 @@ import { Icon } from './icon';
   host: { class: 'flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.875rem]' },
   template: `<span>{{ text() }}</span>
     <picture>
-      @if (!onCover()) {
-        <source srcset="/spotify-white.svg" media="(prefers-color-scheme: dark)" />
-      }
-      <img
-        [src]="onCover() ? '/spotify-white.svg' : '/spotify-black.svg'"
-        alt="Spotify"
-        width="82"
-        height="22"
-      />
+      <source srcset="/spotify-white.svg" media="(prefers-color-scheme: dark)" />
+      <img src="/spotify-black.svg" alt="Spotify" width="82" height="22" />
     </picture>
     @if (musicbrainz()) {
       <span
@@ -35,7 +28,6 @@ import { Icon } from './icon';
 })
 export class SpotifyCredit {
   readonly text = input('Portadas y datos:');
-  readonly onCover = input(false);
   readonly musicbrainz = input(false);
 }
 
@@ -44,6 +36,22 @@ export class SpotifyCredit {
   selector: 'app-player',
   imports: [Icon],
   host: { class: 'grid justify-items-start gap-1.5' },
+  styles: `
+    /* Spotify draws what is inside. On a phone it gets almost all the width. */
+    .player {
+      width: calc(100% + 1rem);
+      height: var(--player-height);
+      margin-inline: -0.5rem;
+      border-radius: 12px;
+    }
+    @media (width >= 700px) {
+      .player {
+        width: 100%;
+        height: 352px;
+        margin-inline: 0;
+      }
+    }
+  `,
   template: `@if (data().embedUrl) {
       @if (open()) {
         <iframe
@@ -54,16 +62,11 @@ export class SpotifyCredit {
           [src]="src()"
         ></iframe>
       } @else {
-        <button
-          type="button"
-          class="btn btn-on-hero"
-          [disabled]="!!problem()"
-          (click)="open.set(true)"
-        >
+        <button type="button" class="btn btn-ink" [disabled]="!!problem()" (click)="open.set(true)">
           <app-icon name="play" [size]="18" />Escuchar 30 segundos
         </button>
         @if (problem(); as text) {
-          <small class="text-[0.875rem] text-muted">{{ text }}</small>
+          <small class="text-[0.875rem] text-ink-2">{{ text }}</small>
         }
       }
     }

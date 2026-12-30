@@ -26,13 +26,13 @@ function compose(subject: string, name: string, parts: Part[]): Email {
         return `<p style="font-size:32px;font-weight:700;letter-spacing:4px">${escape(part.big)}</p>`;
       }
       const url = escape(part.url);
-      return `<p><a href="${url}" style="display:inline-block;padding:12px 18px;border-radius:6px;background:#48118a;color:#ffffff;font-weight:600;text-decoration:none">${escape(part.button)}</a></p><p>Si el botón no funciona, copiá este enlace en el navegador:<br><span style="word-break:break-all">${url}</span></p>`;
+      return `<p><a href="${url}" style="display:inline-block;padding:12px 18px;border-radius:99px;background:#610092;color:#ffffff;font-weight:600;text-decoration:none">${escape(part.button)}</a></p><p>Si el botón no funciona, copiá este enlace en el navegador:<br><span style="word-break:break-all">${url}</span></p>`;
     })
     .join('\n');
   return {
     subject,
     text,
-    html: `<!doctype html><html lang="es-AR"><body style="max-width:32rem;margin:0 auto;padding:24px;font:17px/1.45 system-ui,sans-serif;color:#1c1130;background:#ffffff">${html}<hr style="border:0;border-top:1px solid #d5cce3"><p style="font-size:14px;color:#574a6e">${FOOTER}</p></body></html>`,
+    html: `<!doctype html><html lang="es-AR"><body style="max-width:32rem;margin:0 auto;padding:24px;font:17px/1.45 system-ui,sans-serif;color:#2b0539;background:#ffffff">${html}<hr style="border:0;border-top:1px solid #e6cff2"><p style="font-size:14px;color:#5c3a6b">${FOOTER}</p></body></html>`,
   };
 }
 

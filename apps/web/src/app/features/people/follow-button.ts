@@ -32,7 +32,6 @@ import { Toasts } from '../../shared/toasts';
 })
 export class FollowButton implements OnDestroy {
   readonly person = input.required<Pick<Person, 'username' | 'name' | 'isPublic' | 'follow'>>();
-  readonly onHero = input(false);
   readonly changed = output<FollowState>();
 
   readonly #social = inject(Social);
@@ -59,11 +58,7 @@ export class FollowButton implements OnDestroy {
           : { text: 'Pedir seguir', icon: 'lock', label: `Pedir seguir a ${name}` };
     }
   });
-  protected readonly style = computed(() => {
-    const main = this.#state() === 'none';
-    if (this.onHero()) return main ? 'btn-on-hero' : 'bg-highlight text-on-violet';
-    return main ? 'btn-primary' : '';
-  });
+  protected readonly style = computed(() => (this.#state() === 'none' ? 'btn-primary' : ''));
 
   ngOnDestroy(): void {
     this.#gone = true;

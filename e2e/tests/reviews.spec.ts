@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { id } from '../fakes/spotify.js';
-import { expectNoOverflow, memberState, watchProblems } from './support.js';
+import { expectCenteredPortrait, expectNoOverflow, memberState, watchProblems } from './support.js';
 
 const ALBUM = `/release/${id('marea')}`;
 const SINGLE = `/release/${id('mareasingle')}`;
@@ -25,7 +25,7 @@ async function start(page: Page) {
 }
 const song = (page: Page, n: number) =>
   page.getByRole('button', { name: new RegExp(`Texto de Spotify ${n} `) });
-const ruler = (page: Page) => page.getByRole('slider');
+const dial = (page: Page) => page.getByRole('slider');
 const mine = (page: Page) => page.locator('app-my-score').first();
 /** On a phone it is in a sheet. */
 const save = (page: Page) => page.getByRole('button', { name: /^Guardar( y seguir)?$/ });
@@ -34,14 +34,14 @@ test('rating a song in the album changes the single', async ({ page }) => {
   const problems = await start(page);
   await page.goto(ALBUM);
   await song(page, 1).click();
-  await expect(ruler(page)).toBeFocused();
-  await ruler(page).fill('83');
+  await expect(dial(page)).toBeFocused();
+  await dial(page).fill('83');
   await page.getByLabel('Comentario').fill('Abre como si nada');
   await save(page).click();
   await expect(page.getByRole('status').getByText('“Texto de Spotify 1”: 8.3')).toBeVisible();
   // On to the next one.
   await expect(page.getByRole('heading', { name: 'Texto de Spotify 2' })).toBeVisible();
-  await ruler(page).fill('60');
+  await dial(page).fill('60');
   await save(page).click();
   await expect(page.getByRole('heading', { name: 'Texto de Spotify 3' })).toBeVisible();
   await expect(mine(page)).toContainText('7.2');
@@ -53,7 +53,7 @@ test('rating a song in the album changes the single', async ({ page }) => {
 
   // And back: the single has only that song.
   await song(page, 1).click();
-  await ruler(page).fill('40');
+  await dial(page).fill('40');
   await save(page).click();
   await expect(mine(page)).toContainText('4.0');
   await page.goto(ALBUM);
@@ -61,31 +61,53 @@ test('rating a song in the album changes the single', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('drag the ruler, with the finger or the mouse', async ({ page }) => {
+test('turn the dial, with the finger or the mouse', async ({ page }) => {
   await start(page);
   await page.goto(`/release/${id('madera')}`);
   await song(page, 1).click();
-  const strip = page.locator('.ruler');
-  await expect(strip).toBeVisible();
-  // The sheet comes in from below.
-  await page.waitForTimeout(500);
-  const box = (await strip.boundingBox())!;
-  const y = box.y + 20;
-  await page.mouse.move(box.x + box.width / 2, y);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 - 60, y, { steps: 5 });
-  // Held still, so there is no impulse: 5 tenths up from 7.
-  await page.waitForTimeout(100);
-  await page.mouse.up();
-  await expect(ruler(page)).toHaveValue('75');
+  const face = page.locator('.dial');
+  await expect(face).toBeVisible();
+  // The sheet comes in from below, and the center has to be the final one.
+  let box = (await face.boundingBox())!;
+  await expect(async () => {
+    const before = box;
+    await page.waitForTimeout(150);
+    box = (await face.boundingBox())!;
+    expect(box).toEqual(before);
+  }).toPass();
+  /** From the center, clockwise from the right, as the scale is drawn. */
+  const at = (degrees: number, distance: number) => {
+    const angle = (degrees * Math.PI) / 180;
+    return [
+      box.x + box.width * (0.5 + distance * Math.cos(angle)),
+      box.y + box.height * (0.5 + distance * Math.sin(angle)),
+    ] as const;
+  };
+  const turn = async (from: number, to: number) => {
+    await page.mouse.move(...at(from, 0.2));
+    await page.mouse.down();
+    for (let n = 1; n <= 10; n++) await page.mouse.move(...at(from + ((to - from) * n) / 10, 0.2));
+    await page.mouse.up();
+  };
+  // 270 degrees are 90 tenths. It starts in 7, from wherever it is grabbed.
+  await turn(-150, -135);
+  await expect(dial(page)).toHaveValue('75');
   await expect(page.locator('app-rating-card output')).toHaveText('7.5');
+  // It stops at the end, without going on from the lowest score.
+  await turn(-90, 60);
+  await expect(dial(page)).toHaveValue('100');
+  await turn(0, 60);
+  await expect(dial(page)).toHaveValue('100');
+  // A press on the scale goes to that score. The 1 is at the bottom left.
+  await page.mouse.click(...at(135, 0.36));
+  await expect(dial(page)).toHaveValue('10');
 });
 
 test('review a record, edit it and delete it with its scores', async ({ page }) => {
   await start(page);
   await page.goto(OTHER);
   await song(page, 1).click();
-  await ruler(page).fill('90');
+  await dial(page).fill('90');
   await save(page).click();
   await expect(mine(page)).toContainText('9.0');
   // The score is there at once, and the sheet of the phone closes a moment later.
@@ -124,7 +146,7 @@ test('the review of a record has what was said of each song', async ({ page }) =
   // The other tests rate its first songs, from the album.
   await page.goto(`/release/${id('mareadeluxe')}`);
   await song(page, 40).click();
-  await ruler(page).fill('77');
+  await dial(page).fill('77');
   await page.getByLabel('Comentario').fill('Buen comienzo');
   await save(page).click();
   await expect(page.getByText('“Texto de Spotify 40”: 7.7')).toBeVisible();
@@ -144,9 +166,9 @@ test('the review of a record has what was said of each song', async ({ page }) =
 test('rate with the keyboard, and remove the score by holding', async ({ page }) => {
   await start(page);
   await page.goto(`/artist/${id('vera')}`);
-  await ruler(page).focus();
+  await dial(page).focus();
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
-  await expect(ruler(page)).toHaveAttribute('aria-valuetext', '7.3');
+  await expect(dial(page)).toHaveAttribute('aria-valuetext', '7.3');
   await save(page).press('Enter');
   await expect(mine(page)).toContainText('7.3');
 
@@ -159,17 +181,27 @@ test('rate with the keyboard, and remove the score by holding', async ({ page })
   await expect(mine(page)).toContainText('7.3');
 });
 
+test('on a phone, the photo of an artist goes before the name, in the middle', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Next to the name on a computer');
+  await start(page);
+  await page.goto(`/artist/${id('costa')}`);
+  await expectCenteredPortrait(page);
+});
+
 test('leaving with a changed score saves it', async ({ page, isMobile }) => {
   await start(page);
   await page.goto(`/release/${id('arena')}`);
   await song(page, 1).click();
-  await ruler(page).fill('65');
+  await dial(page).fill('65');
   if (isMobile) {
     // Closing the sheet is the way of not saving, and it can be undone.
     await page.getByRole('button', { name: 'Cerrar' }).click();
     await expect(mine(page)).toContainText('Sin puntuar');
     await page.getByRole('button', { name: 'Deshacer' }).click();
-    await expect(ruler(page)).toHaveValue('65');
+    await expect(dial(page)).toHaveValue('65');
     return;
   }
   await page.getByRole('link', { name: 'Costa Fantasma' }).click();
@@ -183,7 +215,7 @@ test('fits in 320 px, with the sheet open too', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(`/release/${id('sintapa')}`);
   await song(page, 1).click();
-  await ruler(page).fill('100');
+  await dial(page).fill('100');
   await save(page).click();
   await expect(page.getByRole('heading', { name: 'Texto de Spotify 2' })).toBeVisible();
   await expectNoOverflow(page);

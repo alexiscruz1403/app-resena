@@ -1,5 +1,6 @@
 import type {
   Comment,
+  CurrentRelease,
   RankedRelease,
   ResourceReviews,
   Review,
@@ -9,7 +10,19 @@ import type {
   Track,
 } from '@vynlist/shared';
 import { FEED_PAGE } from '@vynlist/shared';
-import { and, asc, desc, eq, inArray, isNotNull, ne, notInArray, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  notInArray,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { appUser, review, reviewComment, reviewLike } from '../../db/schema.js';
 import { AppError, notFound } from '../../lib/app-error.js';
@@ -257,6 +270,36 @@ export class ReviewReader {
       );
     const [first, last] = await Promise.all([ranked(best), ranked(worst)]);
     return { best: first, worst: last };
+  }
+
+  /** Only the own ones: hidden or not, the person can go on with it. */
+  async current(userId: string): Promise<CurrentRelease> {
+    // Rating a song changes all its records at once: the one it was rated from goes first.
+    const lastSong = sql`(
+      SELECT max(s.updated_at) FROM review s
+      WHERE s.user_id = review.user_id AND s.deleted_at IS NULL
+        AND s.via_release_group_id = review.release_group_id
+    )`;
+    const [row] = await this.#db
+      .select({ id: sql<string>`${publicId('release', sql`review.release_group_id`)}` })
+      .from(review)
+      .where(
+        and(
+          eq(review.userId, userId),
+          isNotNull(review.releaseGroupId),
+          isNotNull(review.score),
+          isNull(review.deletedAt),
+        ),
+      )
+      .orderBy(
+        // A record is published once all its songs have a score.
+        sql`review.published_at IS NOT NULL`,
+        desc(review.updatedAt),
+        sql`${lastSong} DESC NULLS LAST`,
+        desc(review.id),
+      )
+      .limit(1);
+    return { releaseId: row?.id ?? null };
   }
 
   /** How each review is called, for whoever already knows its id. */

@@ -135,7 +135,10 @@ importers:
       '@angular/service-worker':
         specifier: 22.3.4
         version: 22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2)
-      '@fontsource/barlow':
+      '@fontsource-variable/bodoni-moda':
+        specifier: 6.0.1
+        version: 6.0.1
+      '@fontsource-variable/figtree':
         specifier: 6.0.1
         version: 6.0.1
       '@vynlist/shared':
@@ -156,7 +159,7 @@ importers:
         version: 22.3.2(@angular/compiler-cli@22.3.4(@angular/compiler@22.3.4)(typescript@6.0.3))(@angular/compiler@22.3.4)(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(@angular/service-worker@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@types/node@24.19.5)(jiti@2.7.0)(postcss@8.5.6)(tailwindcss@4.3.5)(tslib@2.8.1)(tsx@4.23.16)(typescript@6.0.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.3.8(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.23.16)(yaml@2.9.1)))(yaml@2.9.1)
       '@angular/cli':
         specifier: 22.3.2
-        version: 22.3.2(@types/node@24.19.5)(chokidar@6.0.0)
+        version: 22.3.2(@types/node@24.19.5)(chokidar@6.0.1)
       '@angular/compiler-cli':
         specifier: 22.3.4
         version: 22.3.4(@angular/compiler@22.3.4)(typescript@6.0.3)
@@ -1190,8 +1193,11 @@ packages:
   '@fastify/swagger@9.10.0':
     resolution: {integrity: sha512-29BHpYYAApaxRmdi/yFFmVNihO//RpNl2OkJmkAKsThioo/j4E110DwWDCzje75NlHS/n0YsbnJt7boJfJG4dA==}
 
-  '@fontsource/barlow@6.0.1':
-    resolution: {integrity: sha512-R2Ny0DEvXBv+xsdVCIC9AtH9ywYKYxKXc1pVtFNfv/3WfkMsWTIfS7sb1+qGaJYBxSDDvFv9dbnGw9361CJxXg==}
+  '@fontsource-variable/bodoni-moda@6.0.1':
+    resolution: {integrity: sha512-UAfIw5UF2zgN5xoF18dmIuZvfz/sryhgNmPubrrKVnKTk1ofbvqX4OAeUhlDlqZdzhFqaR0t96cuzLTY+eBr9Q==}
+
+  '@fontsource-variable/figtree@6.0.1':
+    resolution: {integrity: sha512-F85BdAajd8zdEcFGm+98Po8N64bls9ME7SfFD+YJzi983zN0Kzps5r8oiQTqpq5hmOHMVIet4wKMUwpPVtzUiw==}
 
   '@harperfast/extended-iterable@1.0.7':
     resolution: {integrity: sha512-e2q9txmNwrRWx1Ftatl5HJrayT/EmMISTHVN2kYnNjvc3Yg8ckl+bW5Y5gKTUGTmL6lzVQ2z/jKwXB0E2ZYNnw==}
@@ -4407,16 +4413,6 @@ snapshots:
     optionalDependencies:
       chokidar: 6.0.1
 
-  '@angular-devkit/schematics@22.3.2(chokidar@6.0.0)':
-    dependencies:
-      '@angular-devkit/core': 22.3.2(chokidar@6.0.0)
-      jsonc-parser: 3.3.1
-      magic-string: 1.4.5
-      ora: 10.0.0
-      rxjs: 7.8.2
-    transitivePeerDependencies:
-      - chokidar
-
   '@angular-devkit/schematics@22.3.2(chokidar@6.0.1)':
     dependencies:
       '@angular-devkit/core': 22.3.2(chokidar@6.0.1)
@@ -4551,15 +4547,15 @@ snapshots:
       - vue-tsc
       - yaml
 
-  '@angular/cli@22.3.2(@types/node@24.19.5)(chokidar@6.0.0)':
+  '@angular/cli@22.3.2(@types/node@24.19.5)(chokidar@6.0.1)':
     dependencies:
-      '@angular-devkit/architect': 0.2203.2(chokidar@6.0.0)
-      '@angular-devkit/core': 22.3.2(chokidar@6.0.0)
-      '@angular-devkit/schematics': 22.3.2(chokidar@6.0.0)
+      '@angular-devkit/architect': 0.2203.2(chokidar@6.0.1)
+      '@angular-devkit/core': 22.3.2(chokidar@6.0.1)
+      '@angular-devkit/schematics': 22.3.2(chokidar@6.0.1)
       '@inquirer/prompts': 8.8.0(@types/node@24.19.5)
       '@listr2/prompt-adapter-inquirer': 4.3.4(@inquirer/prompts@8.8.0(@types/node@24.19.5))(@types/node@24.19.5)(listr2@11.4.1)
       '@modelcontextprotocol/server': 2.4.0
-      '@schematics/angular': 22.3.2(chokidar@6.0.0)
+      '@schematics/angular': 22.3.2(chokidar@6.0.1)
       jsonc-parser: 3.3.1
       listr2: 11.4.1
       npm-package-arg: 14.0.0
@@ -5250,7 +5246,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@fontsource/barlow@6.0.1': {}
+  '@fontsource-variable/bodoni-moda@6.0.1': {}
+
+  '@fontsource-variable/figtree@6.0.1': {}
 
   '@harperfast/extended-iterable@1.0.7':
     optional: true
@@ -5922,10 +5920,10 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@schematics/angular@22.3.2(chokidar@6.0.0)':
+  '@schematics/angular@22.3.2(chokidar@6.0.1)':
     dependencies:
-      '@angular-devkit/core': 22.3.2(chokidar@6.0.0)
-      '@angular-devkit/schematics': 22.3.2(chokidar@6.0.0)
+      '@angular-devkit/core': 22.3.2(chokidar@6.0.1)
+      '@angular-devkit/schematics': 22.3.2(chokidar@6.0.1)
       jsonc-parser: 3.3.1
       oxc-parser: 0.158.0
       typescript: 6.0.3

@@ -15,7 +15,7 @@ import { Toasts } from '../../shared/toasts';
   host: { class: 'grid justify-items-start gap-1.5' },
   template: `<button
       type="button"
-      class="btn bg-highlight text-on-violet"
+      class="btn"
       [attr.aria-pressed]="!!record()"
       [attr.aria-describedby]="reason() ? 'save-reason' : null"
       [disabled]="busy() || !!reason()"
@@ -26,7 +26,7 @@ import { Toasts } from '../../shared/toasts';
       }}
     </button>
     @if (reason(); as text) {
-      <small id="save-reason" class="text-[0.875rem] text-muted">{{ text }}</small>
+      <small id="save-reason" class="text-[0.875rem] text-ink-2">{{ text }}</small>
     }
     <app-dialog heading="Instalá la app antes de guardar">
       <p>

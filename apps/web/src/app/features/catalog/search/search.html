@@ -1,4 +1,4 @@
-<div class="grid max-w-[68rem] gap-5 px-4 py-5 md:px-6 lg:px-9 lg:py-8">
+<div class="grid max-w-[64rem] gap-5 gutter py-5 lg:py-8">
   <h1 class="title-1" tabindex="-1">Buscar</h1>
 
   <form class="grid gap-4" role="search" (submit)="$event.preventDefault(); submit(); remember()">
@@ -10,7 +10,7 @@
         type="search"
         autocomplete="off"
         enterkeyhint="search"
-        class="min-h-11 w-full rounded-base border border-border bg-surface px-3"
+        class="input h-16 rounded-panel px-5 font-display text-[1.5rem] font-semibold"
         [attr.maxlength]="maxLength"
         [disabled]="!connection.online()"
         [value]="text()"
@@ -18,9 +18,9 @@
       />
     </div>
     @if (recentShown().length) {
-    <section class="py-3" aria-labelledby="recent">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <h2 id="recent" class="text-[1.125rem] font-bold">Búsquedas recientes</h2>
+    <section class="glass box" aria-labelledby="recent">
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 id="recent" class="title-2">Búsquedas recientes</h2>
         <button type="button" class="link" (click)="forget()">Borrar todo</button>
       </div>
       <ul>
@@ -41,7 +41,7 @@
           </button>
           <button
             type="button"
-            class="grid size-11 flex-none place-items-center rounded-base text-ink-2"
+            class="icon-btn"
             [attr.aria-label]="'Borrar “' + search.q + '”'"
             (click)="forget(search)"
           >
@@ -72,7 +72,7 @@
         type="text"
         autocomplete="off"
         placeholder="Opcional"
-        class="min-h-11 w-full rounded-base border border-border bg-surface px-3 placeholder:text-ink-2"
+        class="input placeholder:text-ink-2"
         [attr.maxlength]="maxLength"
         [value]="artistText()"
         (input)="onInput('artistText', $event)"
@@ -93,8 +93,8 @@
   } @else {
   <div class="grid content-start gap-5" [class.min-h-dvh]="filtered()">
     @if (people().length) {
-    <section aria-labelledby="people">
-      <h2 id="people" class="mb-3 text-[1.125rem] font-bold">Personas</h2>
+    <section class="glass box" aria-labelledby="people">
+      <h2 id="people" class="title-2 mb-3">Personas</h2>
       <app-people-list [people]="people()" (click)="remember()" />
     </section>
     } @else if (onlyPeople() && query().q) { @if (peopleFound.isLoading()) {
@@ -119,7 +119,7 @@
     />
     } @if (count() > 0 && !outdated()) {
     <section
-      class="transition-opacity aria-busy:delay-200"
+      class="glass box transition-opacity aria-busy:delay-200"
       [class.opacity-60]="filtering()"
       [attr.aria-busy]="filtering() || null"
       aria-labelledby="results"
@@ -128,9 +128,9 @@
       @if (!spotifyDown()) {
       <app-spotify-credit class="mb-3 text-ink-2" text="Resultados y portadas:" />
       }
-      <ul class="border-t border-line">
+      <ul>
         @for (artist of artists(); track artist.id) {
-        <li class="border-b border-line py-3.5">
+        <li class="border-t border-line py-3.5 first:border-0">
           <a
             class="row-link flex items-center gap-4 rounded-base"
             [routerLink]="['/artist', artist.id]"
@@ -138,7 +138,8 @@
           >
             <app-cover class="w-20" kind="artist" [url]="artist.image" />
             <span class="min-w-0 flex-1">
-              <b class="block text-[1.125rem] leading-tight font-semibold wrap-anywhere"
+              <b
+                class="block font-display text-[1.375rem] leading-tight font-semibold wrap-anywhere"
                 >{{ artist.name }}</b
               >
               <span class="block text-[0.875rem] text-ink-2">Artista</span>
@@ -146,7 +147,7 @@
           </a>
         </li>
         } @for (group of groups(); track group.main.id) { @let release = group.main;
-        <li class="border-b border-line py-3.5">
+        <li class="border-t border-line py-3.5 first:border-0">
           <a
             class="row-link flex items-center gap-4 rounded-base"
             [routerLink]="['/release', release.id]"
@@ -154,7 +155,8 @@
           >
             <app-cover class="w-20" [url]="release.cover" />
             <span class="min-w-0 flex-1">
-              <b class="block text-[1.125rem] leading-tight font-semibold wrap-anywhere"
+              <b
+                class="block font-display text-[1.375rem] leading-tight font-semibold wrap-anywhere"
                 >{{ release.title }}</b
               >
               <span class="block text-[0.875rem] text-ink-2 wrap-anywhere"

@@ -3,6 +3,58 @@ import { afterNextRender, Component, type ElementRef, output, viewChild } from '
 /** The score card on a phone. It closes by dragging it down, far enough or fast enough. */
 @Component({
   selector: 'app-rating-sheet',
+  host: { class: 'contents' },
+  styles: `
+    .sheet {
+      width: min(32rem, 100%);
+      max-width: 100%;
+      max-height: 94dvh;
+      margin: auto auto 0;
+      border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+      background: var(--color-surface);
+      padding-bottom: env(safe-area-inset-bottom);
+      color: var(--color-ink);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      transform: translateY(100%);
+      transition:
+        transform 280ms var(--ease-out),
+        overlay 280ms allow-discrete,
+        display 280ms allow-discrete;
+    }
+    .sheet[open] {
+      transform: none;
+      transition-duration: 380ms;
+    }
+    @starting-style {
+      .sheet[open] {
+        transform: translateY(100%);
+      }
+    }
+    .sheet-handle {
+      display: grid;
+      height: 1.5rem;
+      place-items: center;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .sheet-handle::after {
+      width: 2.5rem;
+      height: 5px;
+      border-radius: 9px;
+      background: var(--color-border);
+      content: '';
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sheet,
+      .sheet[open] {
+        transform: none;
+        transition: none;
+      }
+    }
+  `,
   template: `<dialog
     #dialog
     class="sheet"

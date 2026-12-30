@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AppState } from '../../core/app-state';
 import { Connection } from '../../core/connection';
@@ -9,10 +10,22 @@ import { OfflineNotice } from '../../shared/notices';
 import { InstallBanner } from '../install/install-banner';
 import { LegalLinks } from '../legal/legal-links';
 import { Recommendations } from '../recommendations/recommendations';
+import { CurrentRecord } from './current-record';
+import { GroupReviews } from './group-reviews';
 
 @Component({
   selector: 'app-home',
-  imports: [InstallBanner, LegalLinks, OfflineNotice, Recommendations, RouterLink],
+  imports: [
+    CurrentRecord,
+    GroupReviews,
+    InstallBanner,
+    LegalLinks,
+    NgTemplateOutlet,
+    OfflineNotice,
+    Recommendations,
+    RouterLink,
+  ],
+  styleUrl: '../../shared/scene.css',
   templateUrl: './home.html',
 })
 export class Home {
@@ -20,6 +33,8 @@ export class Home {
   protected readonly session = inject(Session);
   protected readonly health = this.appState.health;
 
+  /** Whether there is a record to go on with. Undefined until it is known. */
+  protected readonly current = signal<boolean | undefined>(undefined);
   protected readonly connection = inject(Connection);
   readonly #install = inject(Install);
   readonly #saved = inject(Saved);

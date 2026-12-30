@@ -12,37 +12,25 @@ import { kindOf, linkOf, progressOf, titleOf } from './review-text';
 @Component({
   selector: 'app-review-card',
   imports: [Avatar, Cover, ResourceFacts, ReviewSongs, RouterLink],
+  styleUrl: '../../shared/seal.css',
   template: `@let r = review();
-    <article class="grid gap-4">
-      <a
-        class="row-link -mx-1 flex items-center gap-3.5 rounded-base p-1"
-        [routerLink]="link().path"
-        [queryParams]="link().query"
-      >
-        <app-cover
-          class="w-20 md:w-26"
-          [kind]="r.kind === 'artist' ? 'artist' : 'release'"
-          [url]="r.resource.cover"
-        />
-        <div class="min-w-0 flex-1">
-          <b class="block text-[1.25rem] leading-tight font-bold wrap-anywhere">{{ title() }}</b>
-          @if (r.resource.artists.length) {
-            <span class="block wrap-anywhere">{{ r.resource.artists.join(', ') }}</span>
-          }
-          @if (r.kind === 'recording' && r.resource.release?.title) {
-            <span class="block wrap-anywhere">En “{{ r.resource.release!.title }}”</span>
-          }
-          <app-resource-facts
-            class="mt-2"
-            [kind]="kind()"
-            [year]="r.resource.year"
-            [genres]="r.resource.genres"
-          />
-        </div>
-      </a>
-      <header class="flex items-center gap-3">
+    <article class="grid gap-x-6 gap-y-4 md:grid-cols-[auto_minmax(0,1fr)]">
+      @if (r.score !== null) {
+        <b class="seal score size-24 text-[2.25rem]"
+          ><span><span class="sr-only">Puntaje: </span>{{ format(r.score) }}</span></b
+        >
+      }
+      <div class="grid min-w-0 content-start gap-4 only:col-span-full">
+        @if (r.body) {
+          <p class="quote max-w-[60ch] text-[1.5rem] leading-[1.25] md:text-[1.75rem]">
+            {{ r.body }}
+          </p>
+        }
+        @if (progress()) {
+          <p class="text-ink-2">{{ progress() }}</p>
+        }
         <a
-          class="flex min-w-0 flex-1 items-center gap-3"
+          class="flex max-w-full items-center gap-3 justify-self-start hover:underline"
           [routerLink]="['/profile', r.author.username]"
         >
           <app-avatar
@@ -58,22 +46,35 @@ import { kindOf, linkOf, progressOf, titleOf } from './review-text';
             }}</time>
           </span>
         </a>
-        @if (r.score !== null) {
-          <span class="text-right">
-            <b class="block text-[2.5rem] leading-none font-bold tracking-[-0.03em] tabular-nums"
-              ><span class="sr-only">Puntaje: </span>{{ format(r.score) }}</b
-            >
-          </span>
-        }
-      </header>
-      @if (progress()) {
-        <p class="text-ink-2">{{ progress() }}</p>
-      }
-      @if (r.body) {
-        <p class="max-w-[65ch] whitespace-pre-line wrap-anywhere">{{ r.body }}</p>
-      }
+        <a
+          class="row-link -mx-2 flex items-center gap-3.5 rounded-base p-2"
+          [routerLink]="link().path"
+          [queryParams]="link().query"
+        >
+          <app-cover
+            class="w-20"
+            [kind]="r.kind === 'artist' ? 'artist' : 'release'"
+            [url]="r.resource.cover"
+          />
+          <div class="min-w-0 flex-1">
+            <b class="block text-[1.125rem] leading-tight font-bold wrap-anywhere">{{ title() }}</b>
+            @if (r.resource.artists.length) {
+              <span class="block wrap-anywhere">{{ r.resource.artists.join(', ') }}</span>
+            }
+            @if (r.kind === 'recording' && r.resource.release?.title) {
+              <span class="block wrap-anywhere">En “{{ r.resource.release!.title }}”</span>
+            }
+            <app-resource-facts
+              class="mt-2"
+              [kind]="kind()"
+              [year]="r.resource.year"
+              [genres]="r.resource.genres"
+            />
+          </div>
+        </a>
+      </div>
       @if (r.songs && r.songs.length > 1) {
-        <app-review-songs [songs]="r.songs" />
+        <app-review-songs class="col-span-full" [songs]="r.songs" />
       }
     </article>`,
 })

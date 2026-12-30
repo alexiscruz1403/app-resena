@@ -42,6 +42,7 @@ import { SpotifyCache } from './spotify-cache';
     SkeletonRows,
     SpotifyCache,
   ],
+  styleUrl: '../../shared/switch.css',
   template: `<div class="page page-wide">
       <h1 #heading class="title-1 outline-none" tabindex="-1">Plataforma</h1>
       <app-services />

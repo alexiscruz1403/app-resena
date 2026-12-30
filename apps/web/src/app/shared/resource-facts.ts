@@ -8,15 +8,12 @@ import { Component, input } from '@angular/core';
       <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         @if (kind()) {
           <span
-            class="rounded-small px-2 py-0.5 text-[0.875rem] font-semibold"
-            [class]="onHero() ? 'bg-highlight text-on-violet' : 'bg-surface-2 text-ink'"
+            class="rounded-full bg-surface-2 px-2.5 py-0.5 text-[0.875rem] font-semibold text-ink"
             >{{ kind() }}</span
           >
         }
         @if (year()) {
-          <span class="tabular-nums" [class]="onHero() ? 'text-muted' : 'text-ink-2'">{{
-            year()
-          }}</span>
+          <span class="text-ink-2 tabular-nums">{{ year() }}</span>
         }
       </p>
     }
@@ -24,8 +21,7 @@ import { Component, input } from '@angular/core';
       <ul class="flex flex-wrap gap-1.5" aria-label="Géneros">
         @for (genre of genres(); track genre) {
           <li
-            class="rounded-small border px-1.5 py-px text-[0.8125rem] wrap-anywhere"
-            [class]="onHero() ? 'border-muted/50 text-muted' : 'border-line text-ink-2'"
+            class="rounded-full border border-line px-2 py-px text-[0.8125rem] text-ink-2 wrap-anywhere"
           >
             {{ genre }}
           </li>
@@ -37,6 +33,4 @@ export class ResourceFacts {
   readonly kind = input<string>();
   readonly year = input<number | null>(null);
   readonly genres = input<string[]>([]);
-  /** Over the violet of a record or an artist. */
-  readonly onHero = input(false);
 }

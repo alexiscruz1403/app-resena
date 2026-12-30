@@ -33,7 +33,7 @@ import { ProfileDraft } from './profile-draft';
       />
     }
     @if (me(); as user) {
-      <form class="grid max-w-[34rem] gap-7" [formRoot]="form" (submit)="save()">
+      <form class="glass box grid max-w-[38rem] gap-7" [formRoot]="form" (submit)="save()">
         <fieldset>
           <legend class="mb-2.5 font-semibold">Foto</legend>
           <div class="flex items-center gap-4.5">

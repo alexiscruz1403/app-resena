@@ -122,7 +122,7 @@ export class Synchronizer {
   }
 
   async offline(userId: string, username: string): Promise<Offline> {
-    const [rated, feed, searches, followed] = await Promise.all([
+    const [rated, feed, searches, current, followed] = await Promise.all([
       this.#db
         .select({ id: review.id })
         .from(review)
@@ -130,6 +130,7 @@ export class Synchronizer {
         .limit(1),
       this.#reader.feed(userId, undefined),
       recentSearches(this.#db, userId),
+      this.#reader.current(userId),
       this.#db
         .select({ username: appUser.username })
         .from(userFollow)
@@ -155,6 +156,7 @@ export class Synchronizer {
       profiles,
       pages: await this.#pages(userId, reviews),
       searches,
+      current,
       recommendations: await this.#recommendations.of(userId),
     };
   }

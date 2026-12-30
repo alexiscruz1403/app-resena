@@ -1,4 +1,5 @@
-<div [class]="framed() ? 'min-h-dvh lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]' : ''">
+<div class="backdrop" [class.backdrop-front]="!framed()"></div>
+<div [class]="framed() ? 'min-h-dvh lg:grid lg:grid-cols-[6.5rem_minmax(0,1fr)]' : ''">
   @if (framed()) {
   <a
     href="#content"
@@ -6,42 +7,33 @@
     (click)="skip($event)"
     >Saltar al contenido</a
   >
-  <header
-    class="flex items-center justify-between bg-frame px-4 py-1.5 text-on-violet lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:px-3 lg:py-5"
-  >
+  <header class="rail">
     <a
       routerLink="/"
-      class="inline-flex min-h-11 items-center text-[1.25rem] font-bold lg:px-3 lg:text-[1.5rem]"
+      class="inline-flex min-h-11 items-center font-display text-[1.75rem] font-bold tracking-[-0.03em] lg:text-[1.5rem]"
       >Vynlist</a
     >
-    <nav
-      [attr.aria-label]="inAdmin() ? 'Administración' : 'Principal'"
-      class="fixed inset-x-0 bottom-0 z-10 flex gap-1 bg-frame px-1 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] lg:static lg:mt-5 lg:grid lg:p-0"
-    >
+    <nav [attr.aria-label]="inAdmin() ? 'Administración' : 'Principal'">
       @for (section of sections(); track section.path) {
       <a
         [routerLink]="section.path"
-        routerLinkActive="bg-highlight !text-on-violet"
+        routerLinkActive
         ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
-        class="relative grid flex-1 justify-items-center gap-0.5 rounded-base py-2 text-[0.8125rem] font-semibold text-muted lg:flex lg:min-h-11.5 lg:items-center lg:gap-3 lg:px-3 lg:py-0 lg:text-[1.0625rem]"
       >
-        <span class="relative inline-flex">
-          <app-icon [name]="section.icon" [size]="22" />
-          @if (section.pending && !section.count) {<i class="dot"></i>}
+        <span class="nav-icon" [class.nav-main]="section.path === '/search'">
+          <app-icon [name]="section.icon" [size]="section.path === '/search' ? 26 : 22" />
+          @if (section.count) {
+          <span class="count-badge absolute -top-2 left-3.5 text-center" aria-hidden="true"
+            >{{ section.count }}</span
+          >
+          } @else if (section.pending) {<i class="dot"></i>}
         </span>
         <span
           >@if (section.short) {<span class="lg:hidden">{{ section.short }}</span
           ><span class="hidden lg:inline">{{ section.name }}</span>} @else {{{ section.name }}}@if
           (section.pending) {<span class="sr-only">. {{ section.pending }}</span>}</span
         >
-        @if (section.count) {
-        <span
-          class="count-badge absolute top-1 left-1/2 ml-1 text-center lg:static lg:ml-auto"
-          aria-hidden="true"
-          >{{ section.count }}</span
-        >
-        }
       </a>
       }
     </nav>
@@ -49,7 +41,7 @@
     <div role="status" class="lg:mt-auto">
       <a
         routerLink="/saved"
-        class="inline-flex min-h-11 items-center gap-2 text-[0.875rem] text-muted lg:px-3"
+        class="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-medium lg:flex-col lg:gap-1 lg:px-2 lg:text-center lg:text-[0.8125rem]"
       >
         <app-icon [name]="state().icon" [size]="18" />{{ state().text }}
       </a>
@@ -62,7 +54,7 @@
     id="content"
     tabindex="-1"
     class="min-w-0 outline-none"
-    [class]="framed() ? 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-(--main-end) lg:[--main-end:4rem]' : ''"
+    [class]="framed() ? 'pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:pb-(--main-end) lg:[--main-end:4rem]' : ''"
   >
     <router-outlet />
   </main>

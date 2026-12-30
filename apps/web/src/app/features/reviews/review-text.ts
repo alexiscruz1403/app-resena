@@ -1,4 +1,4 @@
-import type { Review } from '@vynlist/shared';
+import type { OwnRelease, Review, Track } from '@vynlist/shared';
 import { KIND_NAME, pluralize } from '../../shared/text';
 
 /** Without a title of ours, it is missing while Spotify does not answer. */
@@ -7,6 +7,17 @@ export const titleOf = ({ kind, resource }: Review): string =>
   { recording: 'Canción sin título', release: 'Disco sin título', artist: 'Artista sin nombre' }[
     kind
   ];
+
+/** The same song has other numbers in other records. */
+export const placeOf = ({ disc, position }: Pick<Track, 'disc' | 'position'>) =>
+  `${disc}-${position}`;
+
+/** How much of a record the person rated. */
+export function ownProgress({ rated, total }: Pick<OwnRelease, 'rated' | 'total'>): string {
+  const songs = pluralize(total, 'canción', 'canciones');
+  if (!rated) return 'Sin puntuar';
+  return rated === total ? songs : `${rated} de ${songs}, parcial`;
+}
 
 /** Where it is rated. */
 export function linkOf({ kind, resource }: Review): {

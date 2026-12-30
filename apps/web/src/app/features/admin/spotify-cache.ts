@@ -11,7 +11,7 @@ import { Toasts } from '../../shared/toasts';
 @Component({
   selector: 'app-spotify-cache',
   imports: [Icon],
-  template: `<section class="grid justify-items-start gap-3.5">
+  template: `<section class="panel">
     <h2 class="title-2">Contenido de Spotify</h2>
     <p class="max-w-[65ch]">
       Borra las búsquedas, los detalles y las portadas guardadas por un tiempo. Las reseñas no

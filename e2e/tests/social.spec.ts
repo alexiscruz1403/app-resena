@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto';
 import type { OwnRelease } from '@vynlist/shared';
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { id } from '../fakes/spotify.js';
-import { ADMIN_STATE, expectNoOverflow, join, type Person, watchProblems } from './support.js';
+import {
+  ADMIN_STATE,
+  expectCenteredPortrait,
+  expectNoOverflow,
+  join,
+  type Person,
+  watchProblems,
+} from './support.js';
 
 // Each one registers two accounts first.
 test.describe.configure({ timeout: 60_000 });
@@ -46,6 +53,7 @@ const close = (...contexts: BrowserContext[]) => Promise.all(contexts.map((c) =>
 
 test('a private profile opens with the request accepted, and reaches the feed', async ({
   browser,
+  isMobile,
 }) => {
   const [ana, lola] = await people(browser, ['Ana', 'Lola']);
   await review(lola.page, 'vera', 8.5, 'Una voz enorme');
@@ -66,6 +74,7 @@ test('a private profile opens with the request accepted, and reaches the feed', 
   await lola.page.getByRole('button', { name: 'Aceptar a Ana' }).click();
   await toast(lola.page, 'Ana ya puede ver tu perfil');
   await expect(lola.page.getByRole('link', { name: '1 Seguidores' })).toBeVisible();
+  if (isMobile) await expectCenteredPortrait(lola.page);
 
   await ana.page.goto('/feed');
   const item = ana.page.locator('app-review-item');
@@ -75,10 +84,25 @@ test('a private profile opens with the request accepted, and reaches the feed', 
   await item.locator('button.like').click();
   await expect(item.locator('button.like')).toHaveAttribute('aria-pressed', 'true');
 
-  // The text and the score open it too.
+  // All of the card opens it, also where there is nothing.
+  const box = (await item.boundingBox())!;
+  await item.click({ position: { x: box.width - 4, y: 4 } });
+  await expect(ana.page).toHaveURL(/\/review\//);
+  await ana.page.goBack();
+  await expect(ana.page).toHaveURL(/\/feed$/);
   for (const name of ['Una voz enorme', 'Puntaje: 8.5. Ver la reseña de Lola']) {
     await item.getByRole('link', { name, exact: true }).click();
     await expect(ana.page).toHaveURL(/\/review\//);
+    await ana.page.goBack();
+    await expect(ana.page).toHaveURL(/\/feed$/);
+  }
+  // Whoever wrote it and what it is about go to their own page.
+  for (const [name, url] of [
+    [/@lola/, /\/profile\/lola/],
+    [/Vera/, /\/artist\//],
+  ] as const) {
+    await item.getByRole('link', { name }).first().click();
+    await expect(ana.page).toHaveURL(url);
     await ana.page.goBack();
     await expect(ana.page).toHaveURL(/\/feed$/);
   }

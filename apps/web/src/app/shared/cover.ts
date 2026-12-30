@@ -10,7 +10,7 @@ import { Icon } from './icon';
   imports: [Icon],
   host: {
     class:
-      'grid aspect-square flex-none place-items-center overflow-hidden rounded-small bg-surface-2 text-ink-2',
+      'cover grid aspect-square flex-none place-items-center overflow-hidden rounded-small bg-surface-2 text-ink-2',
   },
   template: `@if (visible(); as url) {
       <img

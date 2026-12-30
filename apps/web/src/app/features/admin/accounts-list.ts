@@ -10,7 +10,7 @@ import { PersonRow } from '../people/person-row';
 @Component({
   selector: 'app-accounts-list',
   imports: [LoadError, PersonRow, SkeletonRows],
-  template: `<section class="grid gap-3.5">
+  template: `<section class="glass box grid gap-3.5">
     <h2 class="title-2" id="accounts-heading">Cuentas</h2>
     @if (accounts.hasValue()) {
       <table class="w-full text-left" aria-labelledby="accounts-heading">
@@ -23,7 +23,7 @@ import { PersonRow } from '../people/person-row';
         </thead>
         <tbody>
           @for (account of accounts.value().accounts; track account.username) {
-            <tr class="border-b border-line">
+            <tr class="border-b border-line last:border-0">
               <th scope="row" class="font-normal"><app-person-row [person]="account" /></th>
               <td class="py-2 pl-3">
                 {{ account.role === 'admin' ? 'Administración' : 'Invitado' }}

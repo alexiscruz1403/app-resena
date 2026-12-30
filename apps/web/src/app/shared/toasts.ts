@@ -29,12 +29,12 @@ export class Toasts {
   selector: 'app-toasts',
   host: {
     class:
-      'pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 grid justify-items-center px-4 lg:bottom-6',
+      'pointer-events-none fixed inset-x-0 bottom-[calc(6.75rem+env(safe-area-inset-bottom))] z-20 grid justify-items-center px-4 lg:bottom-6',
     role: 'status',
   },
   template: `@if (toasts.current(); as toast) {
     <div
-      class="toast pointer-events-auto flex min-h-12 items-center gap-2 rounded-base bg-ink px-4 py-1.5 text-background"
+      class="toast pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-toast px-5 py-1.5 text-on-toast"
     >
       <span>{{ toast.text }}</span>
       @if (toast.undo) {

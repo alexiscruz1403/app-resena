@@ -111,60 +111,62 @@ const LACKS: Record<Missing, string> = {
         }
       </div>
       @if (releases().length) {
-        <table class="w-full text-left" [class.opacity-60]="list.loading() && !list.appending()">
-          <caption class="sr-only">
-            Discos registrados
-          </caption>
-          <thead>
-            <tr class="border-b border-line text-[0.875rem] text-ink-2">
-              <th scope="col" class="py-2 font-medium">Disco</th>
-              <th scope="col" class="hidden py-2 pl-3 text-right font-medium md:table-cell">
-                Reseñas
-              </th>
-              <th scope="col" class="py-2 pl-3"><span class="sr-only">Editar</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (release of releases(); track release.id) {
-              <tr class="border-b border-line">
-                <th scope="row" class="py-2.5 font-normal">
-                  <a
-                    class="row-link block rounded-base"
-                    [routerLink]="['/release', release.publicId]"
-                  >
-                    <b class="block font-semibold wrap-anywhere">{{ name(release) }}</b>
-                    <small class="block text-[0.875rem] text-ink-2 wrap-anywhere">{{
-                      describe(release)
-                    }}</small>
-                  </a>
-                  @if (release.missing.length) {
-                    <span class="mt-1 flex flex-wrap gap-1.5">
-                      @for (missing of release.missing; track missing) {
-                        <span
-                          class="rounded-small bg-warning px-1.5 text-[0.875rem] text-on-warning"
-                          >{{ lacks[missing] }}</span
-                        >
-                      }
-                    </span>
-                  }
+        <div class="glass box">
+          <table class="w-full text-left" [class.opacity-60]="list.loading() && !list.appending()">
+            <caption class="sr-only">
+              Discos registrados
+            </caption>
+            <thead>
+              <tr class="border-b border-line text-[0.875rem] text-ink-2">
+                <th scope="col" class="py-2 font-medium">Disco</th>
+                <th scope="col" class="hidden py-2 pl-3 text-right font-medium md:table-cell">
+                  Reseñas
                 </th>
-                <td class="hidden py-2.5 pl-3 text-right tabular-nums md:table-cell">
-                  {{ release.reviews }}
-                </td>
-                <td class="py-2.5 pl-3 text-right">
-                  <button
-                    type="button"
-                    class="btn"
-                    [attr.aria-label]="'Editar ' + name(release)"
-                    (click)="edit(release.id)"
-                  >
-                    <app-icon name="edit" [size]="18" />Editar
-                  </button>
-                </td>
+                <th scope="col" class="py-2 pl-3"><span class="sr-only">Editar</span></th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (release of releases(); track release.id) {
+                <tr class="border-b border-line last:border-0">
+                  <th scope="row" class="py-2.5 font-normal">
+                    <a
+                      class="row-link block rounded-base"
+                      [routerLink]="['/release', release.publicId]"
+                    >
+                      <b class="block font-semibold wrap-anywhere">{{ name(release) }}</b>
+                      <small class="block text-[0.875rem] text-ink-2 wrap-anywhere">{{
+                        describe(release)
+                      }}</small>
+                    </a>
+                    @if (release.missing.length) {
+                      <span class="mt-1 flex flex-wrap gap-1.5">
+                        @for (missing of release.missing; track missing) {
+                          <span
+                            class="rounded-small bg-warning px-1.5 text-[0.875rem] text-on-warning"
+                            >{{ lacks[missing] }}</span
+                          >
+                        }
+                      </span>
+                    }
+                  </th>
+                  <td class="hidden py-2.5 pl-3 text-right tabular-nums md:table-cell">
+                    {{ release.reviews }}
+                  </td>
+                  <td class="py-2.5 pl-3 text-right">
+                    <button
+                      type="button"
+                      class="btn"
+                      [attr.aria-label]="'Editar ' + name(release)"
+                      (click)="edit(release.id)"
+                    >
+                      <app-icon name="edit" [size]="18" />Editar
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
       <p class="sr-only" role="status">{{ found() }}</p>
       @if (list.loading() && (list.appending() || !list.last())) {

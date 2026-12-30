@@ -10,7 +10,7 @@ import { applied, listKey, Reactions } from '../../core/reactions';
 import { LoadMore } from '../../shared/load-more';
 import { LoadError } from '../../shared/notices';
 import { Paged } from '../../shared/paged';
-import { SkeletonRows } from '../../shared/skeleton';
+import { SkeletonReviews } from '../../shared/skeleton';
 import { SpotifyCredit } from '../../shared/spotify';
 import { pluralize } from '../../shared/text';
 import { ReviewItem } from './review-item';
@@ -18,20 +18,38 @@ import { ReviewItem } from './review-item';
 /** Reviews of `url`, more of them when getting to the end. What goes inside is for none. */
 @Component({
   selector: 'app-review-feed',
-  imports: [LoadError, LoadMore, ReviewItem, SkeletonRows, SpotifyCredit],
+  imports: [LoadError, LoadMore, ReviewItem, SkeletonReviews, SpotifyCredit],
+  styles: `
+    @media (width >= 700px) {
+      .review-columns {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 2.5rem;
+      }
+      .review-columns > :nth-child(2) {
+        border-top: 0;
+      }
+    }
+  `,
   template: `<p class="sr-only" role="status">{{ announcement() }}</p>
     @if (reviews().length) {
       @if (fromSpotify()) {
         <app-spotify-credit class="mb-3 text-ink-2" />
       }
-      <ul class="border-t border-line">
+      <ul class="glass px-5 md:px-7" [class.review-columns]="columns()">
         @for (review of reviews(); track review.id) {
-          <li class="border-b border-line"><app-review-item [review]="review" /></li>
+          <li class="border-t border-line first:border-t-0">
+            <app-review-item [review]="review" />
+          </li>
         }
       </ul>
     }
     @if (list.loading()) {
-      <app-skeleton-rows [count]="reviews().length ? 2 : 5" />
+      <app-skeleton-reviews
+        class="glass px-5 md:px-7"
+        [class.mt-6]="reviews().length"
+        [count]="reviews().length ? 1 : 3"
+      />
     } @else if (list.failed()) {
       <app-load-error
         class="mt-6 block"
@@ -54,6 +72,8 @@ export class ReviewFeed {
   readonly url = input.required<string>();
   /** The page was opened going back or forward. */
   readonly returning = input(false);
+  /** Two by two when there is room. */
+  readonly columns = input(false);
   readonly #http = inject(HttpClient);
   readonly #lists = inject(KeptLists);
 

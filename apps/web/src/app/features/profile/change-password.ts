@@ -13,7 +13,7 @@ import { Toasts } from '../../shared/toasts';
   imports: [Field, FormError, FormField, FormRoot, RouterLink],
   template: `<div class="page">
     <h1 class="title-1">Cambiar contraseña</h1>
-    <form class="grid max-w-[30rem] justify-items-start gap-4" [formRoot]="form" (submit)="save()">
+    <form class="panel max-w-[34rem]" [formRoot]="form" (submit)="save()">
       <!-- For the password manager to know which account it is. -->
       <input
         class="sr-only"

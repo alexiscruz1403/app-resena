@@ -7,9 +7,9 @@ import { Cover } from '../../shared/cover';
 @Component({
   selector: 'app-ranked-list',
   imports: [Cover, RouterLink],
-  template: `<ol class="border-t border-line">
+  template: `<ol>
     @for (release of releases(); track release.reviewId) {
-      <li class="border-b border-line">
+      <li class="border-t border-line first:border-0">
         <a
           class="row-link flex items-center gap-3.5 rounded-base px-1 py-2.5"
           [routerLink]="['/review', release.reviewId]"
@@ -23,7 +23,7 @@ import { Cover } from '../../shared/cover';
               facts(release)
             }}</small>
           </span>
-          <b class="text-[1.25rem] font-bold tabular-nums"
+          <b class="score text-[1.625rem] text-primary-text"
             ><span class="sr-only">Puntaje: </span>{{ format(release.score) }}</b
           >
         </a>

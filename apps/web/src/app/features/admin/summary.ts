@@ -31,14 +31,11 @@ type Period = (typeof SUMMARY_DAYS)[number];
     </div>
     @if (shown(); as s) {
       <div class="grid gap-9" [class.opacity-60]="summary.isLoading()">
-        <dl
-          class="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-line py-4.5 lg:grid-cols-4"
-          aria-label="Totales del período"
-        >
+        <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Totales del período">
           @for (figure of figures(); track figure.name) {
-            <div class="grid content-start">
+            <div class="glass grid content-start p-4">
               <dt class="font-medium text-ink-2">{{ figure.name }}</dt>
-              <dd class="text-[2rem] leading-tight font-bold">
+              <dd class="score py-1 text-[2.25rem]">
                 {{ figure.value }}
                 @if (figure.of) {
                   <span class="text-[1.0625rem] font-semibold">de {{ figure.of }}</span>
@@ -47,9 +44,9 @@ type Period = (typeof SUMMARY_DAYS)[number];
               <dd class="text-[0.875rem] text-ink-2">{{ figure.change }}</dd>
             </div>
           }
-          <div class="grid content-start">
+          <div class="glass grid content-start p-4">
             <dt class="font-medium text-ink-2">Denuncias abiertas</dt>
-            <dd class="text-[2rem] leading-tight font-bold">{{ s.openReports }}</dd>
+            <dd class="score py-1 text-[2.25rem]">{{ s.openReports }}</dd>
             <dd class="text-[0.875rem]">
               <a class="link" routerLink="/admin/reports">{{
                 s.openReports ? 'Revisarlas' : 'Ver historial'
@@ -57,14 +54,16 @@ type Period = (typeof SUMMARY_DAYS)[number];
             </dd>
           </div>
         </dl>
-        <div class="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-9 lg:grid-cols-2">
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
           <app-chart
+            class="glass box"
             heading="Reseñas nuevas"
             [description]="each()"
             [points]="reviews()"
             [unit]="REVIEWS"
           />
           <app-chart
+            class="glass box"
             heading="Personas activas"
             kind="line"
             [description]="each()"
@@ -72,6 +71,7 @@ type Period = (typeof SUMMARY_DAYS)[number];
             [unit]="PEOPLE"
           />
           <app-chart
+            class="glass box"
             heading="Puntajes"
             description="Reseñas según su puntaje, sin decimales"
             axis="Puntaje"
@@ -79,7 +79,7 @@ type Period = (typeof SUMMARY_DAYS)[number];
             [points]="scores()"
             [unit]="REVIEWS"
           />
-          <section class="grid content-start gap-1">
+          <section class="glass box grid content-start gap-1">
             <h2 class="title-2">Géneros</h2>
             <p class="text-[0.9375rem] text-ink-2">Reseñas por género principal del disco</p>
             <ul class="mt-3.5 grid gap-1">
@@ -99,7 +99,7 @@ type Period = (typeof SUMMARY_DAYS)[number];
             </ul>
           </section>
         </div>
-        <section class="grid gap-3.5">
+        <section class="glass box grid gap-3.5">
           <h2 class="title-2" id="top-heading">Discos más reseñados</h2>
           @if (s.top.length) {
             <table class="w-full text-left" aria-labelledby="top-heading">
@@ -112,7 +112,7 @@ type Period = (typeof SUMMARY_DAYS)[number];
               </thead>
               <tbody class="tabular-nums">
                 @for (release of s.top; track release.publicId) {
-                  <tr class="border-b border-line">
+                  <tr class="border-b border-line last:border-0">
                     <th scope="row" class="py-2 font-normal">
                       <a
                         class="row-link block rounded-base"

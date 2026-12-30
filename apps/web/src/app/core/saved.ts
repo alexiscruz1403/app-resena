@@ -283,10 +283,12 @@ const offlineCopies = ({
   profiles,
   pages,
   searches,
+  current,
   recommendations,
 }: Offline): Record<string, unknown> => ({
   '/api/feed': feed,
   '/api/recommendations': recommendations,
+  '/api/me/current': current,
   '/api/searches': { searches } satisfies RecentSearches,
   ...Object.fromEntries(
     profiles.flatMap(({ profile, reviews }) => {
