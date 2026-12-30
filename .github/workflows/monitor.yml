@@ -21,7 +21,7 @@ jobs:
     env:
       # Written here because the variables of the production environment would record a deployment
       # each time.
-      URL: https://vynlist.alexis-cruz.website
+      URL: https://vinlist.alexis-cruz.website
     steps:
       - name: The web and all the services
         run: |

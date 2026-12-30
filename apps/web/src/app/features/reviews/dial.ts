@@ -7,7 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { formatScore, SCORE_MAX, SCORE_MIN } from '@vynlist/shared';
+import { formatScore, SCORE_MAX, SCORE_MIN } from '@vinlist/shared';
 
 const MIN = SCORE_MIN * 10;
 const MAX = SCORE_MAX * 10;

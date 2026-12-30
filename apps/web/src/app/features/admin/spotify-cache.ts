@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, output, signal } from '@angular/core';
-import type { EmptiedCache } from '@vynlist/shared';
+import type { EmptiedCache } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Confirm } from '../../shared/confirm';
 import { messageOf } from '../../shared/forms';

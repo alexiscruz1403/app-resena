@@ -14,7 +14,7 @@ import {
   signInSchema,
   TERMS_VERSION,
   tokenSchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { isAPIError } from 'better-auth/api';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -32,7 +32,7 @@ import { codeEmail } from './emails.js';
 
 const MINUTE = 60;
 const DAY = 24 * 60 * MINUTE;
-const PENDING_COOKIE = 'vynlist_pending';
+const PENDING_COOKIE = 'vinlist_pending';
 
 const limits = {
   signIn: { name: 'sign-in', max: 5, seconds: MINUTE },

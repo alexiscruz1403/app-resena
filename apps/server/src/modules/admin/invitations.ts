@@ -1,4 +1,4 @@
-import type { Registration } from '@vynlist/shared';
+import type { Registration } from '@vinlist/shared';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { invitation } from '../../db/schema.js';

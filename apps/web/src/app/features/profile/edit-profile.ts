@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { BIO_MAX, type Me, NAME_MAX, PHOTO_MAX_BYTES, PHOTO_TYPES } from '@vynlist/shared';
+import { BIO_MAX, type Me, NAME_MAX, PHOTO_MAX_BYTES, PHOTO_TYPES } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Connection } from '../../core/connection';
 import { Session } from '../../core/session';

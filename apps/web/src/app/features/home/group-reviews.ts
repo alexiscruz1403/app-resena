@@ -2,7 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import type { ReviewList } from '@vynlist/shared';
+import type { ReviewList } from '@vinlist/shared';
 import { onBack } from '../../core/on-back';
 import { applied, Reactions } from '../../core/reactions';
 import { SpotifyCredit } from '../../shared/spotify';

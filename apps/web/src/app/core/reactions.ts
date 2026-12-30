@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { Likes, Review, ReviewList } from '@vynlist/shared';
+import type { Likes, Review, ReviewList } from '@vinlist/shared';
 import { firstValueFrom, Subject } from 'rxjs';
 import { messageOf } from '../shared/forms';
 import { Toasts } from '../shared/toasts';

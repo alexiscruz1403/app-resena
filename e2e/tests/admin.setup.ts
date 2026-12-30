@@ -1,4 +1,4 @@
-import type { Release } from '@vynlist/shared';
+import type { Release } from '@vinlist/shared';
 import { expect, test } from '@playwright/test';
 import { id } from '../fakes/spotify.js';
 import { ADMIN, ADMIN_STATE, adminLink, confirm, join, memberState, register } from './support.js';

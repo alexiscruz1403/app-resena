@@ -4,7 +4,7 @@ import type {
   ReportKind,
   ReportReason,
   SearchKind,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { sql } from 'drizzle-orm';
 import {
   boolean,

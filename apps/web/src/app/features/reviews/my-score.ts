@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { formatScore } from '@vynlist/shared';
+import { formatScore } from '@vinlist/shared';
 
 /** A big number of the top of a page, with what it is below. */
 @Component({

@@ -4,7 +4,7 @@ import {
   normalize,
   type ReleaseKind,
   baseTitle,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import type { ArtistRelease } from './providers/provider.js';
 
 /** A record of the artist according to MusicBrainz. */

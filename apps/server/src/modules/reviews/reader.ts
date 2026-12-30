@@ -8,8 +8,8 @@ import type {
   ReviewPage,
   ReviewSong,
   Track,
-} from '@vynlist/shared';
-import { FEED_PAGE } from '@vynlist/shared';
+} from '@vinlist/shared';
+import { FEED_PAGE } from '@vinlist/shared';
 import {
   and,
   asc,

@@ -4,7 +4,7 @@ import {
   adminSummarySchema,
   duplicatesSchema,
   platformSchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { sql } from 'drizzle-orm';
 import { Redis } from 'ioredis';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -433,7 +433,7 @@ it('tells the administrator about each problem once a day', async () => {
     log: app.log,
   });
   const check = () =>
-    alertProblems({ db, services, mailer, publicUrl: 'https://vynlist.example.com' });
+    alertProblems({ db, services, mailer, publicUrl: 'https://vinlist.example.com' });
   try {
     // Nothing is wrong when there was never a backup: it is a new installation.
     await check();
@@ -441,8 +441,8 @@ it('tells the administrator about each problem once a day', async () => {
       VALUES ('backup.last', 'true', now() - interval '30 hours')`);
     await check();
     const email = await lastEmail(mailbox, 'admin');
-    expect(email.subject).toBe('El respaldo no se hizo · Vynlist');
-    expect(email.text).toContain('https://vynlist.example.com/admin/platform');
+    expect(email.subject).toBe('El respaldo no se hizo · Vinlist');
+    expect(email.text).toContain('https://vinlist.example.com/admin/platform');
 
     services.reporter('spotify')(403);
     await vi.waitFor(async () => expect(await services.last('spotify')).not.toBeNull());

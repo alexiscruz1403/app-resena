@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { Cards, PersonCard } from '@vynlist/shared';
+import type { Cards, PersonCard } from '@vinlist/shared';
 import { Social } from '../../core/social';
 import { messageOf } from '../../shared/forms';
 import { LoadError } from '../../shared/notices';

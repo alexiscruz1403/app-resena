@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import type { ReportKind } from '@vynlist/shared';
+import type { ReportKind } from '@vinlist/shared';
 
 export interface Reported {
   kind: ReportKind;

@@ -1,4 +1,4 @@
-import type { Artist, Release } from '@vynlist/shared';
+import type { Artist, Release } from '@vinlist/shared';
 import type { OwnCatalog } from './own-catalog.js';
 import type { CatalogResult, ReviewCatalog } from './service.js';
 

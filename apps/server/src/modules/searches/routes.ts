@@ -3,7 +3,7 @@ import {
   newSearchSchema,
   RECENT_SEARCHES,
   recentSearchesSchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { and, desc, eq, notInArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';

@@ -1,4 +1,4 @@
-# Vynlist
+# Vinlist
 
 Installable web app to rate and review songs, records and artists within a small group.
 
@@ -31,7 +31,7 @@ pnpm dev          # web on http://localhost:4203, API on 4003, the worker, and a
 No email leaves the computer: codes and links appear on http://localhost:4103. To create the administrator, open the link this prints:
 
 ```bash
-pnpm --filter @vynlist/server invite-admin
+pnpm --filter @vinlist/server invite-admin
 ```
 
 The panel is in `/admin`, and the administrator invites everyone else from `/admin/platform`. There can be up to `MAX_GUESTS` accounts besides theirs, 5 by default.
@@ -42,7 +42,7 @@ What comes from Spotify only stays in Redis, with an expiry. PostgreSQL stores i
 
 The recommendations are calculated by the worker, some seconds after each new score. They come from the scores of the person, the similar artists of [ListenBrainz](https://listenbrainz.org/) and the data of MusicBrainz, and neither needs a key. Spotify only gives the page and the cover of each one. The first list takes a minute or more, because both services accept one request per second and MusicBrainz is often busy.
 
-Every review is written to the device first and then sent to `POST /api/sync`, once each. When two devices changed the same thing, the person chooses. The service worker keeps only the files of the app, and IndexedDB keeps the rest, always with the data of MusicBrainz. The service worker exists only in the production build, so try the app without a connection on the Docker images: `pnpm --filter @vynlist/e2e stack:up`, on http://localhost:8083.
+Every review is written to the device first and then sent to `POST /api/sync`, once each. When two devices changed the same thing, the person chooses. The service worker keeps only the files of the app, and IndexedDB keeps the rest, always with the data of MusicBrainz. The service worker exists only in the production build, so try the app without a connection on the Docker images: `pnpm --filter @vinlist/e2e stack:up`, on http://localhost:8083.
 
 The link of a public profile shows its name and photo when it is shared. Those apps do not run JavaScript, so in the images the web container asks the API for that page.
 
@@ -54,7 +54,7 @@ The worker emails the administrator when a backup is late, Spotify rejects the r
 | ------------------------------------------------------ | ------------------------------------- |
 | `pnpm test`                                            | Unit and integration tests            |
 | `pnpm lint`, `pnpm typecheck`, `pnpm format:check`     | Static checks                         |
-| `pnpm --filter @vynlist/e2e stack:up`, `pnpm test:e2e` | End-to-end tests on the Docker images |
+| `pnpm --filter @vinlist/e2e stack:up`, `pnpm test:e2e` | End-to-end tests on the Docker images |
 | `pnpm db:generate --name=<change>`                     | New migration from `src/db/schema.ts` |
 
 A migration also has to work with the previous version of the app, because a failed deploy restores the images but not the database.

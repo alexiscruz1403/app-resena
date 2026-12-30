@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatScore, REVIEW_MAX } from '@vynlist/shared';
+import { formatScore, REVIEW_MAX } from '@vinlist/shared';
 import type { Outcome } from '../../core/changes';
 import type { QueuedChange } from '../../core/database';
 import { Sync } from '../../core/sync';

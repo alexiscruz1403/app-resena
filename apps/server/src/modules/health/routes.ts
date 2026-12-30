@@ -1,4 +1,4 @@
-import { type ServiceStatus, healthSchema } from '@vynlist/shared';
+import { type ServiceStatus, healthSchema } from '@vinlist/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { Db } from '../../db/client.js';
 import { readSignals } from '../admin/signals.js';

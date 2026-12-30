@@ -1,5 +1,5 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import type { Me } from '@vynlist/shared';
+import type { Me } from '@vinlist/shared';
 import { Session } from '../../core/session';
 
 export interface Draft {

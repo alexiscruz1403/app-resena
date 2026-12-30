@@ -1,6 +1,6 @@
 import { Component, computed, type ElementRef, inject, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatScore } from '@vynlist/shared';
+import { formatScore } from '@vinlist/shared';
 import { Connection } from '../../core/connection';
 import type { QueuedChange, SavedRecord } from '../../core/database';
 import { LocalDb } from '../../core/local-db';

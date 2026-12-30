@@ -15,7 +15,7 @@ import {
   reviewListSchema,
   reviewPageSchema,
   savedReviewSchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { eq, sql } from 'drizzle-orm';
 import { Redis } from 'ioredis';
 import sharp from 'sharp';
@@ -112,9 +112,9 @@ const hide = async (kind: 'review' | 'comment' | 'profile', target: string, by =
 
 beforeAll(async () => {
   fake = await createFakeSpotify();
-  files = await mkdtemp(join(tmpdir(), 'vynlist-'));
+  files = await mkdtemp(join(tmpdir(), 'vinlist-'));
   const index = join(files, 'index.html');
-  await writeFile(index, '<html><head><title>Vynlist</title></head><body></body></html>');
+  await writeFile(index, '<html><head><title>Vinlist</title></head><body></body></html>');
   app = await buildApp(
     testEnv({
       CATALOG_ENABLED: 'true',

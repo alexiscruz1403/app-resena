@@ -15,6 +15,8 @@ internet ─ 80/443 ─ │ portfolio-caddy ─┬─ vynlist-web:80            
 
 Caddy y PostgreSQL son compartidos y pertenecen al repositorio `bodegon-tano` (`deploy/infra/`). Este proyecto comprueba que estén corriendo y no los modifica.
 
+La app se llamaba Vynlist. La base, las carpetas, los contenedores, los volúmenes y los respaldos conservan `vynlist`: son nombres internos y cambiarlos obligaría a mover datos. La dirección vieja redirige a la nueva.
+
 ## Cómo llega un cambio a producción
 
 1. Se integra un cambio en `main`.
@@ -90,14 +92,14 @@ Cada dirección IP puede hacer 600 pedidos por minuto, sin contar `/api/health`.
 
 ## Primer despliegue
 
-La VPS ya tiene 2 GB de swap. Antes, comprobar que exista el registro DNS A de `vynlist.alexis-cruz.website` hacia la VPS, sin el proxy de Cloudflare, para que Caddy obtenga el certificado.
+La VPS ya tiene 2 GB de swap. Antes, comprobar que exista el registro DNS A de `vinlist.alexis-cruz.website` hacia la VPS, sin el proxy de Cloudflare, para que Caddy obtenga el certificado.
 
 ```bash
 git clone https://github.com/alexiscruz1403/app-resena.git ~/apps/vynlist
 cd ~/apps/vynlist
 bash deploy/setup-vps.sh     # después, completar api.env y backup.env
 bash deploy/deploy.sh
-curl https://vynlist.alexis-cruz.website/api/health
+curl https://vinlist.alexis-cruz.website/api/health
 ```
 
 ## GitHub Actions
@@ -105,7 +107,7 @@ curl https://vynlist.alexis-cruz.website/api/health
 En el repositorio, environment `production`:
 
 - **Secret** `VPS_SSH_KEY`: la clave privada de GitHub Actions que ya está autorizada en `~/.ssh/authorized_keys` de `deploy`. Si se cambia, hay que actualizarla en todos los repositorios que la usen.
-- **Variables:** `VPS_HOST`, `VPS_USER=deploy`, `VPS_SSH_FINGERPRINT` (la huella ECDSA del servidor) y `PUBLIC_URL=https://vynlist.alexis-cruz.website`.
+- **Variables:** `VPS_HOST`, `VPS_USER=deploy`, `VPS_SSH_FINGERPRINT` (la huella ECDSA del servidor) y `PUBLIC_URL=https://vinlist.alexis-cruz.website`.
 
 `DEPLOY_ENABLED=true` va como variable **del repositorio**, porque la condición del job se evalúa antes de cargar el environment. Se crea recién después del primer despliegue manual.
 

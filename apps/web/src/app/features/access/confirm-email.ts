@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router } from '@angular/router';
-import type { Pending } from '@vynlist/shared';
+import type { Pending } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../core/session';
 import { Countdown } from '../../shared/countdown';

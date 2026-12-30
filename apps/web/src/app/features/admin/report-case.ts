@@ -1,6 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
-import { type AdminReport, formatScore, RESOLUTION_MAX, type ResolveReport } from '@vynlist/shared';
+import { type AdminReport, formatScore, RESOLUTION_MAX, type ResolveReport } from '@vinlist/shared';
 import { Avatar } from '../../shared/avatar';
 import { Field, FormError } from '../../shared/field';
 import { filled, send } from '../../shared/forms';

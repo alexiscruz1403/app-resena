@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { COMMENT_MAX, type HiddenContent, type HiddenList } from '@vynlist/shared';
+import { COMMENT_MAX, type HiddenContent, type HiddenList } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Notices } from '../../core/notices';
 import { Session } from '../../core/session';

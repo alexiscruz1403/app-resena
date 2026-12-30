@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import type { SearchResponse, Release, Discography, ReleaseSummary } from '@vynlist/shared';
+import type { SearchResponse, Release, Discography, ReleaseSummary } from '@vinlist/shared';
 import { openPage, stubScreen } from '../page.fixture';
 
 const summary = (id: string, title: string): ReleaseSummary => ({

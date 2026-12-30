@@ -19,7 +19,7 @@ let beto: Client;
 beforeEach(async () => {
   await redis.flushdb();
   await clearAccounts(pool);
-  files = await mkdtemp(join(tmpdir(), 'vynlist-'));
+  files = await mkdtemp(join(tmpdir(), 'vinlist-'));
   app = await buildApp(testEnv({ FILES_DIR: files }));
   await vi.waitFor(() => expect(app.redis.status).toBe('ready'), 5_000);
   await seedUser(db, 'ana', { bio: 'Escucho de todo' });

@@ -2,7 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { type CanActivateFn, Router } from '@angular/router';
-import type { Health } from '@vynlist/shared';
+import type { Health } from '@vinlist/shared';
 import { filter, map, take } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })

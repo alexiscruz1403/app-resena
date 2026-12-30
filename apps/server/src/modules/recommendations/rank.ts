@@ -1,4 +1,4 @@
-import { RECOMMENDATIONS_MIN } from '@vynlist/shared';
+import { RECOMMENDATIONS_MIN } from '@vinlist/shared';
 import type { StoredRecommendation } from '../../db/schema.js';
 
 export const CANDIDATES = 40;

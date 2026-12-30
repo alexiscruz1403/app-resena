@@ -1,4 +1,4 @@
-import type { OwnRelease, Review, Track } from '@vynlist/shared';
+import type { OwnRelease, Review, Track } from '@vinlist/shared';
 import { KIND_NAME, pluralize } from '../../shared/text';
 
 /** Without a title of ours, it is missing while Spotify does not answer. */

@@ -1,4 +1,4 @@
-import type { SearchQuery, ArtistSummary, ReleaseSummary } from '@vynlist/shared';
+import type { SearchQuery, ArtistSummary, ReleaseSummary } from '@vinlist/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Report } from '../../../lib/services.js';
 import {

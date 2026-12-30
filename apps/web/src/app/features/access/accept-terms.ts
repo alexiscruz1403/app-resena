@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { type Me, TERMS_VERSION } from '@vynlist/shared';
+import { type Me, TERMS_VERSION } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Session } from '../../core/session';
 import { messageOf } from '../../shared/forms';

@@ -9,7 +9,7 @@ import {
   PHOTO_TYPES,
   profileSchema,
   usernameSchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { fromNodeHeaders } from 'better-auth/node';
 import { eq } from 'drizzle-orm';
 import type { FastifyError } from 'fastify';
@@ -94,7 +94,7 @@ export const profileRoutes: FastifyPluginAsyncZod<{
         .type('application/json; charset=utf-8')
         .header(
           'Content-Disposition',
-          `attachment; filename="vynlist-${request.user.username}.json"`,
+          `attachment; filename="vinlist-${request.user.username}.json"`,
         )
         .send(JSON.stringify(data, null, 2));
     },

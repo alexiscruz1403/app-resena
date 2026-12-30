@@ -1,6 +1,6 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject, output, signal } from '@angular/core';
-import type { Duplicate, Duplicates } from '@vynlist/shared';
+import type { Duplicate, Duplicates } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Confirm } from '../../shared/confirm';
 import { messageOf } from '../../shared/forms';

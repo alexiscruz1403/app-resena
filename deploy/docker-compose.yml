@@ -1,4 +1,4 @@
-# Vynlist on the VPS. Needs the shared infrastructure (Compose project "portfolio", network "portfolio").
+# Vinlist on the VPS. Needs the shared infrastructure (Compose project "portfolio", network "portfolio").
 # API and worker environment in ${PORTFOLIO_DIR}/vynlist/api.env (see deploy/README.md).
 name: vynlist
 

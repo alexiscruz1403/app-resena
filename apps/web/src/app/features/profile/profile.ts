@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import type { FollowState, HiddenList, Profile as ProfileData } from '@vynlist/shared';
+import type { FollowState, HiddenList, Profile as ProfileData } from '@vinlist/shared';
 import { AppState } from '../../core/app-state';
 import { Connection } from '../../core/connection';
 import { Copies } from '../../core/copies';
@@ -132,7 +132,7 @@ export class Profile {
     let shown: ProfileData | undefined;
     effect(() => {
       shown = this.data();
-      if (shown) title.setTitle(`${shown.name} · Vynlist`);
+      if (shown) title.setTitle(`${shown.name} · Vinlist`);
     });
     inject(DestroyRef).onDestroy(() => {
       if (shown?.username === this.username()) {

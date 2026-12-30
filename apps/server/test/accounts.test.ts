@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@vynlist/shared';
+import { TERMS_VERSION } from '@vinlist/shared';
 import { eq } from 'drizzle-orm';
 import { Redis } from 'ioredis';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

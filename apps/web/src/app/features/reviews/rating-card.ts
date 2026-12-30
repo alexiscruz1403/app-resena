@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatScore, type OwnReview, REVIEW_MAX } from '@vynlist/shared';
+import { formatScore, type OwnReview, REVIEW_MAX } from '@vinlist/shared';
 import {
   type Base,
   type Content,

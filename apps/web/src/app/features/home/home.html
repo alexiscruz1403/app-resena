@@ -1,7 +1,7 @@
 @if (session.me(); as me) {
 <div class="detail">
   <div class="grid gap-3.5">
-    <h1 class="sr-only">Vynlist</h1>
+    <h1 class="sr-only">Vinlist</h1>
     <h2 class="text-[1.25rem] font-semibold wrap-anywhere">Hola, {{ me.name }}</h2>
     @if (appState.catalog() && !connection.online()) {
     <app-offline-notice detail="Podés puntuar y comentar lo que guardaste." />
@@ -42,7 +42,7 @@
     <h1
       class="font-display text-[clamp(4.5rem,25vw,6rem)] leading-none font-bold tracking-[-0.04em]"
     >
-      Vynlist
+      Vinlist
     </h1>
     <p class="text-[1.25rem]">Puntuá y reseñá música con tu grupo.</p>
   </div>

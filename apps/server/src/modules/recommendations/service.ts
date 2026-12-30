@@ -1,5 +1,5 @@
-import type { GroupRelease, Recommendation, Recommendations as Answer } from '@vynlist/shared';
-import { RECOMMENDATIONS_MIN, RECOMMENDATIONS_SHOWN, SCORES_TO_RECOMMEND } from '@vynlist/shared';
+import type { GroupRelease, Recommendation, Recommendations as Answer } from '@vinlist/shared';
+import { RECOMMENDATIONS_MIN, RECOMMENDATIONS_SHOWN, SCORES_TO_RECOMMEND } from '@vinlist/shared';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { recommendation, type StoredRecommendation } from '../../db/schema.js';

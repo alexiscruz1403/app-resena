@@ -1,5 +1,5 @@
 {
-  "name": "@vynlist/server",
+  "name": "@vinlist/server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@fastify/swagger": "9.10.0",
-    "@vynlist/shared": "workspace:*",
+    "@vinlist/shared": "workspace:*",
     "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.10",

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { Recommendation, Recommendations } from '@vynlist/shared';
+import type { Recommendation, Recommendations } from '@vinlist/shared';
 import { Connection } from '../../core/connection';
 import { Sync } from '../../core/sync';
 import { openPage, stubScreen } from '../page.fixture';

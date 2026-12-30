@@ -19,7 +19,7 @@ import {
   type RecentSearches,
   type SearchKind,
   type SearchResponse,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { Connection } from '../../../core/connection';
 import { KeptLists } from '../../../core/kept-lists';
 import { onBack } from '../../../core/on-back';

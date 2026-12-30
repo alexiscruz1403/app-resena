@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import type { Comment, ReviewPage } from '@vynlist/shared';
+import type { Comment, ReviewPage } from '@vinlist/shared';
 import { Reactions } from '../../core/reactions';
 import { type Target } from '../../core/changes';
 import { Connection } from '../../core/connection';
@@ -154,7 +154,7 @@ export class Review {
     effect(() => {
       if (!this.review.hasValue()) return;
       const review = this.review.value();
-      title.setTitle(`${titleOf(review)}, por ${review.author.name} · Vynlist`);
+      title.setTitle(`${titleOf(review)}, por ${review.author.name} · Vinlist`);
     });
   }
 

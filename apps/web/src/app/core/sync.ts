@@ -12,7 +12,7 @@ import {
   type SyncConflict,
   type SyncResponse,
   type SyncResult,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { firstValueFrom, Subject, timeout } from 'rxjs';
 import { Confirm } from '../shared/confirm';
 import {
@@ -501,4 +501,4 @@ async function ownName(database: Database, { kind, id, release }: Target): Promi
 }
 
 const locked = (run: () => Promise<void>): Promise<void> =>
-  'locks' in navigator ? navigator.locks.request('vynlist-sync', run) : run();
+  'locks' in navigator ? navigator.locks.request('vinlist-sync', run) : run();

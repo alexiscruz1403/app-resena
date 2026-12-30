@@ -1,4 +1,4 @@
-import { recommendationsSchema } from '@vynlist/shared';
+import { recommendationsSchema } from '@vinlist/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { Recommendations } from './service.js';
 

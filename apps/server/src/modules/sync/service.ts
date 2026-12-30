@@ -5,7 +5,7 @@ import type {
   ReviewPage,
   syncChangeSchema,
   SyncResult,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import type { BaseLogger } from 'pino';
 import type { z } from 'zod';

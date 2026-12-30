@@ -6,7 +6,7 @@ import {
   REPORT_DETAILS_MAX,
   REPORT_REASONS,
   type ReportReason,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Reporting } from '../../core/reporting';
 import { Dialog } from '../../shared/dialog';

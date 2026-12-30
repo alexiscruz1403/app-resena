@@ -1,4 +1,4 @@
-import { RECENT_SEARCHES, type RecentSearch } from '@vynlist/shared';
+import { RECENT_SEARCHES, type RecentSearch } from '@vinlist/shared';
 import { desc, eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { searchHistory } from '../../db/schema.js';

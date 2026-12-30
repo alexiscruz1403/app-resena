@@ -18,7 +18,7 @@ import {
   registrationSchema,
   releasesQuerySchema,
   summaryQuerySchema,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { Db } from '../../db/client.js';

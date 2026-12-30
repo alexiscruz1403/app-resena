@@ -7,7 +7,7 @@ import {
   validate,
   type ValidationError,
 } from '@angular/forms/signals';
-import { type ErrorResponse, PASSWORD_MAX, PASSWORD_MIN } from '@vynlist/shared';
+import { type ErrorResponse, PASSWORD_MAX, PASSWORD_MIN } from '@vinlist/shared';
 
 const OFFLINE = 'No pudimos conectarnos. Revisá tu conexión y probá de nuevo.';
 

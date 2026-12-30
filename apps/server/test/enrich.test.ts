@@ -266,7 +266,7 @@ describe('MusicBrainz client', () => {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const mb = new MusicBrainz({
       url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
-      userAgent: 'Vynlist/x (https://example.com)',
+      userAgent: 'Vinlist/x (https://example.com)',
       log,
       intervalMs: 100,
       waitsMs: [1, 1],

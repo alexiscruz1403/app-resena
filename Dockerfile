@@ -21,7 +21,7 @@ FROM base AS server-deps
 COPY apps/server/package.json apps/server/
 COPY packages/shared/package.json packages/shared/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-  pnpm install --prod --frozen-lockfile --filter "@vynlist/server..."
+  pnpm install --prod --frozen-lockfile --filter "@vinlist/server..."
 
 # ── API and worker ───────────────────────────────────────────────────────
 FROM node:24-bookworm-slim AS api

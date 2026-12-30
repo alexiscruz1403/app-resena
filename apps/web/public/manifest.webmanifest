@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Vynlist",
-  "short_name": "Vynlist",
+  "name": "Vinlist",
+  "short_name": "Vinlist",
   "description": "Puntuá y reseñá música con tu grupo.",
   "lang": "es-AR",
   "start_url": "/",

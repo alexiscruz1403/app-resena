@@ -1,4 +1,4 @@
-vynlist.alexis-cruz.website {
+vinlist.alexis-cruz.website {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000"
 
@@ -9,5 +9,34 @@ vynlist.alexis-cruz.website {
 
 	handle {
 		reverse_proxy vynlist-web:80
+	}
+}
+
+# The address before the app was renamed.
+vynlist.alexis-cruz.website {
+	header Strict-Transport-Security "max-age=31536000"
+
+	# An installed app opens from its service worker, which does not update through a redirect: this
+	# one replaces it, removes itself and loads the page again, now from the network.
+	handle /sw.js {
+		header Content-Type "text/javascript; charset=utf-8"
+		header Cache-Control "no-store"
+		respond <<JS
+			self.addEventListener('install', () => self.skipWaiting());
+			self.addEventListener('activate', (event) => {
+			  event.waitUntil(
+			    (async () => {
+			      for (const name of await caches.keys()) await caches.delete(name);
+			      await self.registration.unregister();
+			      const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+			      await Promise.allSettled(pages.map((page) => page.navigate(page.url)));
+			    })(),
+			  );
+			});
+			JS 200
+	}
+
+	handle {
+		redir https://vinlist.alexis-cruz.website{uri} permanent
 	}
 }

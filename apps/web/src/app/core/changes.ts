@@ -1,4 +1,4 @@
-import type { OwnReview, ReviewKind } from '@vynlist/shared';
+import type { OwnReview, ReviewKind } from '@vinlist/shared';
 
 /** What is reviewed. `release`: the record a song is rated from. */
 export interface Target {

@@ -2,7 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import type { RegistrationStatus, SignInResponse } from '@vynlist/shared';
+import type { RegistrationStatus, SignInResponse } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Connection } from '../../core/connection';
 import { Session } from '../../core/session';

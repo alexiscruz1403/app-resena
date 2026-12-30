@@ -7,7 +7,7 @@ import {
   type Invitation,
   NOTE_MAX,
   type Registration,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { CopyLink } from '../../shared/copy-link';
 import { Dialog } from '../../shared/dialog';

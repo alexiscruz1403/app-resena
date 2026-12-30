@@ -8,7 +8,7 @@ import {
   type OwnRelease,
   type Release,
   type ResourceReviews,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { merge } from 'rxjs';
 import { onBack } from '../../core/on-back';
 import { Saved } from '../../core/saved';

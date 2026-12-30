@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { Me, Notices as NoticesData } from '@vynlist/shared';
+import type { Me, Notices as NoticesData } from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { KeptLists } from '../../core/kept-lists';
 import { Notices } from '../../core/notices';

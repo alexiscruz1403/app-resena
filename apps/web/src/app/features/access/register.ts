@@ -10,7 +10,7 @@ import {
   TERMS_VERSION,
   USERNAME_MAX,
   USERNAME_PATTERN,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { firstValueFrom } from 'rxjs';
 import { Checkbox, Field, FormError } from '../../shared/field';
 import { emailRule, filled, newPasswordRule, rule, send } from '../../shared/forms';

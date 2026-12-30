@@ -1,4 +1,4 @@
-import type { AdminAccounts, Platform } from '@vynlist/shared';
+import type { AdminAccounts, Platform } from '@vinlist/shared';
 import { asc, desc, eq } from 'drizzle-orm';
 import type { Redis } from 'ioredis';
 import type { Db } from '../../db/client.js';

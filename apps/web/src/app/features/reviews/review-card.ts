@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatScore, type Review } from '@vynlist/shared';
+import { formatScore, type Review } from '@vinlist/shared';
 import { Avatar } from '../../shared/avatar';
 import { Cover } from '../../shared/cover';
 import { ResourceFacts } from '../../shared/resource-facts';

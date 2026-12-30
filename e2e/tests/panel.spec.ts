@@ -16,7 +16,7 @@ test('download the own data, and delete the account', async ({ browser, page }) 
   const waiting = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Descargar mis datos' }).click();
   const download = await waiting;
-  expect(download.suggestedFilename()).toBe(`vynlist-${lu.username}.json`);
+  expect(download.suggestedFilename()).toBe(`vinlist-${lu.username}.json`);
   expect(await readFile(await download.path(), 'utf8')).toContain(lu.email);
   expect(problems).toEqual([]);
 

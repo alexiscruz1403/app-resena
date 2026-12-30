@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { PersonCard } from '@vynlist/shared';
+import type { PersonCard } from '@vinlist/shared';
 import { Avatar } from '../../shared/avatar';
 
 /** Who it is. The actions go inside. */

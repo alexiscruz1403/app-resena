@@ -6,8 +6,8 @@ import type {
   Discography,
   ReleaseSummary,
   ReleaseKind,
-} from '@vynlist/shared';
-import { normalize } from '@vynlist/shared';
+} from '@vinlist/shared';
+import { normalize } from '@vinlist/shared';
 import type { BaseLogger } from 'pino';
 import type { Queue } from '../../jobs/queue.js';
 import type { Cache } from '../../lib/cache.js';

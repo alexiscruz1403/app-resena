@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@vynlist/shared';
+import { TERMS_VERSION } from '@vinlist/shared';
 import { hashPassword } from 'better-auth/crypto';
 import type pg from 'pg';
 import { expect, vi } from 'vitest';

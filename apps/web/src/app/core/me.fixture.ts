@@ -1,4 +1,4 @@
-import type { Me } from '@vynlist/shared';
+import type { Me } from '@vinlist/shared';
 
 /** For the tests. */
 export const me: Me = {

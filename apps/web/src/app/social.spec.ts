@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type { AdminReport, FullProfile, Person, Review, ReviewPage } from '@vynlist/shared';
+import type { AdminReport, FullProfile, Person, Review, ReviewPage } from '@vinlist/shared';
 import { Reporting } from './core/reporting';
 import { Reactions } from './core/reactions';
 import { ReportCase } from './features/admin/report-case';

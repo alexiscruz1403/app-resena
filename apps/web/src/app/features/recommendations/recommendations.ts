@@ -9,7 +9,7 @@ import {
   type Recommendation,
   type Recommendations as Answer,
   SCORES_TO_RECOMMEND,
-} from '@vynlist/shared';
+} from '@vinlist/shared';
 import { merge } from 'rxjs';
 import { Connection } from '../../core/connection';
 import { Copies } from '../../core/copies';

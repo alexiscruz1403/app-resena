@@ -7,8 +7,8 @@ import type {
   ReviewKind,
   SavedReview,
   SaveReviewData,
-} from '@vynlist/shared';
-import { average } from '@vynlist/shared';
+} from '@vinlist/shared';
+import { average } from '@vinlist/shared';
 import { and, eq, type SQL, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { appUser, review, syncOp } from '../../db/schema.js';

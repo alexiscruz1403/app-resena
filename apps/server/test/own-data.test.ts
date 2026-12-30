@@ -88,7 +88,7 @@ beforeEach(async () => {
   await redis.flushdb();
   await clearAccounts(pool);
   await clearCatalog(pool);
-  files = await mkdtemp(join(tmpdir(), 'vynlist-'));
+  files = await mkdtemp(join(tmpdir(), 'vinlist-'));
   app = await buildApp(testEnv({ FILES_DIR: files }));
   await vi.waitFor(() => expect(app.redis.status).toBe('ready'), 5_000);
   await seedActivity();
@@ -115,7 +115,7 @@ afterAll(async () => {
 it('gives a copy of everything that is of a person, and nothing of the others', async () => {
   const response = await ana.get('/api/me/data');
   expect(response.statusCode).toBe(200);
-  expect(response.headers['content-disposition']).toBe('attachment; filename="vynlist-ana.json"');
+  expect(response.headers['content-disposition']).toBe('attachment; filename="vinlist-ana.json"');
   expect(response.headers['cache-control']).toBe('no-store');
   const data = response.json();
   expect(data).toMatchObject({

@@ -1,4 +1,4 @@
-import type { ReleaseKind } from '@vynlist/shared';
+import type { ReleaseKind } from '@vinlist/shared';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import type { BaseLogger } from 'pino';
 import type { Db } from '../db/client.js';

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/** Runs against the production images: `pnpm --filter @vynlist/e2e stack:up`. */
+/** Runs against the production images: `pnpm --filter @vinlist/e2e stack:up`. */
 export default defineConfig({
   testDir: 'tests',
   fullyParallel: true,
