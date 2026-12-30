@@ -18,14 +18,16 @@ import { LoadError } from '../../shared/notices';
 import { SkeletonRows } from '../../shared/skeleton';
 import { pluralize } from '../../shared/text';
 import { Toasts } from '../../shared/toasts';
-import { AdminNav } from './admin-nav';
+import { AccountsList } from './accounts-list';
 import { LastActions } from './last-actions';
+import { ServicesState } from './services';
+import { SpotifyCache } from './spotify-cache';
 
-/** Open or close the registration, and the invitations (ADM-12). */
+/** How the app is running, who can come in, and what was done (ADM-8 to ADM-12). */
 @Component({
   selector: 'app-platform',
   imports: [
-    AdminNav,
+    AccountsList,
     CopyLink,
     DatePipe,
     Dialog,
@@ -36,95 +38,101 @@ import { LastActions } from './last-actions';
     Icon,
     LastActions,
     LoadError,
+    ServicesState,
     SkeletonRows,
+    SpotifyCache,
   ],
-  template: `<div class="page">
-      <h1 #heading class="title-1 outline-none" tabindex="-1">Registro e invitaciones</h1>
-      <app-admin-nav />
+  template: `<div class="page page-wide">
+      <h1 #heading class="title-1 outline-none" tabindex="-1">Plataforma</h1>
+      <app-services />
       @if (registration.hasValue()) {
         @let r = registration.value();
-        <section class="panel">
-          <h2 class="title-2">Registro</h2>
-          <p>
-            <b class="font-semibold">{{ places(r) }}</b>
-            {{
-              r.free > 0
-                ? pluralize(r.free, 'lugar libre', 'lugares libres') + '.'
-                : 'No quedan lugares. Se libera uno al borrar una cuenta o anular una invitación.'
-            }}
-          </p>
-          <label class="flex min-h-11 cursor-pointer items-center gap-3.5">
-            <input
-              #toggle
-              type="checkbox"
-              role="switch"
-              class="switch"
-              aria-describedby="open-hint"
-              [checked]="r.open"
-              [disabled]="busy()"
-              (change)="setOpen(toggle)"
-            />
-            <span>
-              <b class="block font-semibold">Registro abierto</b>
-              <small class="block text-[0.875rem] text-ink-2" id="open-hint"
-                >Cualquiera puede crear una cuenta sin invitación. El tope de {{ r.maxGuests }}
-                {{ r.maxGuests === 1 ? 'invitado' : 'invitados' }} se mantiene.</small
-              >
-            </span>
-          </label>
-          <button
-            type="button"
-            class="btn btn-primary"
-            [disabled]="r.free < 1"
-            (click)="newDialog.open()"
-          >
-            <app-icon name="plus" [size]="18" />Crear invitación
-          </button>
-        </section>
-        <section class="panel">
-          <h2 class="title-2">Invitaciones sin usar</h2>
-          <ul class="w-full empty:hidden">
-            @for (invitation of r.invitations; track invitation.id) {
-              <li
-                class="flex items-center justify-between gap-3 border-t border-line py-2.5 first:border-0"
-              >
-                <span class="min-w-0">
-                  <b class="block font-semibold wrap-anywhere">{{
-                    invitation.note || 'Sin nota'
-                  }}</b>
-                  <small class="block text-[0.875rem] text-ink-2">
-                    {{ invitation.expired ? 'Venció el' : 'Vence el' }}
-                    {{ invitation.expiresAt | date: 'd/M/yyyy, H:mm' }}
-                    @if (invitation.expired) {
-                      . Ya no ocupa un lugar
-                    }
-                  </small>
-                </span>
-                <button
-                  type="button"
-                  class="btn"
-                  [attr.aria-label]="
-                    (invitation.expired ? 'Quitar' : 'Anular') +
-                    ' la invitación ' +
-                    (invitation.note || 'sin nota')
-                  "
-                  (click)="invitation.expired ? remove(invitation) : askToRevoke(invitation)"
+        <div class="grid items-start gap-6 lg:grid-cols-2">
+          <section class="panel">
+            <h2 class="title-2">Registro</h2>
+            <p>
+              <b class="font-semibold">{{ places(r) }}</b>
+              {{
+                r.free > 0
+                  ? pluralize(r.free, 'lugar libre', 'lugares libres') + '.'
+                  : 'No quedan lugares. Se libera uno al borrar una cuenta o anular una invitación.'
+              }}
+            </p>
+            <label class="flex min-h-11 cursor-pointer items-center gap-3.5">
+              <input
+                #toggle
+                type="checkbox"
+                role="switch"
+                class="switch"
+                aria-describedby="open-hint"
+                [checked]="r.open"
+                [disabled]="busy()"
+                (change)="setOpen(toggle)"
+              />
+              <span>
+                <b class="block font-semibold">Registro abierto</b>
+                <small class="block text-[0.875rem] text-ink-2" id="open-hint"
+                  >Cualquiera puede crear una cuenta sin invitación. El tope de {{ r.maxGuests }}
+                  {{ r.maxGuests === 1 ? 'invitado' : 'invitados' }} se mantiene.</small
                 >
-                  {{ invitation.expired ? 'Quitar' : 'Anular' }}
-                </button>
-              </li>
+              </span>
+            </label>
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="r.free < 1"
+              (click)="newDialog.open()"
+            >
+              <app-icon name="plus" [size]="18" />Crear invitación
+            </button>
+          </section>
+          <section class="panel">
+            <h2 class="title-2">Invitaciones sin usar</h2>
+            <ul class="w-full empty:hidden">
+              @for (invitation of r.invitations; track invitation.id) {
+                <li
+                  class="flex items-center justify-between gap-3 border-t border-line py-2.5 first:border-0"
+                >
+                  <span class="min-w-0">
+                    <b class="block font-semibold wrap-anywhere">{{
+                      invitation.note || 'Sin nota'
+                    }}</b>
+                    <small class="block text-[0.875rem] text-ink-2">
+                      {{ invitation.expired ? 'Venció el' : 'Vence el' }}
+                      {{ invitation.expiresAt | date: 'd/M/yyyy, H:mm' }}
+                      @if (invitation.expired) {
+                        . Ya no ocupa un lugar
+                      }
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    class="btn"
+                    [attr.aria-label]="
+                      (invitation.expired ? 'Quitar' : 'Anular') +
+                      ' la invitación ' +
+                      (invitation.note || 'sin nota')
+                    "
+                    (click)="invitation.expired ? remove(invitation) : askToRevoke(invitation)"
+                  >
+                    {{ invitation.expired ? 'Quitar' : 'Anular' }}
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (!r.invitations.length) {
+              <p>No hay invitaciones sin usar.</p>
             }
-          </ul>
-          @if (!r.invitations.length) {
-            <p>No hay invitaciones sin usar.</p>
-          }
-        </section>
+          </section>
+        </div>
       } @else if (registration.isLoading()) {
         <app-skeleton-rows [count]="3" />
       } @else {
         <app-load-error heading="No pudimos cargar el registro" (retry)="registration.reload()" />
       }
-      <app-last-actions />
+      <app-spotify-cache (cleared)="actions.reload()" />
+      <app-accounts-list />
+      <app-last-actions #actions />
     </div>
 
     <app-dialog #newDialog heading="Crear invitación">

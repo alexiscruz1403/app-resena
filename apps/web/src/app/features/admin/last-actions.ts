@@ -36,6 +36,10 @@ export class LastActions {
   protected readonly actions = httpResource<AdminActions>(() => '/api/admin/platform/actions');
   protected readonly date = formatDateTime;
 
+  reload(): void {
+    this.actions.reload();
+  }
+
   protected describe({ action, content, username, title }: Action): string {
     const whose = username ? `de @${username}` : 'de una cuenta borrada';
     const about = `${content ? THING[content] : 'contenido'} ${whose}`;
@@ -55,6 +59,10 @@ export class LastActions {
         return `Corregiste un disco${named}`;
       case 'recordings_merged':
         return `Uniste dos canciones${named}`;
+      case 'recordings_distinct':
+        return `Marcaste como distintas dos canciones${named}`;
+      case 'cache_emptied':
+        return 'Vaciaste la caché de Spotify';
       case 'content_hidden':
         return `Ocultaste ${about}`;
       case 'report_dismissed':

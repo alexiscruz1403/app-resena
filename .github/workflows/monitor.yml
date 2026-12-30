@@ -1,0 +1,39 @@
+name: Monitor
+
+# From outside the VPS: if it goes down, nothing in it can send an email. A failure here does it.
+# GitHub pauses the schedule after 60 days without activity in the repository.
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: monitor
+  cancel-in-progress: true
+
+jobs:
+  health:
+    name: The app answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Written here because the variables of the production environment would record a deployment
+      # each time.
+      URL: https://vynlist.alexis-cruz.website
+    steps:
+      - name: The web and all the services
+        run: |
+          # A deploy takes the app down for a moment: only a problem that lasts counts.
+          for i in $(seq 1 6); do
+            health="$(curl -sS --max-time 10 "$URL/api/health" || true)"
+            echo "${health:-no answer}"
+            if curl -fsS --max-time 10 -o /dev/null "$URL/" \
+              && jq -e '.status == "ok" and ([.services[]] | all(. == "ok"))' <<< "$health" > /dev/null; then
+              exit 0
+            fi
+            [[ "$i" == 6 ]] || sleep 45
+          done
+          echo "::error::The app, or one of its services, does not answer"
+          exit 1

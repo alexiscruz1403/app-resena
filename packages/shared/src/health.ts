@@ -9,7 +9,12 @@ export const healthSchema = z.object({
   version: z.string(),
   /** Each environment opens the catalog on purpose. */
   catalog: z.boolean(),
-  services: z.object({ database: serviceStatusSchema, cache: serviceStatusSchema }),
+  services: z.object({
+    database: serviceStatusSchema,
+    cache: serviceStatusSchema,
+    /** Runs the jobs. Without it everything can be read, so it does not change the status. */
+    worker: serviceStatusSchema,
+  }),
 });
 
 export type Health = z.infer<typeof healthSchema>;

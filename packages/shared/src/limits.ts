@@ -3,7 +3,7 @@
  */
 
 /** Changes only when the terms or the privacy policy change in a way people must accept again. */
-export const TERMS_VERSION = '2';
+export const TERMS_VERSION = '3';
 
 export const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 export const USERNAME_MAX = 20;
@@ -22,6 +22,10 @@ export const REPORT_DETAILS_MAX = 500;
 /** What the administrator writes, and the author of the content reads. */
 export const RESOLUTION_MAX = 200;
 export const FEED_PAGE = 10;
+/** Periods of the summary of the administration (ADM-1). */
+export const SUMMARY_DAYS = [7, 30, 90] as const;
+/** What a record of the catalog can lack (ADM-6). */
+export const MISSING = ['genre', 'cover', 'musicbrainz'] as const;
 /** Of one request: a device with more sends several. */
 export const SYNC_CHANGES = 50;
 export const SYNC_SAVED = 20;

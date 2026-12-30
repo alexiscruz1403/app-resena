@@ -194,7 +194,16 @@ export class Enricher {
     let releaseGroupId: string;
     if (registered?.id) {
       releaseGroupId = registered.id;
-      await tx.update(releaseGroup).set(values).where(eq(releaseGroup.id, releaseGroupId));
+      const same = sql`${releaseGroup.mbid} = ${group.id}::uuid`;
+      await tx
+        .update(releaseGroup)
+        .set({
+          ...values,
+          // The cover belongs to the one it was before.
+          hasCover: sql`CASE WHEN ${same} THEN ${releaseGroup.hasCover} END`,
+          coverCheckedAt: sql`CASE WHEN ${same} THEN ${releaseGroup.coverCheckedAt} END`,
+        })
+        .where(eq(releaseGroup.id, releaseGroupId));
       await tx.delete(artistCredit).where(eq(artistCredit.releaseGroupId, releaseGroupId));
     } else {
       const [row] = await tx

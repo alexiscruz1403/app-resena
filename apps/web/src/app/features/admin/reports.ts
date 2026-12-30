@@ -19,7 +19,6 @@ import { LoadError } from '../../shared/notices';
 import { Paged } from '../../shared/paged';
 import { SkeletonRows } from '../../shared/skeleton';
 import { Toasts } from '../../shared/toasts';
-import { AdminNav } from './admin-nav';
 import { ReportCase } from './report-case';
 
 const DONE = {
@@ -30,10 +29,9 @@ const DONE = {
 
 @Component({
   selector: 'app-reports',
-  imports: [AdminNav, Icon, LoadError, LoadMore, ReportCase, SkeletonRows],
-  template: `<div class="page">
+  imports: [Icon, LoadError, LoadMore, ReportCase, SkeletonRows],
+  template: `<div class="page page-wide">
     <h1 #heading class="title-1 outline-none" tabindex="-1">Denuncias</h1>
-    <app-admin-nav />
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="flex flex-wrap gap-2" role="group" aria-label="Estado">
         <button

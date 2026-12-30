@@ -1,4 +1,5 @@
 import type { BaseLogger } from 'pino';
+import type { Report } from '../lib/services.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const TIMEOUT_MS = 10_000;
@@ -11,6 +12,7 @@ interface Options {
   /** One request per second and IP, with some margin. */
   intervalMs?: number;
   waitsMs?: number[];
+  report?: Report;
 }
 
 /** Only the worker uses it, one request at a time. */
@@ -48,6 +50,7 @@ export class MusicBrainz {
           headers: { 'user-agent': userAgent, accept: 'application/json' },
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
+        this.#options.report?.(response.status);
         if (response.ok) return (await response.json()) as T;
         await response.body?.cancel();
         // 400: an identifier it does not accept. Asking again would not change it.
@@ -55,6 +58,7 @@ export class MusicBrainz {
         reason = `status ${response.status}`;
       } catch (error) {
         reason = error instanceof Error ? error.name : 'unknown';
+        this.#options.report?.(null);
       }
       const wait = waits[attempt];
       if (wait === undefined) throw new Error(`MusicBrainz is not answering: ${reason}`);

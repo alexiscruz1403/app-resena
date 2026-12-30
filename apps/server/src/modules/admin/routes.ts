@@ -1,23 +1,34 @@
 import {
+  adminAccountsSchema,
   adminActionsSchema,
   adminRecordingsSchema,
   adminReleaseDetailSchema,
   adminReleasesSchema,
+  adminSummarySchema,
   createdInvitationSchema,
+  distinctRecordingsSchema,
+  duplicatesSchema,
   editReleaseSchema,
+  emptiedCacheSchema,
   errorSchema,
   mergeRecordingsSchema,
   newInvitationSchema,
   newReleaseSchema,
+  platformSchema,
   registrationSchema,
+  releasesQuerySchema,
+  summaryQuerySchema,
 } from '@vynlist/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import type { Accounts } from '../auth/accounts.js';
 import { lastActions } from './actions.js';
+import type { DuplicateFinder } from './duplicates.js';
 import type { Invitations } from './invitations.js';
+import type { PlatformState } from './platform.js';
 import type { AdminResources } from './resources.js';
+import type { Summary } from './summary.js';
 
 const idParams = z.object({ id: z.uuid() });
 const errors = { 400: errorSchema, 404: errorSchema };
@@ -28,7 +39,45 @@ export const adminRoutes: FastifyPluginAsyncZod<{
   accounts: Accounts;
   invitations: Invitations;
   resources: AdminResources;
-}> = async (app, { db, accounts, invitations, resources }) => {
+  duplicates: DuplicateFinder;
+  platform: PlatformState;
+  summary: Summary;
+}> = async (app, { db, accounts, invitations, resources, duplicates, platform, summary }) => {
+  app.get(
+    '/summary',
+    {
+      schema: {
+        summary: 'Activity of the last days, against the ones before',
+        querystring: summaryQuerySchema,
+        response: { 200: adminSummarySchema, 400: errorSchema },
+      },
+    },
+    (request) => summary.read(request.query.days),
+  );
+
+  app.get(
+    '/platform',
+    { schema: { summary: 'How each service is doing', response: { 200: platformSchema } } },
+    () => platform.read(),
+  );
+
+  app.get(
+    '/platform/accounts',
+    { schema: { summary: 'Every account', response: { 200: adminAccountsSchema } } },
+    () => platform.accounts(),
+  );
+
+  app.delete(
+    '/platform/spotify-cache',
+    {
+      schema: {
+        summary: 'Delete what Redis keeps of Spotify',
+        response: { 200: emptiedCacheSchema, 503: errorSchema },
+      },
+    },
+    async (request) => ({ deleted: await platform.emptySpotify(request.user.id) }),
+  );
+
   app.get(
     '/platform/registration',
     {
@@ -101,11 +150,11 @@ export const adminRoutes: FastifyPluginAsyncZod<{
     {
       schema: {
         summary: 'Registered records',
-        querystring: z.object({ q: z.string().trim().max(100).default('') }),
-        response: { 200: adminReleasesSchema },
+        querystring: releasesQuerySchema,
+        response: { 200: adminReleasesSchema, 400: errorSchema },
       },
     },
-    async (request) => ({ releases: await resources.releases(request.query.q) }),
+    (request) => resources.releases(request.query),
   );
 
   app.post(
@@ -161,6 +210,32 @@ export const adminRoutes: FastifyPluginAsyncZod<{
     async (request) => ({
       recordings: await resources.recordings(request.query.q, request.query.except),
     }),
+  );
+
+  app.get(
+    '/resources/duplicates',
+    {
+      schema: {
+        summary: 'Songs that could be the same one',
+        response: { 200: duplicatesSchema },
+      },
+    },
+    () => duplicates.find(),
+  );
+
+  app.post(
+    '/resources/recordings/distinct',
+    {
+      schema: {
+        summary: 'Say that two songs are not the same one',
+        body: distinctRecordingsSchema,
+        response: { 204: z.null(), ...errors },
+      },
+    },
+    async (request, reply) => {
+      await duplicates.distinct(request.user.id, request.body.one, request.body.other);
+      return reply.code(204).send(null);
+    },
   );
 
   app.post(

@@ -2,10 +2,13 @@ import type {
   AdminRecording,
   AdminRelease,
   AdminReleaseDetail,
+  AdminReleases,
   editReleaseSchema,
+  Missing,
   newReleaseSchema,
+  releasesQuerySchema,
 } from '@vynlist/shared';
-import { and, asc, eq, exists, ilike, ne, or, type SQL, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, ilike, ne, or, type SQL, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import {
@@ -22,6 +25,7 @@ import { contains } from '../catalog/own-catalog.js';
 import { lockCatalog, mergeRecordings, type Tx } from '../catalog/recordings.js';
 import { logAction } from './actions.js';
 
+const PAGE = 30;
 const LIMIT = 50;
 
 // In plain SQL: in a query of one table, Drizzle writes its columns without the name of the table.
@@ -50,6 +54,27 @@ const releasesOfRecording = sql<string[]>`coalesce((
   WHERE t.recording_id = recording.id AND g.title IS NOT NULL
 ), '[]'::json)`;
 
+const reviewsOfRelease = sql<number>`(
+  SELECT count(*)::int FROM review r
+  WHERE r.release_group_id = release_group.id AND r.published_at IS NOT NULL AND r.deleted_at IS NULL
+)`;
+const LACKS: Record<Missing, SQL<boolean>> = {
+  genre: sql`(NOT EXISTS (
+    SELECT 1 FROM resource_genre r WHERE r.release_group_id = release_group.id
+  ))`,
+  // With an id of Spotify, the cover is the one it gives: whether there is one is not stored.
+  cover: sql`(release_group.has_cover IS FALSE OR (release_group.mbid IS NULL AND NOT EXISTS (
+    SELECT 1 FROM external_ref e
+    WHERE e.release_group_id = release_group.id AND e.provider = 'spotify'
+  )))`,
+  musicbrainz: sql`(release_group.mbid IS NULL)`,
+};
+const missingInRelease = sql<Missing[]>`to_json(array_remove(ARRAY[
+  CASE WHEN ${LACKS.genre} THEN 'genre' END,
+  CASE WHEN ${LACKS.cover} THEN 'cover' END,
+  CASE WHEN ${LACKS.musicbrainz} THEN 'musicbrainz' END
+], NULL))`;
+
 /**
  * What an administrator adds and corrects by hand (CAT-10). It only shows what the database has:
  * a title that only Spotify knows stays empty, because writing it here would store it.
@@ -61,7 +86,11 @@ export class AdminResources {
     this.#db = db;
   }
 
-  releases(q: string): Promise<AdminRelease[]> {
+  async releases({
+    q,
+    missing,
+    offset,
+  }: z.output<typeof releasesQuerySchema>): Promise<AdminReleases> {
     const text = contains(q);
     const byArtist = exists(
       this.#db
@@ -70,7 +99,29 @@ export class AdminResources {
         .innerJoin(artist, eq(artist.id, artistCredit.artistId))
         .where(and(eq(artistCredit.releaseGroupId, releaseGroup.id), ilike(artist.name, text))),
     );
-    return this.#releases(q ? or(ilike(releaseGroup.title, text), byArtist) : undefined);
+    const [rows, [counts]] = await Promise.all([
+      this.#releases(
+        and(
+          q ? or(ilike(releaseGroup.title, text), byArtist) : undefined,
+          missing && LACKS[missing],
+        ),
+        PAGE + 1,
+        offset,
+      ),
+      this.#db
+        .select({
+          all: sql<number>`count(*)::int`,
+          genre: sql<number>`count(*) FILTER (WHERE ${LACKS.genre})::int`,
+          cover: sql<number>`count(*) FILTER (WHERE ${LACKS.cover})::int`,
+          musicbrainz: sql<number>`count(*) FILTER (WHERE ${LACKS.musicbrainz})::int`,
+        })
+        .from(releaseGroup),
+    ]);
+    return {
+      counts: counts!,
+      releases: rows.slice(0, PAGE),
+      nextOffset: rows.length > PAGE ? offset + PAGE : null,
+    };
   }
 
   async release(id: string): Promise<AdminReleaseDetail> {
@@ -187,7 +238,8 @@ export class AdminResources {
     });
   }
 
-  #releases(condition: SQL | undefined): Promise<AdminRelease[]> {
+  /** The ones that lack more go first: they are the ones to correct. */
+  #releases(condition: SQL | undefined, limit = 1, offset = 0): Promise<AdminRelease[]> {
     return this.#db
       .select({
         id: releaseGroup.id,
@@ -197,11 +249,18 @@ export class AdminResources {
         kind: releaseGroup.kind,
         year: releaseGroup.year,
         genres: genresOfRelease,
+        reviews: reviewsOfRelease,
+        missing: missingInRelease,
       })
       .from(releaseGroup)
       .where(condition)
-      .orderBy(asc(releaseGroup.title), asc(releaseGroup.id))
-      .limit(LIMIT);
+      .orderBy(
+        desc(sql`json_array_length(${missingInRelease})`),
+        asc(releaseGroup.title),
+        asc(releaseGroup.id),
+      )
+      .limit(limit)
+      .offset(offset);
   }
 
   /** The one with that name. With two, nobody knows which, so it is another one. */
