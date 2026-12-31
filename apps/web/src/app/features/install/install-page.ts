@@ -46,6 +46,12 @@ const DEVICES: { device: Device; name: string }[] = [
         </p>
         <a class="btn btn-primary" [routerLink]="home().path">{{ home().text }}</a>
       </div>
+    } @else if (install.installing()) {
+      <div class="empty" role="status">
+        <app-icon class="text-ink-2" name="download" [size]="32" />
+        <h2 class="title-2">Instalando la app…</h2>
+        <p>Cuando termine vas a ver su ícono en el dispositivo.</p>
+      </div>
     } @else {
       <p class="max-w-[65ch]">
         Se abre desde su propio ícono y no ocupa casi lugar. Además cuida tus descargas: Safari

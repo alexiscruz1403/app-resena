@@ -8,7 +8,11 @@ export type Device = 'iphone' | 'android' | 'computer';
 interface InstallPrompt extends Event {
   prompt(): Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
+/** Only Chrome has it. The manifest names itself, so it finds this app. */
+type RelatedApps = Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
 
+const CHECK_MS = 2_000;
+const MAX_CHECKS = 90;
 const LATER_MS = 30 * 24 * 60 * 60 * 1000;
 const later = localSetting('install-later');
 const offered = localSetting('install-offered');
@@ -34,6 +38,9 @@ export class Install {
   /** Or it was installed from this browser, which does not tell it later. */
   readonly #done = signal(done.get() !== null);
   readonly installed = computed(() => this.#standalone || this.#done());
+  readonly #accepted = signal(false);
+  /** The person said yes, and nothing tells yet that it is in the device. */
+  readonly installing = computed(() => this.#accepted() && !this.installed());
   readonly #prompt = signal<InstallPrompt | null>(null);
   /** The button can install it. If not, the person does it from the menu of the browser. */
   readonly ready = computed(() => this.#prompt() !== null);
@@ -52,17 +59,53 @@ export class Install {
     });
     addEventListener('appinstalled', () => {
       this.#prompt.set(null);
-      done.set('1');
-      this.#done.set(true);
+      if (this.installed()) return;
+      this.#accepted.set(true);
+      // Android says it when the download starts, and it tells the person when it ends.
+      if (this.device === 'android') return void this.#wait();
+      this.#finish();
       this.#toasts.show('App instalada');
     });
+    // The page could be loaded again in the middle of the download.
+    if (this.device === 'android' && !this.installed()) {
+      void this.#inDevice().then((found) => found && this.#finish());
+    }
+  }
+
+  #finish(): void {
+    done.set('1');
+    this.#done.set(true);
+  }
+
+  async #inDevice(): Promise<boolean> {
+    try {
+      return !!(await (navigator as RelatedApps).getInstalledRelatedApps?.())?.length;
+    } catch {
+      return false;
+    }
+  }
+
+  #waiting = false;
+  async #wait(): Promise<void> {
+    if (this.#waiting) return;
+    this.#waiting = true;
+    if ('getInstalledRelatedApps' in navigator) {
+      for (let checks = 0; checks < MAX_CHECKS; checks++) {
+        if (await this.#inDevice()) return this.#finish();
+        await new Promise((resolve) => setTimeout(resolve, CHECK_MS));
+      }
+    }
+    // Nothing says that it ended, so this visit does not either. The next one takes it as done,
+    // unless the browser offers it again.
+    done.set('1');
   }
 
   async install(): Promise<void> {
     // The browser lets use each one only once.
     const prompt = this.#prompt();
     this.#prompt.set(null);
-    await prompt?.prompt();
+    const answer = await prompt?.prompt();
+    if (answer?.outcome === 'accepted') this.#accepted.set(true);
   }
 
   dismissBanner(): void {
@@ -78,7 +121,7 @@ export class Install {
 
   /** True only once: before the first record a person saves. */
   shouldOffer(): boolean {
-    return !this.installed() && offered.get() === null;
+    return !this.installed() && !this.installing() && offered.get() === null;
   }
   offered(): void {
     offered.set('1');
