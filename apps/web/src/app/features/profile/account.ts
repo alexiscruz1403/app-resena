@@ -8,6 +8,7 @@ import { Notices } from '../../core/notices';
 import { Install } from '../../core/install';
 import { Session } from '../../core/session';
 import { SignOut } from '../../core/sign-out';
+import { Theme } from '../../core/theme';
 import { Confirm } from '../../shared/confirm';
 import { messageOf } from '../../shared/forms';
 import { Icon } from '../../shared/icon';
@@ -67,9 +68,38 @@ import { OwnData } from './own-data';
       </section>
       <app-own-data [user]="user" />
       <section class="panel">
-        <h2 class="title-2">{{ install.installed() ? 'App instalada' : 'Instalar la app' }}</h2>
+        <h2 class="title-2">Apariencia</h2>
+        <label class="flex min-h-11 cursor-pointer items-center gap-3.5">
+          <input
+            type="checkbox"
+            role="switch"
+            class="switch"
+            aria-describedby="theme-hint"
+            [checked]="theme.dark()"
+            (change)="theme.toggle()"
+          />
+          <span>
+            <b class="block font-semibold">Tema oscuro</b>
+            <small class="block text-[0.875rem] text-ink-2" id="theme-hint"
+              >Se recuerda en este dispositivo.</small
+            >
+          </span>
+        </label>
+      </section>
+      <section class="panel">
+        <h2 class="title-2">
+          {{
+            install.installed()
+              ? 'App instalada'
+              : install.installing()
+                ? 'Instalando la app…'
+                : 'Instalar la app'
+          }}
+        </h2>
         @if (install.installed()) {
           <p>Tus descargas se conservan en este dispositivo.</p>
+        } @else if (install.installing()) {
+          <p>Cuando termine vas a ver su ícono en el dispositivo.</p>
         } @else {
           <p>Se abre desde su ícono y conserva tus descargas.</p>
           <a class="btn" routerLink="/install"
@@ -111,6 +141,7 @@ export class Account {
   readonly #session = inject(Session);
   readonly #signOut = inject(SignOut);
   readonly #toasts = inject(Toasts);
+  protected readonly theme = inject(Theme);
   protected readonly install = inject(Install);
   readonly #confirm = inject(Confirm);
   readonly #lists = inject(KeptLists);
