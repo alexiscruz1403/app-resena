@@ -2,6 +2,7 @@ import { Component, computed, inject, input, linkedSignal } from '@angular/core'
 import { DomSanitizer } from '@angular/platform-browser';
 import type { Player as PlayerData } from '@vinlist/shared';
 import { Connection } from '../core/connection';
+import { Theme } from '../core/theme';
 import { Icon } from './icon';
 
 /** Spotify asks for its full logo, in one color over anything that is not black or white. */
@@ -9,10 +10,12 @@ import { Icon } from './icon';
   selector: 'app-spotify-credit',
   host: { class: 'flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.875rem]' },
   template: `<span>{{ text() }}</span>
-    <picture>
-      <source srcset="/spotify-white.svg" media="(prefers-color-scheme: dark)" />
-      <img src="/spotify-black.svg" alt="Spotify" width="82" height="22" />
-    </picture>
+    <img
+      [src]="theme.dark() ? '/spotify-white.svg' : '/spotify-black.svg'"
+      alt="Spotify"
+      width="82"
+      height="22"
+    />
     @if (musicbrainz()) {
       <span
         >Datos:
@@ -27,6 +30,7 @@ import { Icon } from './icon';
     }`,
 })
 export class SpotifyCredit {
+  protected readonly theme = inject(Theme);
   readonly text = input('Portadas y datos:');
   readonly musicbrainz = input(false);
 }

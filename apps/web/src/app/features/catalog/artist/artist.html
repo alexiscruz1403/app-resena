@@ -1,11 +1,12 @@
 @if (data(); as a) { @let l = list.last();
 <article class="detail with-card">
   <div class="grid gap-6">
+    <app-detail-bar refreshable [refreshing]="refreshing()" (refresh)="refresh()" />
     @if (a.spotify === 'down') {
     <app-spotify-notice
       detail="Mostramos lo que ya tenemos. Faltan las imágenes y parte de la discografía."
       [busy]="artist.isLoading()"
-      (retry)="artist.reload(); load()"
+      (retry)="reload()"
     />
     }
     <header class="scene">
@@ -127,9 +128,10 @@
   </section>
 </article>
 } @else if (artist.isLoading()) {
-<app-skeleton-detail message="Cargando el artista" [portrait]="true" />
+<app-skeleton-detail message="Cargando el artista" [portrait]="true" back="/search" />
 } @else {
 <div class="gutter py-8">
+  <app-detail-bar class="mb-6" />
   @if (notFound()) {
   <app-not-found heading="No encontramos este artista" />
   } @else {
@@ -138,7 +140,7 @@
     heading="No pudimos cargar el artista"
     offlineHeading="Este artista necesita conexión"
     offlineDetail="Los artistas no se guardan en el dispositivo. Los discos que descargaste sí están disponibles."
-    (retry)="artist.reload(); load()"
+    (retry)="reload()"
   />
   }
 </div>

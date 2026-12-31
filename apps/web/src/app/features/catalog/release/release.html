@@ -1,6 +1,7 @@
 @if (release.hasValue()) { @let d = release.value();
 <article class="detail with-card">
   <div class="grid gap-6">
+    <app-detail-bar refreshable [refreshing]="refreshing()" (refresh)="refresh()" />
     @if (offline(); as text) {
     <app-offline-notice [detail]="text" />
     } @if (d.spotify === 'down') {
@@ -150,9 +151,10 @@
   <app-best-reviews [reviews]="reviews" />
 </article>
 } @else if (release.isLoading()) {
-<app-skeleton-detail message="Cargando el disco" />
+<app-skeleton-detail message="Cargando el disco" back="/search" />
 } @else {
 <div class="gutter py-8">
+  <app-detail-bar class="mb-6" />
   @if (notFound()) {
   <app-not-found heading="No encontramos este disco" />
   } @else {

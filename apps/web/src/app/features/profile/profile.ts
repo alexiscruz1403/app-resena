@@ -20,9 +20,11 @@ import { KeptLists } from '../../core/kept-lists';
 import { Notices } from '../../core/notices';
 import { onBack } from '../../core/on-back';
 import { Reporting } from '../../core/reporting';
+import { Session } from '../../core/session';
 import { Social } from '../../core/social';
 import { Avatar } from '../../shared/avatar';
 import { Confirm } from '../../shared/confirm';
+import { DetailBar } from '../../shared/detail-bar';
 import { messageOf } from '../../shared/forms';
 import { Icon } from '../../shared/icon';
 import { LoadError, NotFound, OfflineNotice } from '../../shared/notices';
@@ -39,6 +41,7 @@ import { ShareProfile } from './share-profile';
   selector: 'app-profile',
   imports: [
     Avatar,
+    DetailBar,
     FollowButton,
     FollowRequests,
     Icon,
@@ -71,6 +74,9 @@ export class Profile {
   protected readonly data = computed(
     () => this.#kept() ?? (this.profile.hasValue() ? this.profile.value() : undefined),
   );
+  readonly #me = inject(Session).me;
+  /** Known before it loads: the own one is in the navigation, so it needs no way back. */
+  protected readonly own = computed(() => this.#me()?.username === this.username());
   protected readonly isMine = computed(() => {
     const p = this.data();
     return p?.access === 'full' && p.isMe;

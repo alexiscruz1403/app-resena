@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Toasts } from '../shared/toasts';
 import { Install } from './install';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -48,4 +49,78 @@ it('installs with the button when the browser lets it, and only once', async () 
   expect(install.ready()).toBe(false);
   dispatchEvent(new Event('appinstalled'));
   expect(open().installed()).toBe(true);
+});
+
+describe('while it installs', () => {
+  const accept = async (outcome = 'accepted') => {
+    const install = open();
+    const show = vi.spyOn(TestBed.inject(Toasts), 'show');
+    const prompt = async () => ({ outcome });
+    dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt }));
+    await install.install();
+    return { install, show };
+  };
+
+  it('says it only once, when it ended', async () => {
+    const { install, show } = await accept();
+    expect(install.installing()).toBe(true);
+    expect(install.installed()).toBe(false);
+    expect(show).not.toHaveBeenCalled();
+    dispatchEvent(new Event('appinstalled'));
+    dispatchEvent(new Event('appinstalled'));
+    expect(install.installing()).toBe(false);
+    expect(install.installed()).toBe(true);
+    expect(show).toHaveBeenCalledExactlyOnceWith('App instalada');
+  });
+
+  it('changes nothing when the person says no', async () => {
+    const { install } = await accept('dismissed');
+    expect(install.installing()).toBe(false);
+    expect(install.installed()).toBe(false);
+  });
+
+  describe('on Android', () => {
+    let apps: unknown[];
+    const stubAndroid = (tells: boolean) =>
+      vi.stubGlobal('navigator', {
+        userAgent: 'Android',
+        maxTouchPoints: 5,
+        ...(tells && { getInstalledRelatedApps: async () => apps }),
+      });
+    beforeEach(() => {
+      vi.useFakeTimers();
+      apps = [];
+    });
+
+    it('waits until the app is in the device, and leaves the notice to the system', async () => {
+      stubAndroid(true);
+      const { install, show } = await accept();
+      dispatchEvent(new Event('appinstalled'));
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(install.installing()).toBe(true);
+      apps = [{}];
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(install.installing()).toBe(false);
+      expect(install.installed()).toBe(true);
+      expect(show).not.toHaveBeenCalled();
+    });
+
+    it('does not say that it ended when nothing tells it', async () => {
+      stubAndroid(false);
+      const { install } = await accept();
+      dispatchEvent(new Event('appinstalled'));
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(install.installing()).toBe(true);
+      expect(install.installed()).toBe(false);
+      expect(open().installed()).toBe(true);
+    });
+
+    it('knows it after loading the page again', async () => {
+      stubAndroid(true);
+      apps = [{}];
+      const install = open();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(install.installed()).toBe(true);
+    });
+  });
 });

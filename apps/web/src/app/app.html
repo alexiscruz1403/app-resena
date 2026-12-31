@@ -37,16 +37,26 @@
       </a>
       }
     </nav>
-    @if (catalog()) {
-    <div role="status" class="lg:mt-auto">
-      <a
-        routerLink="/saved"
-        class="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-medium lg:flex-col lg:gap-1 lg:px-2 lg:text-center lg:text-[0.8125rem]"
+    <div class="flex items-center gap-1 lg:mt-auto lg:flex-col">
+      <button
+        type="button"
+        class="icon-btn lg:order-1"
+        [attr.aria-label]="theme.dark() ? 'Usar tema claro' : 'Usar tema oscuro'"
+        (click)="theme.toggle()"
       >
-        <app-icon [name]="state().icon" [size]="18" />{{ state().text }}
-      </a>
+        <app-icon [name]="theme.dark() ? 'sun' : 'moon'" />
+      </button>
+      @if (catalog()) {
+      <div role="status">
+        <a
+          routerLink="/saved"
+          class="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-medium lg:flex-col lg:gap-1 lg:px-2 lg:text-center lg:text-[0.8125rem]"
+        >
+          <app-icon [name]="state().icon" [size]="18" />{{ state().text }}
+        </a>
+      </div>
+      }
     </div>
-    }
   </header>
   }
   <main

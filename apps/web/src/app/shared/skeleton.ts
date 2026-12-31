@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { DetailBar } from './detail-bar';
 
 /** The shape of the rows while they load. */
 @Component({
@@ -51,10 +52,13 @@ export class SkeletonReviews {
 /** The shape of a detail while it loads. */
 @Component({
   selector: 'app-skeleton-detail',
-  imports: [SkeletonRows],
+  imports: [DetailBar, SkeletonRows],
   styleUrl: './scene.css',
   template: `<div class="detail" aria-busy="true">
     <h1 class="sr-only">{{ message() }}</h1>
+    @if (back(); as otherwise) {
+      <app-detail-bar [otherwise]="otherwise" />
+    }
     <div class="scene after-200ms" aria-hidden="true">
       <div class="scene-text">
         <i class="bone h-14 w-4/5"></i>
@@ -74,4 +78,6 @@ export class SkeletonDetail {
   readonly message = input.required<string>();
   /** An artist or a person, and not a record. */
   readonly portrait = input(false);
+  /** Shows the button to go back, and where it goes without a page before. */
+  readonly back = input<string>();
 }

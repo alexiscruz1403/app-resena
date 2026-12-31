@@ -1,6 +1,6 @@
-import { Location } from '@angular/common';
 import { Component, inject, input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
+import { Back } from '../../core/back';
 import { type LegalText, PRIVACY, TERMS, UPDATED } from './texts';
 
 @Component({
@@ -26,7 +26,7 @@ import { type LegalText, PRIVACY, TERMS, UPDATED } from './texts';
       </section>
     }
     <div class="flex flex-wrap gap-2.5">
-      <button type="button" class="btn btn-primary" (click)="back()">Volver</button>
+      <button type="button" class="btn btn-primary" (click)="back.go('/')">Volver</button>
       <ng-content />
     </div>
   </article>`,
@@ -43,15 +43,7 @@ export class LegalPage {
   readonly text = input.required<LegalText>();
   protected readonly updated = UPDATED;
   protected readonly isList = (part: string | string[]): part is string[] => Array.isArray(part);
-  readonly #router = inject(Router);
-  readonly #location = inject(Location);
-  /** False when the person arrived straight here, with nothing to go back to. */
-  readonly #cameFromTheApp = this.#router.navigated;
-
-  protected back(): void {
-    if (this.#cameFromTheApp) this.#location.back();
-    else void this.#router.navigate(['/']);
-  }
+  protected readonly back = inject(Back);
 }
 
 @Component({

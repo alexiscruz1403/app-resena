@@ -38,6 +38,7 @@ const copiesOf = ({ ids, release, own, reviews, pages }: Bundle): Record<string,
   ),
   ...Object.fromEntries(pages.map((page) => [`/api/reviews/${page.id}`, page])),
 });
+const savedAt = ({ savedAt, date }: SavedRecord) => savedAt ?? date;
 const sizeOf = (value: unknown) => new Blob([JSON.stringify(value)]).size;
 
 /** The records of the device (OFF-2), and the copies of what is not asked for (OFF-7). */
@@ -128,7 +129,12 @@ export class Saved {
       const database = await this.#db.open();
       const records = owner ? await database.records.toArray() : [];
       this.rated.set(!!owner && !!(await database.setting<boolean>('rated')));
-      this.records.set(records.sort((a, b) => a.title.localeCompare(b.title, 'es')));
+      // The last one saved goes first.
+      this.records.set(
+        records.sort(
+          (a, b) => savedAt(b).localeCompare(savedAt(a)) || a.title.localeCompare(b.title, 'es'),
+        ),
+      );
     } catch {
       this.records.set([]);
     }
@@ -212,7 +218,9 @@ export class Saved {
       bytes: sizeOf(bundle) + (cover?.bytes.byteLength ?? 0),
     };
     await database.transaction('rw', database.records, database.copies, async () => {
-      await database.records.put(record);
+      // Bringing it again does not change its place.
+      const before = await database.records.get(id);
+      await database.records.put({ ...record, savedAt: before ? savedAt(before) : date });
       const copies = copiesOf({ ...bundle, ids: record.ids });
       await database.replaceCopies(sourceOf(id), copies, date);
     });

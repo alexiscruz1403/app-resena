@@ -37,7 +37,10 @@ export interface SavedRecord {
   artists: string;
   /** From Cover Art Archive. Null when there is none, undefined when it could not be brought. */
   cover?: { type: string; bytes: ArrayBuffer } | null | undefined;
+  /** When it was downloaded the last time. */
   date: string;
+  /** When the person saved it. Missing in the ones from before it was kept. */
+  savedAt?: string | undefined;
   bytes: number;
 }
 

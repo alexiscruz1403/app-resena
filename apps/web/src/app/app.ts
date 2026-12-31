@@ -10,6 +10,7 @@ import { Reporting } from './core/reporting';
 import { Saved } from './core/saved';
 import { Session } from './core/session';
 import { Sync } from './core/sync';
+import { Theme } from './core/theme';
 import { ReportDialog } from './features/reports/report-dialog';
 import { Icon, type IconName } from './shared/icon';
 import { ConfirmDialog } from './shared/confirm';
@@ -48,6 +49,8 @@ export class App {
   /** Without a session there is nowhere to go. */
   protected readonly framed = computed(() => !!this.#me()?.termsAccepted);
   protected readonly reporting = inject(Reporting);
+  /** Also without a session, where there is no button. */
+  protected readonly theme = inject(Theme);
   readonly #notices = inject(Notices).current;
   /** For the dot, which also needs words. */
   readonly #pending = computed(() => {

@@ -1,8 +1,9 @@
-import { httpResource } from '@angular/common/http';
+import { HttpClient, httpResource } from '@angular/common/http';
 import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   Injector,
@@ -24,6 +25,7 @@ import {
   type ResourceReviews,
   type Track,
 } from '@vinlist/shared';
+import { finalize, forkJoin } from 'rxjs';
 import { type Content, keyOf, type Target } from '../../../core/changes';
 import { Connection } from '../../../core/connection';
 import { Copies } from '../../../core/copies';
@@ -32,6 +34,7 @@ import { Reviews } from '../../../core/reviews';
 import { Saved } from '../../../core/saved';
 import { Sync } from '../../../core/sync';
 import { Cover } from '../../../shared/cover';
+import { DetailBar, REFRESH_FAILED } from '../../../shared/detail-bar';
 import { mediaQuery, WIDE } from '../../../shared/media';
 import { LoadError, NotFound, OfflineNotice, SpotifyNotice } from '../../../shared/notices';
 import { ResourceFacts } from '../../../shared/resource-facts';
@@ -54,6 +57,7 @@ import { SaveButton } from '../../saved/save-button';
   selector: 'app-release',
   imports: [
     BestReviews,
+    DetailBar,
     GroupScore,
     SpotifyNotice,
     SpotifyCredit,
@@ -227,6 +231,10 @@ export class Release {
     name: this.release.hasValue() ? this.release.value().title : '',
   }));
 
+  readonly #http = inject(HttpClient);
+  readonly #destroy = inject(DestroyRef);
+  protected readonly refreshing = signal(false);
+
   constructor() {
     const title = inject(Title);
     const router = inject(Router);
@@ -258,6 +266,31 @@ export class Release {
         void router.navigate([], { queryParams: {}, replaceUrl: true });
       });
     });
+  }
+
+  /** Everything again. What there was stays until it arrives, and also if it fails. */
+  protected refresh(): void {
+    const id = this.id();
+    const path = encodeURIComponent(id);
+    this.refreshing.set(true);
+    forkJoin({
+      release: this.#http.get<ReleaseData>(`/api/resources/release/${path}`),
+      own: this.#http.get<OwnRelease>(`/api/reviews/release/${path}`),
+      reviews: this.#http.get<ResourceReviews>(`/api/resources/release/${path}/reviews`),
+    })
+      .pipe(
+        takeUntilDestroyed(this.#destroy),
+        finalize(() => this.refreshing.set(false)),
+      )
+      .subscribe({
+        next: ({ release, own, reviews }) => {
+          if (id !== this.id()) return;
+          this.release.set(release);
+          this.own.set(own);
+          this.reviews.set(reviews);
+        },
+        error: () => this.#toasts.show(REFRESH_FAILED),
+      });
   }
 
   protected titleOf(track: Track): string {

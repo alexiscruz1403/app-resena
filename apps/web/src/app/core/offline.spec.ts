@@ -323,6 +323,47 @@ describe('saved records', () => {
     expect(await app.db.copies.count()).toBe(count);
   });
 
+  it('go from the last one saved to the first, also after bringing them again', async () => {
+    const app = await openApp();
+    const saved = TestBed.inject(Saved);
+    const titles = () => saved.records().map(({ title }) => title);
+    const of = (id: string, title: string) =>
+      ({ ...bundle, ids: [id], release: { ...bundle.release, id, title }, cover: false }) as Bundle;
+    const bundles = [of('a', 'Arena'), of('c', 'Costa'), of('b', 'Bruma')];
+    for (const one of bundles) {
+      const saving = saved.save(one.ids[0]!);
+      const path = `/api/resources/release/${one.ids[0]}`;
+      (await app.next(`${path}/bundle`)).flush(one);
+      (await app.next(`${path}/cover`)).flush(null, { status: 404, statusText: 'x' });
+      expect(await saving).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(titles()).toEqual(['Bruma', 'Costa', 'Arena']);
+
+    TestBed.inject(HttpClient).get('/api/health').subscribe();
+    const health = { status: 'ok', version: 'x', catalog: true, services: {} };
+    await vi.waitFor(() => {
+      TestBed.tick();
+      for (const request of app.http.match('/api/health')) request.flush(health);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const before = saved.find('a')!.date;
+    const refreshing = saved.refresh();
+    (await app.next('/api/me/offline')).flush(offline);
+    (await app.next('/api/sync')).flush({
+      results: [],
+      saved: bundles.map((one) => ({ id: one.ids[0], bundle: one })),
+    });
+    await refreshing;
+    expect(saved.find('a')!.date).not.toBe(before);
+    expect(titles()).toEqual(['Bruma', 'Costa', 'Arena']);
+
+    const undo = await saved.remove(saved.find('c')!);
+    expect(titles()).toEqual(['Bruma', 'Arena']);
+    await undo();
+    expect(titles()).toEqual(['Bruma', 'Costa', 'Arena']);
+  });
+
   it('go away when the person can not see them any more, and so do the profiles', async () => {
     const app = await openApp();
     const saved = await save(app);

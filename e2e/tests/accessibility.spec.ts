@@ -41,6 +41,22 @@ test('the pages without a session', async ({ page }) => {
   }
 });
 
+/** Before the app opens: only `theme.js` can have set it. */
+test('the chosen theme is there from the start', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: ADMIN_STATE, colorScheme: 'light' });
+  const page = await context.newPage();
+  const html = page.locator('html');
+  await page.goto('/install');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'Usar tema oscuro' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.route(/main-.*\.js$/, (route) => route.abort());
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#3f0857');
+  await context.close();
+});
+
 test.describe('with a session', () => {
   test.use({ storageState: ADMIN_STATE });
   test.beforeEach(({ page }) => stubCovers(page));

@@ -1,5 +1,6 @@
 @if (data(); as p) { @if (p.access === 'blocked') {
 <div class="page justify-items-start">
+  <app-detail-bar otherwise="/" />
   <h1 class="title-1" tabindex="-1">Bloqueaste a {{ p.name }}</h1>
   <p class="max-w-[55ch]">
     No ve tu perfil, tus reseñas, tus “me gusta” ni tus comentarios. Vos tampoco ves los suyos.
@@ -10,7 +11,9 @@
 </div>
 } @else {
 <div class="detail">
-  @if (offline(); as text) {
+  @if (!own()) {
+  <app-detail-bar otherwise="/" />
+  } @if (offline(); as text) {
   <app-offline-notice [detail]="text" />
   }
   <header class="scene">
@@ -131,10 +134,16 @@
   } }
 </div>
 } } @else if (profile.isLoading()) {
-<app-skeleton-detail message="Cargando el perfil" [portrait]="true" />
+<app-skeleton-detail
+  message="Cargando el perfil"
+  [portrait]="true"
+  [back]="own() ? undefined : '/'"
+/>
 } @else {
 <div class="gutter py-8">
-  @if (notFound()) {
+  @if (!own()) {
+  <app-detail-bar class="mb-6" otherwise="/" />
+  } @if (notFound()) {
   <app-not-found
     heading="Este perfil no está disponible"
     [link]="{ path: '/', text: 'Ir al inicio' }"

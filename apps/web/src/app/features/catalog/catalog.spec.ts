@@ -3,6 +3,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import type { SearchResponse, Release, Discography, ReleaseSummary } from '@vinlist/shared';
+import { Toasts } from '../../shared/toasts';
 import { openPage, stubScreen } from '../page.fixture';
 
 const summary = (id: string, title: string): ReleaseSummary => ({
@@ -118,6 +119,33 @@ describe('record page', () => {
     await press('Reintentar');
     await respond('/api/resources/release/marea', release);
     expect(element.querySelector('h1')?.textContent).toBe('Marea');
+  });
+
+  it('refreshes, and keeps what there was when it fails', async () => {
+    const { element, respond, press } = await openPage('/release/marea');
+    const paths = ['/api/reviews/release/marea', '/api/resources/release/marea/reviews'];
+    await respond('/api/resources/release/marea', release);
+    for (const path of paths) await respond(path, {}, 404);
+    await press('Refrescar');
+    expect(element.textContent).toContain('Refrescando…');
+    await respond('/api/resources/release/marea', {}, 500);
+    expect(element.querySelector('h1')?.textContent).toBe('Marea');
+    expect(TestBed.inject(Toasts).current()?.text).toContain('No pudimos refrescar');
+
+    await press('Refrescar');
+    await respond('/api/resources/release/marea', { ...release, title: 'Marea alta' });
+    expect(element.querySelector('h1')?.textContent).toBe('Marea');
+    await respond(paths[0]!, { songs: [] });
+    await respond(paths[1]!, { average: null, top: [] });
+    expect(element.querySelector('h1')?.textContent).toBe('Marea alta');
+    expect(element.textContent).not.toContain('Refrescando…');
+  });
+
+  it('goes to the search when there is no page before', async () => {
+    const { respond, press } = await openPage('/release/marea');
+    await respond('/api/resources/release/marea', release);
+    await press('Volver');
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/search'));
   });
 
   it('says when it does not exist', async () => {
@@ -242,6 +270,35 @@ describe('artist page', () => {
       releases: [summary('otro', 'Otro')],
     });
     expect(has(element, 'otro')).toBe(true);
+    expect(has(element, 'd1')).toBe(false);
+  });
+
+  it('refreshes what was kept from before, from the first page', async () => {
+    const { element, respond, press, harness } = await openPage('/artist/costa');
+    TestBed.inject(Router).setUpLocationChangeListener();
+    const own = '/api/reviews/artist/costa';
+    const reviews = '/api/resources/artist/costa/reviews';
+    await respond('/api/resources/artist/costa', artist);
+    await respond(page1, list(1));
+    await respond(own, {}, 404);
+    await respond(reviews, { average: null, top: [] });
+    element.querySelector<HTMLAnchorElement>('a[href="/release/d1"]')!.click();
+    await respond('/api/resources/release/d1', release);
+    await press('Volver');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(has(element, 'd1')).toBe(true);
+    });
+    await respond(own, {}, 404);
+    await respond(reviews, { average: null, top: [] });
+
+    await press('Refrescar');
+    await respond('/api/resources/artist/costa', { ...artist, name: 'Costa Sur' });
+    await respond(own, { score: null, songs: { average: null, count: 0 } });
+    await respond(reviews, { average: null, top: [] });
+    await respond(page1, { ...list(1), releases: [summary('nuevo', 'Nuevo')] });
+    expect(element.querySelector('h1')?.textContent).toBe('Costa Sur');
+    expect(has(element, 'nuevo')).toBe(true);
     expect(has(element, 'd1')).toBe(false);
   });
 
