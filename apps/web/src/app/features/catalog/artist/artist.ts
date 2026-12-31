@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -19,6 +20,7 @@ import type {
   ReleaseKind,
   ResourceReviews,
 } from '@vinlist/shared';
+import { finalize, forkJoin, type Observable } from 'rxjs';
 import { KeptLists } from '../../../core/kept-lists';
 import type { Target } from '../../../core/changes';
 import { onBack } from '../../../core/on-back';
@@ -32,7 +34,9 @@ import { SkeletonDetail, SkeletonRows } from '../../../shared/skeleton';
 import { Icon } from '../../../shared/icon';
 import { SpotifyCredit, Player } from '../../../shared/spotify';
 import { Cover } from '../../../shared/cover';
+import { DetailBar, REFRESH_FAILED } from '../../../shared/detail-bar';
 import { facts } from '../../../shared/text';
+import { Toasts } from '../../../shared/toasts';
 import { BestReviews } from '../../reviews/best-reviews';
 import { GroupScore } from '../../reviews/group-score';
 import { MyScore } from '../../reviews/my-score';
@@ -51,6 +55,7 @@ const FILTERS: { kind: ReleaseKind | undefined; name: string }[] = [
   selector: 'app-artist',
   imports: [
     BestReviews,
+    DetailBar,
     GroupScore,
     SpotifyNotice,
     SpotifyCredit,
@@ -79,9 +84,11 @@ export class Artist {
   readonly #lists = inject(KeptLists);
   readonly #returning = this.#lists.returning();
   /** What was here before opening a record, when the person goes back. */
-  readonly #keptArtist = computed(() =>
-    this.#returning ? this.#lists.get<ArtistData>(`artist:${this.id()}`) : undefined,
-  );
+  readonly #keptArtist = linkedSignal<string, ArtistData | undefined>({
+    source: this.id,
+    computation: (id) =>
+      this.#returning ? this.#lists.get<ArtistData>(`artist:${id}`) : undefined,
+  });
   protected readonly artist = httpResource<ArtistData>(() =>
     this.#keptArtist() ? undefined : `/api/resources/artist/${encodeURIComponent(this.id())}`,
   );
@@ -152,6 +159,9 @@ export class Artist {
 
   readonly #http = inject(HttpClient);
   readonly #router = inject(Router);
+  readonly #toasts = inject(Toasts);
+  readonly #destroy = inject(DestroyRef);
+  protected readonly refreshing = signal(false);
 
   constructor() {
     inject(Reviews)
@@ -219,17 +229,60 @@ export class Artist {
 
   /** From the start, or one more page. */
   protected load(page = 1): void {
+    this.list.load(this.#page(page), page > 1);
+  }
+
+  #page(page: number): Observable<Discography> {
     const kind = this.chosen();
-    this.list.load(
-      this.#http.get<Discography>(`/api/artists/${encodeURIComponent(this.id())}/releases`, {
-        params: { ...(kind && { kind }), page },
-      }),
-      page > 1,
-    );
+    return this.#http.get<Discography>(`/api/artists/${encodeURIComponent(this.id())}/releases`, {
+      params: { ...(kind && { kind }), page },
+    });
+  }
+
+  /** After a failure. */
+  protected reload(): void {
+    if (this.#keptArtist()) this.#keptArtist.set(undefined);
+    else this.artist.reload();
+    this.load();
+  }
+
+  /** Everything again. What there was stays until it arrives, and also if it fails. */
+  protected refresh(): void {
+    const id = this.id();
+    const kind = this.chosen();
+    const path = encodeURIComponent(id);
+    this.refreshing.set(true);
+    forkJoin({
+      artist: this.#http.get<ArtistData>(`/api/resources/artist/${path}`),
+      own: this.#http.get<OwnArtist>(`/api/reviews/artist/${path}`),
+      reviews: this.#http.get<ResourceReviews>(`/api/resources/artist/${path}/reviews`),
+      page: this.#page(1),
+    })
+      .pipe(
+        takeUntilDestroyed(this.#destroy),
+        finalize(() => this.refreshing.set(false)),
+      )
+      .subscribe({
+        next: ({ artist, own, reviews, page }) => {
+          if (id !== this.id()) return;
+          if (this.#keptArtist()) this.#keptArtist.set(artist);
+          else this.artist.set(artist);
+          this.own.set(own);
+          this.reviews.set(reviews);
+          // Another filter already asked for its own list.
+          if (kind === this.chosen()) this.list.reset([page]);
+        },
+        error: () => this.#toasts.show(REFRESH_FAILED),
+      });
   }
 
   protected choose(kind: ReleaseKind | undefined): void {
     this.filtered.set(true);
-    void this.#router.navigate([], { queryParams: { kind }, scroll: 'manual' });
+    // Going back leaves the artist, instead of going through each filter.
+    void this.#router.navigate([], {
+      queryParams: { kind },
+      replaceUrl: true,
+      scroll: 'manual',
+    });
   }
 }

@@ -11,6 +11,7 @@ import { Copies } from '../../core/copies';
 import { onBack } from '../../core/on-back';
 import { Reviews } from '../../core/reviews';
 import { Sync } from '../../core/sync';
+import { DetailBar } from '../../shared/detail-bar';
 import { Icon } from '../../shared/icon';
 import { LoadError, NotFound, OfflineNotice } from '../../shared/notices';
 import { SkeletonReviews } from '../../shared/skeleton';
@@ -31,6 +32,7 @@ import { linkOf, titleOf } from './review-text';
     Comments,
     Conflict,
     DeleteRelease,
+    DetailBar,
     Icon,
     LoadError,
     NotFound,
@@ -43,6 +45,7 @@ import { linkOf, titleOf } from './review-text';
     SpotifyCredit,
   ],
   template: `<div class="page">
+    <app-detail-bar otherwise="/" />
     @if (shown(); as r) {
       <h1 class="title-1" tabindex="-1">Reseña</h1>
       @if (offline(); as text) {
